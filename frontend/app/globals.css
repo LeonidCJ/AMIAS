@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --font-inter: 'Inter';
+    --font-display: 'Plus Jakarta Sans';
+    --font-mono: 'JetBrains Mono';
+  }
+
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):focus,
   select:focus,
   textarea:focus {
