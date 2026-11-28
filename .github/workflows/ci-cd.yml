@@ -47,7 +47,7 @@ jobs:
         run: pnpm --filter amias-backend typecheck
 
       - name: Run unit tests
-        run: pnpm --filter amias-backend test -- --runInBand
+        run: pnpm --filter amias-backend test --runInBand
 
       - name: Build production bundle
         run: pnpm --filter amias-backend build
