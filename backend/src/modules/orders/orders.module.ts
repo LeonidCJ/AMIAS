@@ -12,6 +12,7 @@ import { StartProductionUseCase } from './application/use-cases/start-production
 import { GetArtPresignedUrlUseCase } from './application/use-cases/get-art-presigned-url.use-case';
 import { OrdersController } from './presentation/orders.controller';
 import { CuttingStateGuardMiddleware } from './infrastructure/middlewares/cutting-state-guard.middleware';
+import { PrismaNotificationRepository } from './infrastructure/persistence/prisma-notification.repository';
 
 @Module({
   imports: [PrismaModule, AuthModule],
@@ -21,6 +22,7 @@ import { CuttingStateGuardMiddleware } from './infrastructure/middlewares/cuttin
       provide: ORDER_REPOSITORY,
       useClass: PrismaOrderRepository,
     },
+    PrismaNotificationRepository,
     CreateOrderUseCase,
     GetCustomerProfileAndPatternUseCase,
     UpdateCustomerPreferencesUseCase,

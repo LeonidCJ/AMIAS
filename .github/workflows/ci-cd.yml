@@ -1,0 +1,125 @@
+name: AMIAS CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend CI (NestJS + Prisma)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies (reproducible)
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate Prisma schema
+        run: pnpm --filter amias-backend exec prisma validate
+
+      - name: Generate Prisma Client
+        run: pnpm --filter amias-backend prisma:generate
+
+      - name: Lint backend
+        run: pnpm --filter amias-backend lint
+
+      - name: TypeScript typecheck
+        run: pnpm --filter amias-backend typecheck
+
+      - name: Run unit tests
+        run: pnpm --filter amias-backend test -- --runInBand
+
+      - name: Build production bundle
+        run: pnpm --filter amias-backend build
+
+  frontend:
+    name: Frontend CI (Next.js App Router)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies (reproducible)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint frontend
+        run: pnpm --filter amias-frontend lint
+
+      - name: TypeScript typecheck
+        run: pnpm --filter amias-frontend typecheck
+
+      - name: Build Next.js production app
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://api.amias.example.com' }}
+        run: pnpm --filter amias-frontend build
+
+  deploy-production:
+    name: Deploy Migrations + Render + Vercel
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install backend dependencies for Prisma CLI
+        if: ${{ secrets.PRODUCTION_DATABASE_URL != '' }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Run production Prisma migrations safely
+        if: ${{ secrets.PRODUCTION_DATABASE_URL != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: pnpm --filter amias-backend exec prisma migrate deploy
+
+      - name: Trigger Render backend deploy
+        if: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+
+      - name: Trigger Vercel frontend deploy
+        if: ${{ secrets.VERCEL_DEPLOY_HOOK_URL != '' }}
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"

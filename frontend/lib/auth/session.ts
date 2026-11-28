@@ -19,12 +19,26 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 const SESSION_KEYS = [
   'access_token',
+  'refresh_token',
   'user_role',
   'user_name',
+  'user_alias',
   'user_email',
   'user_phone',
   'user_id',
 ];
+
+export const ALIAS_MAX_LENGTH = 16;
+
+export function resolveHeaderDisplayAlias(
+  alias?: string | null,
+  fullName?: string | null,
+): string {
+  const cleanAlias = (alias || '').trim();
+  if (cleanAlias) return cleanAlias.slice(0, ALIAS_MAX_LENGTH);
+  const firstWord = (fullName || '').trim().split(/\s+/)[0] || 'Mi Cuenta';
+  return firstWord.slice(0, ALIAS_MAX_LENGTH);
+}
 
 export const AUTH_CHANGE_EVENT = 'amias-auth-change';
 
@@ -94,14 +108,19 @@ export function refreshAccessToken(): Promise<string | null> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
+        const storedRefresh =
+          typeof window !== 'undefined' ? localStorage.getItem('refresh_token') || undefined : undefined;
         const res = await fetch(`${API_BASE}/auth/refresh`, {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          body: JSON.stringify({ refreshToken: storedRefresh }),
         });
         if (!res.ok) return null;
         const data = await res.json();
         if (!data.accessToken) return null;
         localStorage.setItem('access_token', data.accessToken);
+        if (data.refreshToken) localStorage.setItem('refresh_token', data.refreshToken);
         if (data.user?.role) localStorage.setItem('user_role', data.user.role);
         return data.accessToken as string;
       } catch {
@@ -127,10 +146,9 @@ export async function resolveSession(): Promise<ActiveSession | null> {
   if (!token) return null;
 
   if (isExpired(token)) {
-    token = await refreshAccessToken();
-    if (!token) {
-      clearSession();
-      return null;
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      token = refreshed;
     }
   }
 
@@ -156,6 +174,10 @@ export function logout(): void {
 
 export function isStaffRole(role: UserRole | null | undefined): boolean {
   return role === 'ADMIN' || role === 'OPERARIO';
+}
+
+export function isAdminManagerRole(role: UserRole | null | undefined): boolean {
+  return role === 'ADMIN';
 }
 
 /** Pantalla de inicio según el rol. */

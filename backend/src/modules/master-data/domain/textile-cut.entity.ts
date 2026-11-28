@@ -8,6 +8,7 @@ export class TextileCutEntity {
     public readonly grammageGsm: FabricGsm,
     public readonly description: string | null,
     public readonly createdAt: Date,
+    public readonly basePrice: number = 55,
   ) {
     if (!name || name.trim() === '') {
       throw new DomainException('Textile cut name cannot be empty.');

@@ -3,6 +3,7 @@ import { TextileColorRepository } from '../../domain/textile-color.repository';
 import { TextileColorEntity } from '../../domain/textile-color.entity';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { HexColor } from '../../../../core/value-objects/hex-color.vo';
+import { syncSkuMatrixForMaster } from './sku-matrix-sync.helper';
 
 @Injectable()
 export class PrismaTextileColorRepository implements TextileColorRepository {
@@ -15,6 +16,7 @@ export class PrismaTextileColorRepository implements TextileColorRepository {
         hexCode: color.hexCode.getValue(),
       },
     });
+    await syncSkuMatrixForMaster(this.prisma, { colorId: record.id });
     return new TextileColorEntity(record.id, record.name, new HexColor(record.hexCode), record.createdAt);
   }
 

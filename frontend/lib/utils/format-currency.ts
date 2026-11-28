@@ -1,6 +1,6 @@
 /**
  * Utility helper to format monetary values in Peruvian Soles (PEN / S/)
- * utilizing the official es-PE locale standard (TR-021 / US-04).
+ * utilizing the official es-PE locale standard.
  */
 export function formatCurrencyPEN(value: number): string {
   if (value === undefined || value === null || isNaN(value)) {

@@ -8,12 +8,19 @@ import {
   isStaffRole,
   resolveSession,
 } from '../../lib/auth/session';
+import { BrandFullScreenLoader } from '../ui/BrandStateViews';
 
 /** Rutas que requieren sesión de CLIENTE. */
 const CLIENT_PROTECTED_ROUTES = ['/profile', '/customer', '/checkout'];
+const PUBLIC_STOREFRONT_ROUTES = ['/', '/catalog', '/custom', '/about'];
 
 function matches(pathname: string, route: string): boolean {
+  if (route === '/') return pathname === '/';
   return pathname === route || pathname.startsWith(route + '/');
+}
+
+function isPublicStorefront(pathname: string): boolean {
+  return PUBLIC_STOREFRONT_ROUTES.some((r) => matches(pathname, r));
 }
 
 /**
@@ -21,8 +28,8 @@ function matches(pathname: string, route: string): boolean {
  * Devuelve la ruta destino si hay que redirigir, o `null` si se permite el acceso.
  *
  *  - ADMIN / OPERARIO → solo /admin/*. Todo lo demás → /admin/production.
- *  - CLIENT           → vistas de cliente. "/", "/login" y /admin/* → /catalog.
- *  - Visitante        → catálogo público. "/" → /catalog.
+ *  - CLIENT           → vistas de cliente (incluye "/"). "/login" y /admin/* → "/".
+ *  - Visitante        → inicio y vistas públicas ("/", "/catalog", "/custom", "/about").
  *                       /admin/*, /profile, /customer/*, /checkout → /login.
  */
 function resolveRedirect(pathname: string, search: string, role: UserRole | null): string | null {
@@ -35,14 +42,13 @@ function resolveRedirect(pathname: string, search: string, role: UserRole | null
   }
 
   if (role === 'CLIENT') {
-    if (isAdminRoute || pathname === '/' || pathname === '/login') return '/catalog';
+    if (isAdminRoute || pathname === '/login') return '/';
     return null;
   }
 
   // Visitante sin sesión
   if (isAdminRoute) return '/login';
   if (isClientProtected) return `/login?next=${encodeURIComponent(pathname + search)}`;
-  if (pathname === '/') return '/catalog';
   return null;
 }
 
@@ -87,13 +93,9 @@ export const AuthRouteGuard: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [pathname, recheckTick, router]);
 
-  // No renderizar la pantalla hasta confirmar que el rol tiene acceso a esta ruta
-  if (authorizedPath !== pathname) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center font-sans text-xs uppercase tracking-widest text-neutral-400">
-        Verificando sesión...
-      </div>
-    );
+  // Rutas privadas esperan confirmación de sesión antes de renderizar; vistas públicas navegan sin parpadeo de spinner
+  if (authorizedPath !== pathname && !isPublicStorefront(pathname)) {
+    return <BrandFullScreenLoader label="Verificando acceso..." />;
   }
 
   return <>{children}</>;

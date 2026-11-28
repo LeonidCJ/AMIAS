@@ -3,38 +3,64 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Lock,
-  Mail,
-  ArrowRight,
   AlertCircle,
   CheckCircle2,
   Sparkles,
   UserPlus,
   LogIn,
-  User as UserIcon,
-  Phone,
 } from 'lucide-react';
+import { Header } from '../../components/layout/Header';
 import { sanitizeNextPath } from '../../lib/auth/session';
+import { API_BASE, authApi } from '../../lib/api';
+import { LoginForm, RegisterForm } from '../../features/auth/components/AuthForms';
+import { TwoFactorVerifyForm } from '../../features/auth/components/TwoFactorVerifyForm';
 
 export default function LoginPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
 
-  // Login Form Fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // Register Form Fields
   const [regName, setRegName] = useState('');
+  const [regAlias, setRegAlias] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
 
-  // UI States
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState<{
+    tempToken: string;
+    email: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const completeAuthenticatedLogin = (data: any) => {
+    if (data.accessToken) {
+      const userName = data.user?.customerName || data.user?.email?.split('@')[0] || 'Mi Cuenta';
+      localStorage.setItem('access_token', data.accessToken);
+      if (data.refreshToken) localStorage.setItem('refresh_token', data.refreshToken);
+      localStorage.setItem('user_role', data.user?.role || 'CLIENT');
+      localStorage.setItem('user_name', userName);
+      localStorage.setItem('user_alias', data.user?.alias || '');
+      localStorage.setItem('user_email', data.user?.email || email.trim());
+      localStorage.setItem('user_phone', data.user?.customerPhone || '');
+      localStorage.setItem('user_id', data.user?.id || '');
+    }
+
+    setFeedback({
+      type: 'success',
+      text: '¡Sesión iniciada con éxito! Redirigiendo...',
+    });
+
+    setTimeout(() => {
+      if (data.user?.role === 'ADMIN' || data.user?.role === 'OPERARIO') {
+        router.replace('/admin/production');
+      } else {
+        router.replace(sanitizeNextPath(new URLSearchParams(window.location.search).get('next')) || '/');
+      }
+    }, 800);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,7 +76,7 @@ export default function LoginPage() {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // Recibe la cookie HttpOnly refreshToken usada por /auth/refresh
+        credentials: 'include',
         body: JSON.stringify({
           email: email.trim(),
           password: password.trim(),
@@ -58,37 +84,37 @@ export default function LoginPage() {
       });
 
       const data = await res.json();
-
       if (!res.ok) {
         throw new Error(data.message || 'Credenciales inválidas. Verifica tu correo y contraseña.');
       }
 
-      if (data.accessToken) {
-        const userName = data.user?.customerName || data.user?.email?.split('@')[0] || 'Mi Cuenta';
-        localStorage.setItem('access_token', data.accessToken);
-        localStorage.setItem('user_role', data.user?.role || 'CLIENT');
-        localStorage.setItem('user_name', userName);
-        localStorage.setItem('user_email', data.user?.email || email.trim());
-        localStorage.setItem('user_phone', data.user?.customerPhone || '');
-        localStorage.setItem('user_id', data.user?.id || '');
+      if (data.requiresTwoFactor && data.tempToken) {
+        setTwoFactorChallenge({ tempToken: data.tempToken, email: data.email || email.trim() });
+        return;
       }
 
-      setFeedback({
-        type: 'success',
-        text: '¡Sesión iniciada con éxito! Redirigiendo...',
-      });
-
-      setTimeout(() => {
-        if (data.user?.role === 'ADMIN' || data.user?.role === 'OPERARIO') {
-          router.replace('/admin/production');
-        } else {
-          router.replace(sanitizeNextPath(new URLSearchParams(window.location.search).get('next')) || '/profile');
-        }
-      }, 1000);
+      completeAuthenticatedLogin(data);
     } catch (err: any) {
       setFeedback({
         type: 'error',
         text: err.message || 'Error al conectar con el servidor de autenticación.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerifyTwoFactor = async (code: string) => {
+    if (!twoFactorChallenge) return;
+    setFeedback(null);
+    try {
+      setIsSubmitting(true);
+      const data = await authApi.verifyTwoFactorLogin(twoFactorChallenge.tempToken, code);
+      completeAuthenticatedLogin(data);
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        text: err.message || 'Código de verificación incorrecto o expirado.',
       });
     } finally {
       setIsSubmitting(false);
@@ -111,7 +137,6 @@ export default function LoginPage() {
 
     try {
       setIsSubmitting(true);
-      // Step 1: Register User
       const resReg = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -119,21 +144,20 @@ export default function LoginPage() {
           email: regEmail.trim(),
           password: regPassword.trim(),
           customerName: regName.trim() || regEmail.trim().split('@')[0],
+          alias: regAlias.trim().slice(0, 16) || undefined,
           customerPhone: regPhone.trim(),
         }),
       });
 
       const dataReg = await resReg.json();
-
       if (!resReg.ok) {
         throw new Error(dataReg.message || 'Error al registrar la cuenta.');
       }
 
-      // Step 2: Auto-login after registration
       const resLogin = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // Recibe la cookie HttpOnly refreshToken usada por /auth/refresh
+        credentials: 'include',
         body: JSON.stringify({
           email: regEmail.trim(),
           password: regPassword.trim(),
@@ -141,12 +165,13 @@ export default function LoginPage() {
       });
 
       const dataLogin = await resLogin.json();
-
       if (resLogin.ok && dataLogin.accessToken) {
         const userName = regName.trim() || dataLogin.user?.customerName || regEmail.trim().split('@')[0];
         localStorage.setItem('access_token', dataLogin.accessToken);
+        if (dataLogin.refreshToken) localStorage.setItem('refresh_token', dataLogin.refreshToken);
         localStorage.setItem('user_role', 'CLIENT');
         localStorage.setItem('user_name', userName);
+        localStorage.setItem('user_alias', dataLogin.user?.alias || regAlias.trim().slice(0, 16));
         localStorage.setItem('user_email', regEmail.trim());
         localStorage.setItem('user_phone', regPhone.trim());
         localStorage.setItem('user_id', dataLogin.user?.id || '');
@@ -154,11 +179,11 @@ export default function LoginPage() {
 
       setFeedback({
         type: 'success',
-        text: '¡Cuenta creada con éxito! Redirigiendo a tu perfil...',
+        text: '¡Cuenta creada con éxito! Redirigiendo...',
       });
 
       setTimeout(() => {
-        router.replace(sanitizeNextPath(new URLSearchParams(window.location.search).get('next')) || '/profile');
+        router.replace(sanitizeNextPath(new URLSearchParams(window.location.search).get('next')) || '/');
       }, 1000);
     } catch (err: any) {
       setFeedback({
@@ -171,60 +196,47 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
-      {/* Top Banner */}
-      <div className="bg-[#121212] text-white text-[11px] tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
-        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-        <span>PORTAL DE ACCESO CLIENTES & TALLER • AMIAS LIMA 2026</span>
+    <div className="min-h-screen bg-[#0e0e0e] text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
+      <div className="bg-[#121212] text-white border-b border-[#C9A45C]/35 text-[10px] sm:text-[11px] tracking-[0.08em] sm:tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2 relative z-20">
+        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+        <span>PORTAL DE ACCESO CLIENTES &amp; TALLER • AMIAS LIMA 2026</span>
       </div>
 
-      {/* Main Login/Register Card */}
-      <main className="flex-1 flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md space-y-6">
-          {/* Header Brand */}
-          <div className="text-center space-y-2">
-            <span className="text-3xl font-extrabold tracking-[-0.04em] uppercase block leading-none">
-              AMIAS
-            </span>
-            <span className="text-[10px] tracking-[0.25em] text-neutral-400 uppercase font-sans block">
-              Textile Studio Lima
-            </span>
-          </div>
+      <Header />
 
-          {/* Toggle Tabs: Iniciar Sesión vs Crear Cuenta */}
-          <div className="flex border border-[#e8e8e8] bg-neutral-100 rounded-2xl p-1 gap-1">
-            <button
-              onClick={() => {
-                setActiveTab('login');
-                setFeedback(null);
-              }}
-              className={`flex-1 py-2.5 text-xs font-bold uppercase tracking-wider transition rounded-xl flex items-center justify-center gap-1.5 cursor-pointer ${
-                activeTab === 'login'
-                  ? 'bg-white text-[#121212] shadow-sm border border-neutral-200'
-                  : 'text-neutral-500 hover:text-neutral-900'
-              }`}
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Iniciar Sesión</span>
-            </button>
+      <main className="flex-1 relative overflow-hidden flex items-center justify-center px-5 sm:px-6 py-12 sm:py-16">
+        <img
+          src="/images/cotton-craft-stack.jpg"
+          alt="Fondo textil AMIAS Textile Studio"
+          className="absolute inset-0 w-full h-full object-cover opacity-40 scale-105"
+        />
+        <div className="absolute inset-0 bg-[#0d0d0d]/70 backdrop-blur-[2px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(201,164,92,0.16),transparent_65%)]" />
 
-            <button
-              onClick={() => {
-                setActiveTab('register');
-                setFeedback(null);
-              }}
-              className={`flex-1 py-2.5 text-xs font-bold uppercase tracking-wider transition rounded-xl flex items-center justify-center gap-1.5 cursor-pointer ${
-                activeTab === 'register'
-                  ? 'bg-white text-[#121212] shadow-sm border border-neutral-200'
-                  : 'text-neutral-500 hover:text-neutral-900'
-              }`}
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Crear Cuenta</span>
-            </button>
-          </div>
+        <div className="relative z-10 w-full max-w-md space-y-5">
+          {!twoFactorChallenge && (
+            <div className="flex border border-[#C9A45C]/30 bg-white/10 backdrop-blur-sm rounded-2xl p-1 gap-1">
+              <button
+                onClick={() => { setActiveTab('login'); setFeedback(null); }}
+                className={`flex-1 py-2.5 text-xs font-semibold uppercase tracking-wider transition rounded-xl flex items-center justify-center gap-1.5 cursor-pointer ${
+                  activeTab === 'login' ? 'bg-[#E6C987] text-[#121212] shadow-sm' : 'text-neutral-200 hover:text-white'
+                }`}
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Iniciar Sesión</span>
+              </button>
+              <button
+                onClick={() => { setActiveTab('register'); setFeedback(null); }}
+                className={`flex-1 py-2.5 text-xs font-semibold uppercase tracking-wider transition rounded-xl flex items-center justify-center gap-1.5 cursor-pointer ${
+                  activeTab === 'register' ? 'bg-[#E6C987] text-[#121212] shadow-sm' : 'text-neutral-200 hover:text-white'
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Crear Cuenta</span>
+              </button>
+            </div>
+          )}
 
-          {/* Alert Feedback */}
           {feedback && (
             <div
               className={`p-4 border text-xs font-semibold flex items-center gap-2 rounded-2xl ${
@@ -234,149 +246,53 @@ export default function LoginPage() {
               }`}
             >
               {feedback.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-red-600" />
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
               )}
               <span>{feedback.text}</span>
             </div>
           )}
 
-          {/* LOGIN FORM */}
-          {activeTab === 'login' ? (
-            <form onSubmit={handleLogin} className="space-y-5 border border-[#e8e8e8] p-8 rounded-3xl bg-white shadow-sm">
-              <div className="space-y-1">
-                <h2 className="text-lg font-bold uppercase text-[#121212]">Bienvenido de vuelta</h2>
-                <p className="text-xs text-neutral-500">
-                  Ingresa tu correo para consultar tu historial, medidas o gestionar el taller.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs uppercase font-bold text-neutral-700 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-neutral-500" />
-                  Correo Electrónico *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="ejemplo@amias.com"
-                  className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl font-sans"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs uppercase font-bold text-neutral-700 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-neutral-500" />
-                  Contraseña *
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl font-sans"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="btn-dawn-primary w-full py-4 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition active:scale-95 disabled:opacity-50 cursor-pointer"
-              >
-                <span>{isSubmitting ? 'Verificando...' : 'Ingresar a Mi Cuenta'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
+          {twoFactorChallenge ? (
+            <TwoFactorVerifyForm
+              email={twoFactorChallenge.email}
+              isSubmitting={isSubmitting}
+              onVerify={handleVerifyTwoFactor}
+              onCancel={() => {
+                setTwoFactorChallenge(null);
+                setFeedback(null);
+              }}
+            />
+          ) : activeTab === 'login' ? (
+            <LoginForm
+              email={email}
+              password={password}
+              isSubmitting={isSubmitting}
+              onChangeEmail={setEmail}
+              onChangePassword={setPassword}
+              onSubmit={handleLogin}
+            />
           ) : (
-            /* REGISTER FORM */
-            <form onSubmit={handleRegister} className="space-y-5 border border-[#e8e8e8] p-8 rounded-3xl bg-white shadow-sm">
-              <div className="space-y-1">
-                <h2 className="text-lg font-bold uppercase text-[#121212]">Registro de Comprador</h2>
-                <p className="text-xs text-neutral-500">
-                  Crea tu cuenta en AMIAS para guardar tus medidas corporales y rastrear la confección de tus pedidos.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs uppercase font-bold text-neutral-700 flex items-center gap-1.5">
-                  <UserIcon className="w-3.5 h-3.5 text-neutral-500" />
-                  Nombre Completo *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
-                  placeholder="Ej. Juan Pérez"
-                  className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl font-sans"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs uppercase font-bold text-neutral-700 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-neutral-500" />
-                  Teléfono WhatsApp *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={regPhone}
-                  onChange={(e) => setRegPhone(e.target.value)}
-                  placeholder="Ej. 987654321"
-                  className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs uppercase font-bold text-neutral-700 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-neutral-500" />
-                  Correo Electrónico *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="tu.correo@gmail.com"
-                  className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl font-sans"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs uppercase font-bold text-neutral-700 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-neutral-500" />
-                  Crear Contraseña * (Mín. 6 caracteres)
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl font-sans"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="btn-dawn-primary w-full py-4 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition active:scale-95 disabled:opacity-50 cursor-pointer"
-              >
-                <span>{isSubmitting ? 'Creando Cuenta...' : 'Registrarme y Acceder'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
+            <RegisterForm
+              regName={regName}
+              regAlias={regAlias}
+              regPhone={regPhone}
+              regEmail={regEmail}
+              regPassword={regPassword}
+              isSubmitting={isSubmitting}
+              onChangeName={setRegName}
+              onChangeAlias={setRegAlias}
+              onChangePhone={setRegPhone}
+              onChangeEmail={setRegEmail}
+              onChangePassword={setRegPassword}
+              onSubmit={handleRegister}
+            />
           )}
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-6 text-center text-[11px] text-neutral-400">
+      <footer className="border-t border-white/10 bg-[#121212] py-5 text-center text-[11px] text-neutral-400 relative z-20">
         © 2026 AMIAS Textile Studio. Todos los derechos reservados. Lima, Perú.
       </footer>
     </div>

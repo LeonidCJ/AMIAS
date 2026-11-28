@@ -3,6 +3,12 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 import { UserRole } from '../../domain/user.entity';
 
+const ROLE_WEIGHT: Record<string, number> = {
+  CLIENT: 1,
+  OPERARIO: 2,
+  ADMIN: 3,
+};
+
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
@@ -13,7 +19,7 @@ export class RolesGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    if (!requiredRoles) {
+    if (!requiredRoles || requiredRoles.length === 0) {
       return true;
     }
 
@@ -22,9 +28,13 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('Access denied. No role assigned.');
     }
 
-    const hasRole = requiredRoles.some((role) => user.role === role);
-    if (!hasRole) {
-      throw new ForbiddenException(`Access denied. Requires one of roles: ${requiredRoles.join(', ')}.`);
+    const userWeight = ROLE_WEIGHT[user.role] ?? 0;
+    const minRequiredWeight = Math.min(...requiredRoles.map((r) => ROLE_WEIGHT[r] ?? 99));
+
+    if (userWeight < minRequiredWeight) {
+      throw new ForbiddenException(
+        `Access denied. Requires one of roles: ${requiredRoles.join(', ')}.`,
+      );
     }
 
     return true;

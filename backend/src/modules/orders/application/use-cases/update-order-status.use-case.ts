@@ -1,34 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../../../prisma/prisma.service';
-import { OrderStatus } from '@prisma/client';
-import { OrderStateMachine } from '../../domain/order-state-machine';
+import { Inject, Injectable } from '@nestjs/common';
+import { ORDER_REPOSITORY, OrderRepository } from '../../domain/order.repository';
+import { OrderStatus } from '../../domain/order.entity';
 
 @Injectable()
 export class UpdateOrderStatusUseCase {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(ORDER_REPOSITORY)
+    private readonly orderRepository: OrderRepository,
+  ) {}
 
-  async execute(orderId: string, status: OrderStatus) {
-    const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
-    if (!existing) {
-      throw new NotFoundException(`La orden con ID '${orderId}' no fue encontrada.`);
-    }
-
-    // Validación estricta de la Máquina de Estados Finita (FSM) y bloqueo HTTP 400 en corte
-    OrderStateMachine.validateTransition(existing.status, status, existing.orderNumber);
-
-    const updated = await this.prisma.order.update({
-      where: { id: orderId },
-      data: { status },
-      include: {
-        items: {
-          include: {
-            product: true,
-            size: true,
-          },
-        },
-      },
-    });
-
-    return updated;
+  async execute(orderId: string, status: OrderStatus, reason?: string) {
+    return this.orderRepository.updateOrderStatus(orderId, status, reason);
   }
 }

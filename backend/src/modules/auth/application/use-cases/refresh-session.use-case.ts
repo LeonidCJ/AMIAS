@@ -61,8 +61,10 @@ export class RefreshSessionUseCase {
       jti: crypto.randomUUID(),
     };
 
-    const accessToken = this.jwtService.sign(nextPayload, 'access', 15);
-    const refreshToken = this.jwtService.sign(nextPayload, 'refresh', 7 * 24 * 60);
+    const accessMinutes = Number(process.env.JWT_ACCESS_EXPIRES_MINUTES || 120);
+    const refreshMinutes = Number(process.env.JWT_REFRESH_EXPIRES_MINUTES || 7 * 24 * 60);
+    const accessToken = this.jwtService.sign(nextPayload, 'access', accessMinutes);
+    const refreshToken = this.jwtService.sign(nextPayload, 'refresh', refreshMinutes);
 
     return {
       accessToken,

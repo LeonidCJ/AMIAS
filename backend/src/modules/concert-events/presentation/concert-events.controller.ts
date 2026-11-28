@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Post, UseGuards } from '@nestjs/common';
 import { CreateConcertEventDto } from '../application/dtos/create-concert-event.dto';
 import { CreateConcertEventUseCase } from '../application/use-cases/create-concert-event.use-case';
 import { ListActiveEventsUseCase } from '../application/use-cases/list-active-events.use-case';
@@ -6,14 +6,18 @@ import { JwtAuthGuard } from '../../auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/infrastructure/guards/roles.guard';
 import { Roles } from '../../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../../auth/domain/user.entity';
-import { PrismaService } from '../../../prisma/prisma.service';
+import {
+  CONCERT_EVENT_REPOSITORY,
+  ConcertEventRepository,
+} from '../domain/concert-event.repository';
 
 @Controller('concert-events')
 export class ConcertEventsController {
   constructor(
     private readonly createConcertEventUseCase: CreateConcertEventUseCase,
     private readonly listActiveEventsUseCase: ListActiveEventsUseCase,
-    private readonly prisma: PrismaService,
+    @Inject(CONCERT_EVENT_REPOSITORY)
+    private readonly concertEventRepository: ConcertEventRepository,
   ) {}
 
   @Post()
@@ -59,11 +63,7 @@ export class ConcertEventsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async delete(@Param('id') id: string) {
-    await this.prisma.$transaction([
-      this.prisma.productSize.deleteMany({ where: { product: { concertEventId: id } } }),
-      this.prisma.product.deleteMany({ where: { concertEventId: id } }),
-      this.prisma.concertEvent.delete({ where: { id } }),
-    ]);
+    await this.concertEventRepository.deleteById(id);
 
     return {
       message: 'Concierto/Gira eliminada correctamente del sistema.',

@@ -1,41 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../../../prisma/prisma.service';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  TEXTILE_CUT_REPOSITORY,
+  TextileCutRepository,
+} from '../../domain/textile-cut.repository';
 
 @Injectable()
 export class ReplenishStockUseCase {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(TEXTILE_CUT_REPOSITORY)
+    private readonly cutRepository: TextileCutRepository,
+  ) {}
 
   async execute(cutId: string, colorId: string, sizeId: string, quantity: number) {
-    const [cut, color, size] = await Promise.all([
-      this.prisma.textileCut.findUnique({ where: { id: cutId } }),
-      this.prisma.textileColor.findUnique({ where: { id: colorId } }),
-      this.prisma.textileSize.findUnique({ where: { id: sizeId } }),
-    ]);
-
-    if (!cut || !color || !size) {
-      throw new NotFoundException('El corte, color o talla especificado no existe.');
-    }
-
-    const stock = await this.prisma.inventoryStock.upsert({
-      where: {
-        cutId_colorId_sizeId: { cutId, colorId, sizeId },
-      },
-      update: {
-        quantity: { increment: quantity },
-      },
-      create: {
-        cutId,
-        colorId,
-        sizeId,
-        quantity,
-      },
-      include: {
-        cut: true,
-        color: true,
-        size: true,
-      },
-    });
-
-    return stock;
+    return this.cutRepository.replenishStock(cutId, colorId, sizeId, quantity);
   }
 }

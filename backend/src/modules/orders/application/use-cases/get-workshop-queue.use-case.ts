@@ -1,44 +1,34 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../../../prisma/prisma.service';
+import { Inject, Injectable } from '@nestjs/common';
+import { ORDER_REPOSITORY, OrderRepository } from '../../domain/order.repository';
 
 @Injectable()
 export class GetWorkshopQueueUseCase {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(ORDER_REPOSITORY)
+    private readonly orderRepository: OrderRepository,
+  ) {}
 
   async execute() {
-    // 1. Fetch active manufacturing orders matching the 4-stage OrderStatus enum
-    const orders = await this.prisma.order.findMany({
-      where: {
-        status: { in: ['CONFIRMED', 'IN_CUTTING', 'DTF_PRINTING', 'READY'] },
-      },
-      include: {
-        items: {
-          include: {
-            product: {
-              include: {
-                concertEvent: true,
-                cut: true,
-              },
-            },
-            size: true,
-          },
-        },
-        paymentReceipt: true,
-      },
-    });
+    // 1. Fetch active manufacturing orders through domain repository port
+    const orders = await this.orderRepository.findActiveManufacturingOrdersForQueue();
 
     const now = new Date().getTime();
 
     // 2. Flatten order items with concert event date for queue sorting
     const queue = orders.flatMap((order) => {
-      return order.items.map((item) => {
-        const eventDate = item.product?.concertEvent?.eventDate
-          ? new Date(item.product.concertEvent.eventDate)
-          : new Date('2099-12-31');
+      const isFinished = order.status === 'READY';
 
-        const diffTime = eventDate.getTime() - now;
-        const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        const isUrgent = daysRemaining <= 2 && daysRemaining >= 0; // TR-029: Urgencia < 48H
+      return (order.items || []).map((item: any) => {
+        const hasConcertEvent = Boolean(item.product?.concertEvent?.eventDate);
+        const eventDate = hasConcertEvent
+          ? new Date(item.product.concertEvent.eventDate)
+          : null;
+
+        const daysRemaining = eventDate
+          ? Math.ceil((eventDate.getTime() - now) / (1000 * 60 * 60 * 24))
+          : null;
+        const isPostEvent = daysRemaining !== null && daysRemaining < 0;
+        const isUrgent = !isFinished && daysRemaining !== null && daysRemaining <= 2 && daysRemaining >= 0;
 
         return {
           orderId: order.id,
@@ -50,13 +40,19 @@ export class GetWorkshopQueueUseCase {
           itemId: item.id,
           productId: item.productId,
           productName: item.product?.name || 'Prenda Textil',
-          concertEventName: item.product?.concertEvent?.name || 'Gira Oficial',
-          eventVenue: item.product?.concertEvent?.venue || 'Estadio',
-          eventDate: eventDate,
-          daysRemaining: daysRemaining,
-          isUrgent: isUrgent, // TR-029 Flag < 48H
+          hasConcertEvent,
+          isPostEvent,
+          concertEventName: item.product?.concertEvent?.name || 'Colección Permanente',
+          eventVenue: item.product?.concertEvent?.venue || 'Estudio AMIAS',
+          eventDate,
+          daysRemaining,
+          isUrgent,
           cutName: item.product?.cut?.name || 'Jersey Algodón',
           grammageGsm: item.product?.cut?.grammageGsm || 240,
+          colorName: item.color?.name || item.product?.color?.name || null,
+          colorHex: item.color?.hexCode || item.product?.color?.hexCode || null,
+          hasCustomArt: Boolean(item.customArtUrl || item.product?.imageUrl),
+          customPlacement: item.customPlacementJson ?? null,
           sizeLabel: item.size?.label || 'M',
           chestCm: item.size?.chestCm,
           lengthCm: item.size?.lengthCm,
@@ -65,12 +61,40 @@ export class GetWorkshopQueueUseCase {
           unitPrice: item.unitPrice,
           totalPrice: item.quantity * item.unitPrice,
           receiptOperationCode: order.paymentReceipt?.operationCode,
+          receiptFileHash: order.paymentReceipt?.fileHash,
+          receiptUrl: order.paymentReceipt?.receiptUrl,
+          receiptCreatedAt: order.paymentReceipt?.createdAt,
         };
       });
     });
 
-    // 3. TR-028 Sorting Logic: Prioritized by ConcertEvent.eventDate ascending (closest event first)
-    queue.sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime());
+    const statusPriorityWeight: Record<string, number> = {
+      CONFIRMED: 1,
+      IN_CUTTING: 2,
+      DTF_PRINTING: 3,
+      READY: 4,
+    };
+
+    queue.sort((a, b) => {
+      const aFinished = a.orderStatus === 'READY' || a.orderStatus === 'COMPLETED' ? 1 : 0;
+      const bFinished = b.orderStatus === 'READY' || b.orderStatus === 'COMPLETED' ? 1 : 0;
+      if (aFinished !== bFinished) return aFinished - bFinished;
+
+      const aUpcoming = a.eventDate && !a.isPostEvent ? 0 : 1;
+      const bUpcoming = b.eventDate && !b.isPostEvent ? 0 : 1;
+      if (aUpcoming !== bUpcoming) return aUpcoming - bUpcoming;
+
+      if (aUpcoming === 0 && a.eventDate && b.eventDate) {
+        const dateDiff = a.eventDate.getTime() - b.eventDate.getTime();
+        if (dateDiff !== 0) return dateDiff;
+      }
+
+      const weightA = statusPriorityWeight[a.orderStatus] ?? 99;
+      const weightB = statusPriorityWeight[b.orderStatus] ?? 99;
+      if (weightA !== weightB) return weightA - weightB;
+
+      return new Date(a.orderCreatedAt).getTime() - new Date(b.orderCreatedAt).getTime();
+    });
 
     return queue;
   }

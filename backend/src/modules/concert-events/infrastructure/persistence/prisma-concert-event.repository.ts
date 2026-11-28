@@ -23,6 +23,7 @@ export class PrismaConcertEventRepository implements ConcertEventRepository {
 
   async findAllOrderedByDate(): Promise<ConcertEventEntity[]> {
     const records = await this.prisma.concertEvent.findMany({
+      where: { isArchived: false },
       orderBy: { eventDate: 'asc' },
     });
     return records.map((r) => this.toDomain(r));
@@ -32,6 +33,25 @@ export class PrismaConcertEventRepository implements ConcertEventRepository {
     const record = await this.prisma.concertEvent.findUnique({ where: { id } });
     if (!record) return null;
     return this.toDomain(record);
+  }
+
+  async deleteById(id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const [snapshotCount, orderItemsCount] = await Promise.all([
+        tx.salesSnapshot.count({ where: { concertEventId: id } }),
+        tx.orderItem.count({ where: { product: { concertEventId: id } } }),
+      ]);
+
+      if (snapshotCount > 0 || orderItemsCount > 0) {
+        await tx.product.updateMany({ where: { concertEventId: id }, data: { isActive: false } });
+        await tx.concertEvent.update({ where: { id }, data: { isArchived: true } });
+        return;
+      }
+
+      await tx.productSize.deleteMany({ where: { product: { concertEventId: id } } });
+      await tx.product.deleteMany({ where: { concertEventId: id } });
+      await tx.concertEvent.delete({ where: { id } });
+    });
   }
 
   private toDomain(record: any): ConcertEventEntity {

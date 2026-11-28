@@ -1,16 +1,7 @@
-import React from 'react';
-import {
-  Download,
-  Clock,
-  CheckCircle2,
-  ArrowRight,
-  Eye,
-  Scissors,
-  AlertTriangle,
-  XCircle,
-  Printer,
-} from 'lucide-react';
-import { formatCurrencyPEN } from '../../lib/utils/format-currency';
+import React, { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
+import { ProductionQueueMobileCard } from '../../features/production/components/ProductionQueueMobileCard';
+import { ProductionQueueDesktopRow } from '../../features/production/components/ProductionQueueDesktopRow';
 
 export interface QueueItem {
   orderId: string;
@@ -24,11 +15,16 @@ export interface QueueItem {
   productName: string;
   concertEventName: string;
   eventVenue: string;
-  eventDate: string;
-  daysRemaining: number;
+  eventDate: string | null;
+  hasConcertEvent?: boolean;
+  isPostEvent?: boolean;
+  daysRemaining: number | null;
   isUrgent?: boolean;
   cutName: string;
   grammageGsm: number;
+  colorName?: string | null;
+  colorHex?: string | null;
+  hasCustomArt?: boolean;
   sizeLabel: string;
   chestCm?: number;
   lengthCm?: number;
@@ -37,6 +33,9 @@ export interface QueueItem {
   unitPrice: number;
   totalPrice: number;
   receiptOperationCode?: string;
+  receiptFileHash?: string;
+  receiptUrl?: string;
+  receiptCreatedAt?: string;
 }
 
 export interface ProductionQueueTableProps {
@@ -47,8 +46,17 @@ export interface ProductionQueueTableProps {
   onSelectCancelOrder: (order: { orderId: string; orderNumber: string }) => void;
   onViewArtPresignedUrl: (orderId: string, itemId: string) => void;
   onOpenTechnicalSheet: (item: QueueItem) => void;
+  onOpenReceiptViewer: (item: QueueItem) => void;
   onExportJSON: () => void;
 }
+
+const STATUS_PRIORITY_WEIGHT: Record<string, number> = {
+  CONFIRMED: 1,
+  IN_CUTTING: 2,
+  DTF_PRINTING: 3,
+  READY: 4,
+  COMPLETED: 5,
+};
 
 export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
   queue,
@@ -58,379 +66,212 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
   onSelectCancelOrder,
   onViewArtPresignedUrl,
   onOpenTechnicalSheet,
+  onOpenReceiptViewer,
   onExportJSON,
 }) => {
+  const [filterView, setFilterView] = useState<'ALL' | 'PENDING' | 'DELIVERED'>('ALL');
+
+  const sortedQueue = useMemo(() => {
+    return [...queue].sort((a, b) => {
+      const aFinished = a.orderStatus === 'READY' || a.orderStatus === 'COMPLETED' ? 1 : 0;
+      const bFinished = b.orderStatus === 'READY' || b.orderStatus === 'COMPLETED' ? 1 : 0;
+      if (aFinished !== bFinished) return aFinished - bFinished;
+
+      const aUpcoming = a.eventDate && !a.isPostEvent ? 0 : 1;
+      const bUpcoming = b.eventDate && !b.isPostEvent ? 0 : 1;
+      if (aUpcoming !== bUpcoming) return aUpcoming - bUpcoming;
+
+      if (aUpcoming === 0 && a.eventDate && b.eventDate) {
+        const dateA = new Date(a.eventDate).getTime();
+        const dateB = new Date(b.eventDate).getTime();
+        if (dateA !== dateB) return dateA - dateB;
+      }
+
+      const weightA = STATUS_PRIORITY_WEIGHT[a.orderStatus] ?? 99;
+      const weightB = STATUS_PRIORITY_WEIGHT[b.orderStatus] ?? 99;
+      if (weightA !== weightB) return weightA - weightB;
+
+      return new Date(a.orderCreatedAt).getTime() - new Date(b.orderCreatedAt).getTime();
+    });
+  }, [queue]);
+
+  const pendingCount = useMemo(
+    () => sortedQueue.filter((i) => i.orderStatus !== 'READY' && i.orderStatus !== 'COMPLETED').length,
+    [sortedQueue],
+  );
+  const deliveredCount = useMemo(
+    () => sortedQueue.filter((i) => i.orderStatus === 'READY' || i.orderStatus === 'COMPLETED').length,
+    [sortedQueue],
+  );
+
+  const visibleQueue = useMemo(() => {
+    if (filterView === 'PENDING') {
+      return sortedQueue.filter((i) => i.orderStatus !== 'READY' && i.orderStatus !== 'COMPLETED');
+    }
+    if (filterView === 'DELIVERED') {
+      return sortedQueue.filter((i) => i.orderStatus === 'READY' || i.orderStatus === 'COMPLETED');
+    }
+    return sortedQueue;
+  }, [sortedQueue, filterView]);
+
   return (
     <div className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
+      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-4">
-          <div>
-            <span className="text-[10px] font-mono uppercase text-neutral-400 font-bold block">
-              DATASET & PEDIDOS PRIORIZADOS
+          <div className="space-y-0.5">
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
+              Cola del taller
             </span>
-            <h2 className="text-xl font-bold uppercase tracking-wider text-[#121212] mt-0.5">
-              3. Producción & Registro de Ventas
+            <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
+              Producción y Registro de Ventas
             </h2>
-            <p className="text-xs text-neutral-500 mt-0.5">
-              Los pedidos cuyo concierto esté más próximo (<strong className="text-[#121212]">&lt; 48h</strong>) encabezan la cola con transacciones atómicas de stock.
+            <p className="text-[13px] text-[#666666]">
+              Pedidos priorizados por cercanía del evento (&lt; 48 h) y estado de entrega.
             </p>
           </div>
 
           <button
             onClick={onExportJSON}
-            className="btn-dawn-secondary px-4 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition whitespace-nowrap"
+            className="btn-dawn-secondary px-4 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition whitespace-nowrap shrink-0 self-start sm:self-center"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Exportar Dataset (JSON)</span>
           </button>
         </div>
 
-        {/* ======================================================= */}
-        {/* MOBILE CARDS VIEW (block lg:hidden)                       */}
-        {/* ======================================================= */}
-        <div className="grid grid-cols-1 gap-4 lg:hidden">
-          {queue.length === 0 ? (
-            <p className="p-8 text-center text-xs text-neutral-400 border border-dashed border-neutral-200 rounded-2xl">
-              No hay prendas activas en la cola de producción.
-            </p>
-          ) : (
-            queue.map((item, idx) => {
-              const isUrgent = item.isUrgent || item.daysRemaining <= 2;
-              const isFinished = item.orderStatus === 'READY' || item.orderStatus === 'COMPLETED';
+        <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-2.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-1.5 p-1 bg-white border border-[#e8e8e8] rounded-xl text-xs font-bold uppercase tracking-wider w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setFilterView('ALL')}
+              className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                filterView === 'ALL'
+                  ? 'bg-[#121212] text-white shadow-xs'
+                  : 'text-neutral-600 hover:text-black hover:bg-neutral-100/70'
+              }`}
+            >
+              <span>Todos</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                  filterView === 'ALL' ? 'bg-white text-[#121212]' : 'bg-neutral-200 text-neutral-700'
+                }`}
+              >
+                {sortedQueue.length}
+              </span>
+            </button>
 
-              return (
-                <div
-                  key={item.itemId || idx}
-                  className="p-5 border border-[#e8e8e8] bg-[#fafafa] rounded-2xl space-y-4 shadow-xs"
-                >
-                  {/* Top Badges */}
-                  <div className="flex items-center justify-between gap-2">
-                    {isUrgent ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-red-100 text-red-800 border border-red-300 animate-pulse">
-                        <AlertTriangle className="w-3 h-3 text-red-600" />
-                        <span>URGENTE &lt; 48H</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-neutral-100 text-neutral-700 border border-neutral-200">
-                        <Clock className="w-3 h-3 text-neutral-500" />
-                        <span>En {item.daysRemaining} días</span>
-                      </span>
-                    )}
+            <button
+              type="button"
+              onClick={() => setFilterView('PENDING')}
+              className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                filterView === 'PENDING'
+                  ? 'bg-[#121212] text-white shadow-xs'
+                  : 'text-neutral-600 hover:text-black hover:bg-neutral-100/70'
+              }`}
+            >
+              <span>Pendientes</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                  filterView === 'PENDING' ? 'bg-amber-300 text-[#121212]' : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {pendingCount}
+              </span>
+            </button>
 
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${
-                        item.orderStatus === 'CONFIRMED'
-                          ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                          : item.orderStatus === 'IN_CUTTING'
-                          ? 'bg-blue-100 text-blue-900 border border-blue-300'
-                          : item.orderStatus === 'DTF_PRINTING'
-                          ? 'bg-purple-100 text-purple-900 border border-purple-300'
-                          : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                      }`}
-                    >
-                      {item.orderStatus === 'CONFIRMED'
-                        ? '1. Confirmado'
-                        : item.orderStatus === 'IN_CUTTING'
-                        ? '2. En Corte'
-                        : item.orderStatus === 'DTF_PRINTING'
-                        ? '3. DTF'
-                        : '4. Listo'}
-                    </span>
-                  </div>
+            <button
+              type="button"
+              onClick={() => setFilterView('DELIVERED')}
+              className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                filterView === 'DELIVERED'
+                  ? 'bg-[#121212] text-white shadow-xs'
+                  : 'text-neutral-600 hover:text-black hover:bg-neutral-100/70'
+              }`}
+            >
+              <span>Entregados</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                  filterView === 'DELIVERED' ? 'bg-emerald-300 text-[#121212]' : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                {deliveredCount}
+              </span>
+            </button>
+          </div>
 
-                  {/* Order & Concert Details */}
-                  <div className="space-y-1">
-                    <span className="font-mono font-extrabold text-sm text-[#121212] block">
-                      {item.orderNumber} • {item.customerName} ({item.customerPhone})
-                    </span>
-                    <strong className="text-xs font-bold text-neutral-900 block">
-                      {item.concertEventName} ({item.eventVenue})
-                    </strong>
-                    <span className="text-[11px] text-neutral-600 block">
-                      {item.productName} — {item.cutName} ({item.grammageGsm}g)
-                    </span>
-                  </div>
-
-                  {/* Size & Price */}
-                  <div className="flex items-center justify-between pt-2 border-t border-[#e8e8e8]">
-                    <div className="flex items-center gap-2">
-                      <span className="bg-[#121212] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-md">
-                        Talla {item.sizeLabel}
-                      </span>
-                      <span className="text-xs font-bold text-neutral-800">
-                        x{item.quantity} und
-                      </span>
-                    </div>
-
-                    <span className="font-mono font-extrabold text-sm text-[#121212]">
-                      {formatCurrencyPEN(item.totalPrice)}
-                    </span>
-                  </div>
-
-                  {/* Mobile Actions */}
-                  <div className="pt-2 flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={() => onViewArtPresignedUrl(item.orderId, item.itemId)}
-                      className="px-3 py-2 bg-white hover:bg-neutral-100 text-neutral-900 border border-neutral-300 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition flex-1 cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Ver Arte</span>
-                    </button>
-
-                    <button
-                      onClick={() => onOpenTechnicalSheet(item)}
-                      className="px-3 py-2 bg-white hover:bg-neutral-100 text-neutral-900 border border-neutral-300 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition flex-1 cursor-pointer"
-                    >
-                      <Printer className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Ficha Técnica</span>
-                    </button>
-
-                    {item.orderStatus === 'CONFIRMED' ? (
-                      <>
-                        <button
-                          onClick={() => onStartProductionWithStockDeduction(item.orderId)}
-                          disabled={updatingOrderId === item.orderId}
-                          className="btn-dawn-primary px-3 py-2 text-xs uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 flex-1 cursor-pointer shadow-sm"
-                        >
-                          <Scissors className="w-3.5 h-3.5 text-amber-300" />
-                          <span>Iniciar Confección</span>
-                        </button>
-
-                        <button
-                          onClick={() => onSelectCancelOrder({ orderId: item.orderId, orderNumber: item.orderNumber })}
-                          title="Cancelar Pedido"
-                          className="px-3 py-2 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition cursor-pointer"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Cancelar</span>
-                        </button>
-                      </>
-                    ) : isFinished ? (
-                      <span className="text-xs font-bold text-emerald-600 inline-flex items-center justify-center gap-1 flex-1 py-2">
-                        <CheckCircle2 className="w-4 h-4" /> Entregado
-                      </span>
-                    ) : (
-                      <>
-                        <button
-                          onClick={() => onAdvanceStatus(item.orderId, item.orderStatus)}
-                          disabled={updatingOrderId === item.orderId}
-                          className="btn-dawn-secondary px-3 py-2 text-xs uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 flex-1 cursor-pointer"
-                        >
-                          <span>Avanzar Etapa</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-
-                        {item.orderStatus === 'IN_CUTTING' && (
-                          <button
-                            onClick={() => onSelectCancelOrder({ orderId: item.orderId, orderNumber: item.orderNumber })}
-                            title="En Mesa de Corte (Interceptado con HTTP 400)"
-                            className="px-3 py-2 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition cursor-pointer"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Cancelar</span>
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
+          <span className="text-[11px] font-mono text-neutral-500 px-1">
+            Mostrando <strong className="text-[#121212]">{visibleQueue.length}</strong> de{' '}
+            <strong className="text-[#121212]">{sortedQueue.length}</strong> registros
+          </span>
         </div>
 
-        {/* ======================================================= */}
-        {/* DESKTOP TABLE VIEW (hidden lg:block)                     */}
-        {/* ======================================================= */}
+        {/* Mobile Cards View */}
+        <div className="lg:hidden max-h-[560px] overflow-y-auto pr-2 py-1">
+          <div className="grid grid-cols-1 gap-4">
+          {visibleQueue.length === 0 ? (
+            <p className="p-8 text-center text-xs text-neutral-400 border border-dashed border-neutral-200 rounded-2xl">
+              No hay prendas que coincidan con el filtro seleccionado.
+            </p>
+          ) : (
+            visibleQueue.map((item, idx) => (
+              <ProductionQueueMobileCard
+                key={item.itemId || idx}
+                item={item}
+                updatingOrderId={updatingOrderId}
+                onAdvanceStatus={onAdvanceStatus}
+                onStartProductionWithStockDeduction={onStartProductionWithStockDeduction}
+                onSelectCancelOrder={onSelectCancelOrder}
+                onViewArtPresignedUrl={onViewArtPresignedUrl}
+                onOpenTechnicalSheet={onOpenTechnicalSheet}
+                onOpenReceiptViewer={onOpenReceiptViewer}
+              />
+            ))
+          )}
+          </div>
+        </div>
+
+        {/* Desktop Table View */}
         <div className="hidden lg:block border border-[#e8e8e8] rounded-2xl overflow-hidden shadow-xs bg-white">
-          <table className="w-full text-left text-xs font-sans border-collapse">
-            <thead className="bg-[#121212] text-white text-[10px] uppercase tracking-wider font-bold">
+          <div className="max-h-[540px] overflow-y-auto overflow-x-auto">
+            <table className="w-full text-left text-xs font-sans border-collapse">
+              <thead className="bg-[#121212] text-white text-[10px] uppercase tracking-wider font-bold sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-3">Prioridad & Evento</th>
-                <th className="py-3 px-3">Pedido / Cliente</th>
-                <th className="py-3 px-3">Prenda & Silueta</th>
-                <th className="py-3 px-2 text-center">Talla</th>
-                <th className="py-3 px-2 text-center">Arte & Ficha</th>
-                <th className="py-3 px-2 text-right">Total</th>
-                <th className="py-3 px-3 text-center">Estado</th>
-                <th className="py-3 px-3 text-right">Acción Operario</th>
+                <th className="py-3 px-3 whitespace-nowrap">Prioridad &amp; Evento</th>
+                <th className="py-3 px-2.5 whitespace-nowrap">Pedido / Cliente</th>
+                <th className="py-3 px-2.5 whitespace-nowrap">Prenda &amp; Silueta</th>
+                <th className="py-3 px-2 text-center whitespace-nowrap">Talla</th>
+                <th className="py-3 px-2 text-center whitespace-nowrap">Documentos</th>
+                <th className="py-3 px-2.5 text-right whitespace-nowrap">Total / OP</th>
+                <th className="py-3 px-2 text-center whitespace-nowrap">Estado</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">Acción</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-[#f0f0f0] text-neutral-800 bg-white">
-              {queue.length === 0 ? (
+              {visibleQueue.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-neutral-400">
-                    No hay prendas activas en la cola de producción.
+                    No hay prendas que coincidan con el filtro seleccionado.
                   </td>
                 </tr>
               ) : (
-                queue.map((item, idx) => {
-                  const isUrgent = item.isUrgent || item.daysRemaining <= 2;
-                  const isFinished = item.orderStatus === 'READY' || item.orderStatus === 'COMPLETED';
-
-                  return (
-                    <tr key={item.itemId || idx} className="hover:bg-neutral-50/80 transition align-middle">
-                      {/* Priority & Concert Event */}
-                      <td className="py-3 px-3 space-y-1 align-middle">
-                        {isUrgent ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-red-100 text-red-800 border border-red-300 animate-pulse whitespace-nowrap">
-                            <AlertTriangle className="w-3 h-3 text-red-600" />
-                            <span>URGENTE &lt; 48H</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-neutral-100 text-neutral-700 border border-neutral-200 whitespace-nowrap">
-                            <Clock className="w-3 h-3 text-neutral-500" />
-                            <span>En {item.daysRemaining} días</span>
-                          </span>
-                        )}
-
-                        <div className="font-bold text-[#121212] text-xs leading-tight">
-                          {item.concertEventName}
-                        </div>
-                        <div className="text-[10px] text-neutral-400 font-mono">
-                          {new Date(item.eventDate).toLocaleDateString('es-PE')} • {item.eventVenue}
-                        </div>
-                      </td>
-
-                      {/* Order Number & Customer */}
-                      <td className="py-3 px-3 space-y-0.5 align-middle">
-                        <span className="font-mono font-extrabold text-xs text-[#121212] block">
-                          {item.orderNumber}
-                        </span>
-                        <span className="font-bold text-neutral-700 block text-xs">{item.customerName}</span>
-                        <span className="text-[10px] text-neutral-400 font-mono block">
-                          {item.customerPhone}
-                        </span>
-                      </td>
-
-                      {/* Product & Cut */}
-                      <td className="py-3 px-3 space-y-0.5 align-middle">
-                        <span className="font-bold text-[#121212] block text-xs leading-tight">{item.productName}</span>
-                        <span className="text-[10px] text-neutral-500 font-mono block">
-                          {item.cutName} ({item.grammageGsm}g)
-                        </span>
-                      </td>
-
-                      {/* Size & Quantity */}
-                      <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
-                        <span className="inline-block bg-[#121212] text-white text-[11px] font-mono font-bold px-2 py-0.5 rounded-md">
-                          Talla {item.sizeLabel}
-                        </span>
-                        <span className="text-[11px] font-bold text-neutral-800 block pt-0.5">
-                          x{item.quantity} und
-                        </span>
-                      </td>
-
-                      {/* Presigned URL Button + Technical Sheet Button */}
-                      <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            onClick={() => onViewArtPresignedUrl(item.orderId, item.itemId)}
-                            title="Ver Arte DTF 300 DPI (URL Firmada)"
-                            className="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 border border-neutral-300 rounded-lg text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 transition cursor-pointer"
-                          >
-                            <Eye className="w-3 h-3 text-blue-600" />
-                            <span>Arte</span>
-                          </button>
-
-                          <button
-                            onClick={() => onOpenTechnicalSheet(item)}
-                            title="Abrir e Imprimir Ficha Técnica de Taller"
-                            className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-neutral-900 border border-amber-300 rounded-lg text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 transition cursor-pointer"
-                          >
-                            <Printer className="w-3 h-3 text-amber-700" />
-                            <span>Ficha</span>
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* Total PEN */}
-                      <td className="py-3 px-2 text-right font-mono font-bold text-[#121212] align-middle whitespace-nowrap">
-                        {formatCurrencyPEN(item.totalPrice)}
-                      </td>
-
-                      {/* Status Badge */}
-                      <td className="py-3 px-3 text-center align-middle whitespace-nowrap">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${
-                            item.orderStatus === 'CONFIRMED'
-                              ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                              : item.orderStatus === 'IN_CUTTING'
-                              ? 'bg-blue-100 text-blue-900 border border-blue-300'
-                              : item.orderStatus === 'DTF_PRINTING'
-                              ? 'bg-purple-100 text-purple-900 border border-purple-300'
-                              : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                          }`}
-                        >
-                          {item.orderStatus === 'CONFIRMED'
-                            ? '1. Confirmado'
-                            : item.orderStatus === 'IN_CUTTING'
-                            ? '2. En Corte'
-                            : item.orderStatus === 'DTF_PRINTING'
-                            ? '3. DTF'
-                            : '4. Listo'}
-                        </span>
-                      </td>
-
-                      {/* Action Buttons */}
-                      <td className="py-3 px-3 text-right align-middle whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {item.orderStatus === 'CONFIRMED' ? (
-                            <>
-                              <button
-                                onClick={() => onStartProductionWithStockDeduction(item.orderId)}
-                                disabled={updatingOrderId === item.orderId}
-                                className="btn-dawn-primary px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-bold inline-flex items-center gap-1 active:scale-95 disabled:opacity-50 cursor-pointer shadow-sm"
-                              >
-                                <Scissors className="w-3 h-3 text-amber-300" />
-                                <span>Iniciar Confección</span>
-                              </button>
-
-                              <button
-                                onClick={() => onSelectCancelOrder({ orderId: item.orderId, orderNumber: item.orderNumber })}
-                                title="Cancelar Pedido"
-                                className="px-2.5 py-1.5 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 transition cursor-pointer"
-                              >
-                                <XCircle className="w-3 h-3" />
-                                <span className="hidden xl:inline">Cancelar</span>
-                              </button>
-                            </>
-                          ) : isFinished ? (
-                            <span className="text-[10px] font-bold text-emerald-600 inline-flex items-center justify-end gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Entregado
-                            </span>
-                          ) : (
-                            <>
-                              <button
-                                onClick={() => onAdvanceStatus(item.orderId, item.orderStatus)}
-                                disabled={updatingOrderId === item.orderId}
-                                className="btn-dawn-secondary px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-bold inline-flex items-center gap-1 active:scale-95 disabled:opacity-50 cursor-pointer"
-                              >
-                                <span>Avanzar Etapa</span>
-                                <ArrowRight className="w-3 h-3" />
-                              </button>
-
-                              {item.orderStatus === 'IN_CUTTING' && (
-                                <button
-                                  onClick={() => onSelectCancelOrder({ orderId: item.orderId, orderNumber: item.orderNumber })}
-                                  title="Pedido en Mesa de Corte (Bloqueado por Middleware HTTP 400)"
-                                  className="px-2.5 py-1.5 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 transition cursor-pointer"
-                                >
-                                  <XCircle className="w-3 h-3" />
-                                  <span className="hidden xl:inline">Cancelar</span>
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
+                visibleQueue.map((item, idx) => (
+                  <ProductionQueueDesktopRow
+                    key={item.itemId || idx}
+                    item={item}
+                    updatingOrderId={updatingOrderId}
+                    onAdvanceStatus={onAdvanceStatus}
+                    onStartProductionWithStockDeduction={onStartProductionWithStockDeduction}
+                    onSelectCancelOrder={onSelectCancelOrder}
+                    onViewArtPresignedUrl={onViewArtPresignedUrl}
+                    onOpenTechnicalSheet={onOpenTechnicalSheet}
+                    onOpenReceiptViewer={onOpenReceiptViewer}
+                  />
+                ))
               )}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
     </div>

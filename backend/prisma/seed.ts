@@ -6,11 +6,11 @@ const prisma = new PrismaClient();
 async function main() {
   console.log(' Starting AMIAS Database Seeding...');
 
-  // 1. Seed Initial Admin User & Demo Customer
+  // 1. Seed Initial Admin, Operario & Demo Customer
   const passwordHash = await argon2.hash('Admin123456');
   const admin = await prisma.user.upsert({
     where: { email: 'admin@amias.com' },
-    update: {},
+    update: { role: Role.ADMIN },
     create: {
       email: 'admin@amias.com',
       passwordHash,
@@ -23,6 +23,20 @@ async function main() {
     },
   });
   console.log(`Admin user seeded: ${admin.email}`);
+
+  const operarioHash = await argon2.hash('Operario123456');
+  const operario = await prisma.user.upsert({
+    where: { email: 'operario@amias.com' },
+    update: {},
+    create: {
+      email: 'operario@amias.com',
+      passwordHash: operarioHash,
+      role: Role.OPERARIO,
+      customerName: 'Marco Torres (Taller)',
+      customerPhone: '987650001',
+    },
+  });
+  console.log(`Operario user seeded: ${operario.email}`);
 
   // 2. Seed Master Textile Colors
   const colorsData = [
@@ -44,9 +58,9 @@ async function main() {
 
   // 3. Seed Master Textile Cuts / Silhouettes
   const cutsData = [
-    { name: 'Jersey Algodón 20/1 Oversize Boxy', grammageGsm: 240, description: 'Corte streetwear pesado con hombros caídos de alta durabilidad.' },
-    { name: 'Jersey Algodón 24/1 Regular Fit', grammageGsm: 200, description: 'Silueta clásica suave e ideal para clima templado.' },
-    { name: 'Heavyweight Fleece Hoodie 30/1', grammageGsm: 380, description: 'Polera con capucha pesada de tejido franela reactiva.' },
+    { name: 'Jersey Algodón 20/1 Oversize Boxy', grammageGsm: 240, basePrice: 69, description: 'Corte streetwear pesado con hombros caídos de alta durabilidad.' },
+    { name: 'Jersey Algodón 24/1 Regular Fit', grammageGsm: 200, basePrice: 55, description: 'Silueta clásica suave e ideal para clima templado.' },
+    { name: 'Heavyweight Fleece Hoodie 30/1', grammageGsm: 380, basePrice: 95, description: 'Polera con capucha pesada de tejido franela reactiva.' },
   ];
 
   const cuts = [];
@@ -54,10 +68,30 @@ async function main() {
     let existing = await prisma.textileCut.findFirst({ where: { name: cut.name } });
     if (!existing) {
       existing = await prisma.textileCut.create({ data: cut });
+    } else if (existing.basePrice === 55 && cut.basePrice !== 55) {
+      existing = await prisma.textileCut.update({
+        where: { id: existing.id },
+        data: { basePrice: cut.basePrice },
+      });
     }
     cuts.push(existing);
   }
   console.log('Textile Cuts seeded');
+
+  const zonesData = [
+    { code: 'pocket_10x10', label: 'Bolsillo (10×10 cm)', dimensionsCm: '10 × 10 cm', side: 'front', extraPrice: 12, sortOrder: 1 },
+    { code: 'chest_a4', label: 'Pecho (A4)', dimensionsCm: '21 × 29.7 cm', side: 'front', extraPrice: 22, sortOrder: 2 },
+    { code: 'back_a3', label: 'Espalda (A3)', dimensionsCm: '29.7 × 42 cm', side: 'back', extraPrice: 32, sortOrder: 3 },
+  ];
+
+  for (const z of zonesData) {
+    await prisma.printZone.upsert({
+      where: { code: z.code },
+      update: {},
+      create: z,
+    });
+  }
+  console.log('Print Zones seeded');
 
   // Set admin preferred cut
   await prisma.user.update({
@@ -139,28 +173,77 @@ async function main() {
   }
   console.log('Concert Events seeded');
 
-  // 6. Seed Demo Garments / Products (Prendas de Catálogo - US-03 & US-04)
+  // 6. Seed Demo Garments / Products (Prendas de Catálogo)
   const productsData = [
     {
       name: 'Polo Oversize Spheres Tour',
       description: 'Merch oficial confeccionado en algodón reactivo 24/1 pesado con estampa DTF.',
       basePrice: 55.0,
+      discountPercent: 0,
+      imageUrl: '/images/lookbook-boxy-black.jpg',
       concertEventId: events[0].id,
       cutId: cuts[0].id,
+      colorId: colors[0].id,
     },
     {
       name: 'Polo Boxy Revival Blink',
-      description: 'Estampa frontal y trasera edición limitada World Revival Tour.',
+      description: 'Estampa frontal y trasera edición limitada World Revival Tour en blanco óptico.',
       basePrice: 50.0,
+      discountPercent: 20,
+      imageUrl: '/images/lookbook-boxy-white.jpg',
       concertEventId: events[1].id,
       cutId: cuts[0].id,
+      colorId: colors[1].id,
     },
     {
       name: 'Polo Acid After Hours Vintage',
-      description: 'Acabado vintage teñido en tono crudo con caída streetwear.',
+      description: 'Acabado vintage teñido en tono beige crudo con caída streetwear.',
       basePrice: 60.0,
+      discountPercent: 25,
+      imageUrl: '/images/lookbook-boxy-beige.jpg',
       concertEventId: events[2].id,
       cutId: cuts[1].id,
+      colorId: colors[3].id,
+    },
+    {
+      name: 'Polo Boxy Índigo Eclipse',
+      description: 'Corte Boxy en azul índigo reactivo de 240g con cuello rib reforzado.',
+      basePrice: 68.0,
+      discountPercent: 25,
+      imageUrl: '/images/polo-indigo-lookbook.jpg',
+      concertEventId: events[0].id,
+      cutId: cuts[0].id,
+      colorId: colors[2].id,
+    },
+    {
+      name: 'Polo Boxy Smoke Carbón',
+      description: 'Teñido carbón lavado industrial con hombros caídos de alta densidad.',
+      basePrice: 65.0,
+      discountPercent: 30,
+      imageUrl: '/images/polo-charcoal-studio.jpg',
+      concertEventId: events[2].id,
+      cutId: cuts[0].id,
+      colorId: colors[0].id,
+    },
+    {
+      name: 'Polo Boxy Oliva Estadio',
+      description: 'Edición especial verde oliva mate en jersey peinado reactivo 20/1.',
+      basePrice: 64.0,
+      discountPercent: 20,
+      imageUrl: '/images/polo-olive-lookbook.jpg',
+      concertEventId: events[1].id,
+      cutId: cuts[0].id,
+      colorId: colors[0].id,
+    },
+    {
+      name: 'Polo Regular Negro Ónix',
+      description: 'Silueta clásica Regular Fit 24/1 negro reactivo para uso diario o gira.',
+      basePrice: 55.0,
+      discountPercent: 15,
+      imageUrl: '/images/polo-onix-coldplay.jpg',
+      concertEventId: events[0].id,
+      cutId: cuts[1].id,
+      colorId: colors[0].id,
     },
   ];
 
@@ -179,12 +262,23 @@ async function main() {
           },
         },
       });
+    } else if (!existing.imageUrl || !existing.colorId) {
+      existing = await prisma.product.update({
+        where: { id: existing.id },
+        data: {
+          imageUrl: existing.imageUrl || p.imageUrl,
+          colorId: existing.colorId || p.colorId,
+          discountPercent: existing.discountPercent || p.discountPercent,
+        },
+      });
     }
     products.push(existing);
   }
   console.log('Demo Catalog Products seeded');
 
   // 7. Seed Demo Orders across all 3 Concert Events and Confection Stages
+  const existingOrdersCount = await prisma.order.count();
+  if (existingOrdersCount === 0) {
   // Order 1: #ORD-1082 (Active IN_CUTTING for Carlos Rivas - Coldplay)
   await prisma.order.create({
     data: {
@@ -300,6 +394,7 @@ async function main() {
   });
 
   console.log('Demo Orders seeded across all concert events and stages!');
+  }
   console.log('Seeding completed successfully!');
 }
 

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { TEXTILE_SIZE_REPOSITORY, TextileSizeRepository } from '../../domain/textile-size.repository';
 import { TextileSizeEntity } from '../../domain/textile-size.entity';
 
@@ -10,7 +10,11 @@ export class CreateTextileSizeUseCase {
   ) {}
 
   async execute(label: string, chestCm: number, lengthCm: number, shoulderCm: number, heightRef?: string): Promise<TextileSizeEntity> {
-    const size = new TextileSizeEntity('', label, chestCm, lengthCm, shoulderCm, heightRef || null, new Date());
+    const cleanLabel = label.trim().toUpperCase();
+    if (!cleanLabel) {
+      throw new BadRequestException('La etiqueta de talla no puede estar vacía.');
+    }
+    const size = new TextileSizeEntity('', cleanLabel, chestCm, lengthCm, shoulderCm, heightRef?.trim() || null, new Date());
     return this.sizeRepository.save(size);
   }
 }

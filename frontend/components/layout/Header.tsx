@@ -2,28 +2,60 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { LogOut, LogIn } from 'lucide-react';
-import { logout } from '../../lib/auth/session';
+import { LogOut, LogIn, Menu, X, ShoppingBag } from 'lucide-react';
+import { AUTH_CHANGE_EVENT, logout, resolveHeaderDisplayAlias } from '../../lib/auth/session';
+import { NotificationsBell } from './NotificationsBell';
+import { useCart } from '../../features/cart/context/CartContext';
+
+const NAV_ITEMS = [
+  { href: '/', label: 'Inicio' },
+  { href: '/catalog', label: 'Catálogo' },
+  { href: '/custom', label: 'Personalizados' },
+  { href: '/about', label: 'About' },
+];
 
 export const Header: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
+  const [userAlias, setUserAlias] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { totalItems, openDrawer } = useCart();
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    const role = localStorage.getItem('user_role');
-    const savedName = localStorage.getItem('user_name');
+    const syncHeaderUser = () => {
+      setMobileOpen(false);
+      const token = localStorage.getItem('access_token');
+      const role = localStorage.getItem('user_role');
+      const savedName = localStorage.getItem('user_name');
+      const savedAlias = localStorage.getItem('user_alias');
 
-    if (token && role === 'CLIENT') {
-      setIsLoggedIn(true);
-      setUserName(savedName || 'Mi Cuenta');
-    } else {
-      setIsLoggedIn(false);
-      setUserName(null);
-    }
+      if (token && role === 'CLIENT') {
+        setIsLoggedIn(true);
+        setUserName(savedName || 'Mi Cuenta');
+        setUserAlias(savedAlias || '');
+      } else {
+        setIsLoggedIn(false);
+        setUserName(null);
+        setUserAlias(null);
+      }
+    };
+
+    syncHeaderUser();
+    window.addEventListener(AUTH_CHANGE_EVENT, syncHeaderUser);
+    return () => window.removeEventListener(AUTH_CHANGE_EVENT, syncHeaderUser);
   }, [pathname]);
+
+  const isNavActive = (href: string) =>
+    href === '/catalog'
+      ? pathname === '/catalog' || Boolean(pathname?.startsWith('/catalog/'))
+      : pathname === href;
+
+  const navigateTo = (href: string) => {
+    setMobileOpen(false);
+    router.push(href);
+  };
 
   const handleLogout = () => {
     logout();
@@ -42,94 +74,136 @@ export const Header: React.FC = () => {
     return name.substring(0, 2).toUpperCase();
   };
 
+  const isLoginRoute = pathname === '/login';
+
   return (
     <header className="border-b border-[#e8e8e8] bg-white sticky top-0 z-40 font-sans">
-      <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
+      <div
+        className={`max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 h-16 sm:h-20 flex items-center gap-3 ${
+          isLoginRoute ? 'justify-center' : 'justify-between'
+        }`}
+      >
         {/* Brand Logo */}
-        <button
-          onClick={() => router.push('/catalog')}
-          className="text-left group cursor-pointer"
+        {!isLoginRoute && (
+          <button
+            onClick={() => navigateTo('/')}
+            className="text-left group cursor-pointer shrink-0"
+          >
+            <span className="text-xl font-bold tracking-[-0.02em] uppercase block leading-none text-[#121212]">
+              AMIAS
+            </span>
+            <span className="text-[9px] sm:text-[10px] tracking-[0.2em] text-[#9A7634] font-medium uppercase font-sans mt-1 block">
+              Textile Studio Lima
+            </span>
+          </button>
+        )}
+
+        {/* Main Navigation Links */}
+        <nav
+          className={
+            isLoginRoute
+              ? 'flex items-center justify-center flex-wrap gap-5 sm:gap-10 text-[11px] uppercase tracking-[0.14em] font-medium text-neutral-600'
+              : 'hidden md:flex items-center gap-8 text-[11px] uppercase tracking-[0.14em] font-medium text-neutral-600'
+          }
         >
-          <span className="text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none text-[#121212]">
-            AMIAS
-          </span>
-          <span className="text-[10px] tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">
-            Textile Studio Lima
-          </span>
-        </button>
-
-        {/* Main Navigation Links matching landing_page_principal_y_cat_logo_textil.html prototype */}
-        <nav className="hidden md:flex items-center gap-8 text-xs uppercase tracking-[0.14em] font-semibold text-neutral-700">
-          <button
-            onClick={() => router.push('/catalog')}
-            className={`py-1 border-b-2 transition cursor-pointer ${
-              pathname === '/catalog' || pathname?.startsWith('/catalog/')
-                ? 'border-[#121212] text-[#121212] font-bold'
-                : 'border-transparent hover:text-neutral-950'
-            }`}
-          >
-            Catálogo
-          </button>
-
-          <button
-            onClick={() => router.push('/custom')}
-            className={`py-1 border-b-2 transition cursor-pointer ${
-              pathname === '/custom'
-                ? 'border-[#121212] text-[#121212] font-bold'
-                : 'border-transparent hover:text-neutral-950'
-            }`}
-          >
-            Personalizados
-          </button>
-
-          <button
-            onClick={() => router.push('/about')}
-            className={`py-1 border-b-2 transition cursor-pointer ${
-              pathname === '/about'
-                ? 'border-[#121212] text-[#121212] font-bold'
-                : 'border-transparent hover:text-neutral-950'
-            }`}
-          >
-            About
-          </button>
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.href}
+              onClick={() => navigateTo(item.href)}
+              className={`py-1 border-b-2 transition cursor-pointer ${
+                isNavActive(item.href)
+                  ? 'border-[#C9A45C] text-[#121212] font-semibold'
+                  : 'border-transparent hover:text-[#9A7634]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </nav>
 
-        {/* Session User Controls & Clean Minimal Icon Logout Button */}
-        <div className="flex items-center gap-3">
-          {isLoggedIn ? (
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => router.push('/profile')}
-                title="Ir a Mi Perfil & Medidas"
-                className="flex items-center gap-2 px-3.5 py-1.5 bg-neutral-100 border border-neutral-200 rounded-full hover:bg-neutral-200 transition cursor-pointer"
-              >
-                <span className="w-6 h-6 rounded-full bg-[#121212] text-white flex items-center justify-center text-[10px] font-bold font-mono">
-                  {getInitials(userName)}
-                </span>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#121212]">
-                  {userName}
-                </span>
-              </button>
-
-              <button
-                onClick={handleLogout}
-                title="Cerrar Sesión"
-                className="p-2 border border-neutral-200 hover:border-red-600 hover:bg-red-50 text-neutral-600 hover:text-red-600 rounded-full transition cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
+        {/* Session Controls + Cart + Mobile Drawer Toggle */}
+        {!isLoginRoute && (
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
-              onClick={() => router.push('/login')}
-              className="btn-dawn-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+              type="button"
+              onClick={openDrawer}
+              title="Abrir bolsa de compras"
+              aria-label="Abrir bolsa de compras"
+              className="relative p-2 border border-neutral-200 hover:border-[#C9A45C] bg-white text-[#121212] rounded-full transition cursor-pointer"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Iniciar Sesión</span>
+              <ShoppingBag className="w-4 h-4" />
+              {totalItems > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#121212] text-[#E6C987] border border-[#C9A45C] text-[10px] font-mono font-bold flex items-center justify-center leading-none tabular-nums">
+                  {totalItems > 99 ? '99+' : totalItems}
+                </span>
+              )}
             </button>
-          )}
-        </div>
+
+            {isLoggedIn ? (
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <NotificationsBell />
+                <button
+                  onClick={() => navigateTo('/profile')}
+                  title="Ir a Mi Perfil & Medidas"
+                  className="flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 bg-neutral-100 border border-neutral-200 rounded-full hover:border-[#C9A45C] transition cursor-pointer max-w-[140px] sm:max-w-none"
+                >
+                  <span className="w-6 h-6 rounded-full bg-[#121212] text-[#E6C987] ring-1 ring-[#C9A45C]/60 flex items-center justify-center text-[10px] font-bold font-mono shrink-0">
+                    {getInitials(userName)}
+                  </span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#121212] truncate max-w-[140px] hidden sm:inline">
+                    {resolveHeaderDisplayAlias(userAlias, userName)}
+                  </span>
+                </button>
+
+                <button
+                  onClick={handleLogout}
+                  title="Cerrar Sesión"
+                  className="p-2 border border-neutral-200 hover:border-red-600 hover:bg-red-50 text-neutral-600 hover:text-red-600 rounded-full transition cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => navigateTo('/login')}
+                className="btn-dawn-primary px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
+                <span>Iniciar Sesión</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={mobileOpen}
+              className="md:hidden p-2 rounded-xl border border-neutral-200 text-[#121212] hover:bg-neutral-100 transition cursor-pointer"
+            >
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {!isLoginRoute && mobileOpen && (
+        <nav className="md:hidden border-t border-[#e8e8e8] bg-white px-4 py-4 space-y-1.5 shadow-sm">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.href}
+              onClick={() => navigateTo(item.href)}
+              className={`w-full text-left px-4 py-3 rounded-xl text-xs uppercase tracking-[0.16em] font-bold transition cursor-pointer block ${
+                isNavActive(item.href)
+                  ? 'bg-[#121212] text-[#E6C987] border border-[#C9A45C]/40'
+                  : 'text-neutral-700 hover:bg-neutral-100'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      )}
     </header>
   );
 };

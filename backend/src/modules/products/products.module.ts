@@ -6,10 +6,11 @@ import { PrismaProductRepository } from './infrastructure/persistence/prisma-pro
 import { CreateProductUseCase } from './application/use-cases/create-product.use-case';
 import { ListActiveProductsUseCase } from './application/use-cases/list-active-products.use-case';
 import { ProductsController } from './presentation/products.controller';
+import { ProductRequestsController } from './presentation/product-requests.controller';
 
 @Module({
   imports: [PrismaModule, AuthModule],
-  controllers: [ProductsController],
+  controllers: [ProductsController, ProductRequestsController],
   providers: [
     {
       provide: PRODUCT_REPOSITORY,

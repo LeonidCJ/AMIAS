@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { catalogApi } from '../../../lib/api';
 
 export interface CreateEventModalProps {
   authToken: string;
-  apiBase: string;
+  apiBase?: string;
   onSuccess: () => void;
   onClose: () => void;
 }
 
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   authToken,
-  apiBase,
   onSuccess,
   onClose,
 }) => {
@@ -26,25 +26,16 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
     try {
       setCreatingEvent(true);
-      const res = await fetch(`${apiBase}/concert-events`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({
+      await catalogApi.createConcertEvent(
+        {
           name: newEventName.trim(),
           venue: newEventVenue,
           capacity: Number(newEventCapacity),
           rate: 0.004,
           eventDate: new Date(newEventDate).toISOString(),
-        }),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.message || 'Error al crear concierto.');
-      }
+        },
+        authToken,
+      );
 
       onSuccess();
       onClose();

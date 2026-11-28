@@ -18,5 +18,6 @@ import { ConcertEventsController } from './presentation/concert-events.controlle
     CreateConcertEventUseCase,
     ListActiveEventsUseCase,
   ],
+  exports: [CONCERT_EVENT_REPOSITORY],
 })
 export class ConcertEventsModule {}

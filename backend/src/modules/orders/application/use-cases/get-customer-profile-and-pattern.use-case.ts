@@ -1,70 +1,69 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../../../prisma/prisma.service';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ORDER_REPOSITORY, OrderRepository } from '../../domain/order.repository';
 
 @Injectable()
 export class GetCustomerProfileAndPatternUseCase {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(ORDER_REPOSITORY)
+    private readonly orderRepository: OrderRepository,
+  ) {}
 
   async execute(identifier: string) {
     const cleanId = identifier.trim();
 
-    // 1. Check if user exists by ID or email or phone
-    const user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { id: cleanId },
-          { customerPhone: cleanId },
-          { email: cleanId },
-        ],
-      },
-      include: {
-        preferredCut: true,
-        preferredSize: true,
-      },
-    });
-
-    const phoneFilter = user?.customerPhone || cleanId;
-    const userIdFilter = user?.id;
-
-    // 2. Fetch all orders matching user or phone number
-    const orders = await this.prisma.order.findMany({
-      where: {
-        OR: [
-          ...(userIdFilter ? [{ userId: userIdFilter }] : []),
-          { customerPhone: phoneFilter },
-        ],
-      },
-      include: {
-        items: {
-          include: {
-            product: {
-              include: {
-                concertEvent: true,
-                cut: true,
-              },
-            },
-            size: true,
-          },
-        },
-        paymentReceipt: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const { user, orders, phoneFilter } =
+      await this.orderRepository.findCustomerProfileAndOrders(cleanId);
 
     if (!user && orders.length === 0) {
-      throw new NotFoundException(`No se encontró perfil ni historial registrado para '${cleanId}'.`);
+      throw new NotFoundException(
+        `No se encontró perfil ni historial registrado para '${cleanId}'.`,
+      );
     }
 
-    // Active order is only an uncompleted/non-cancelled order
-    const activeOrder = orders.find((o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED') || null;
+    // Active orders are only orders currently in workshop production (not READY/COMPLETED/CANCELLED)
+    const activeOrdersRaw = orders.filter(
+      (o) => o.status !== 'COMPLETED' && o.status !== 'READY' && o.status !== 'CANCELLED',
+    );
     const completedOrders = orders.filter((o) => o.status === 'COMPLETED' || o.status === 'READY');
+    const cancelledOrdersRaw = orders.filter((o) => o.status === 'CANCELLED');
+
+    const mapOrderToDto = (order: (typeof orders)[number]) => ({
+      id: order.id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+      totalAmount: order.totalAmount,
+      customerPhone: order.customerPhone,
+      cancellationReason: order.cancellationReason || null,
+      cancelledAt: order.cancelledAt || null,
+      createdAt: order.createdAt,
+      items: (order.items || []).map((i: any) => ({
+        productName: i.product?.name,
+        concertEventName: i.product?.concertEvent?.name,
+        eventVenue: i.product?.concertEvent?.venue,
+        eventDate: i.product?.concertEvent?.eventDate,
+        cutName: i.product?.cut?.name,
+        grammageGsm: i.product?.cut?.grammageGsm,
+        sizeLabel: i.size?.label,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+      })),
+    });
+
+    const activeOrders = activeOrdersRaw.map(mapOrderToDto);
+    const activeOrder = activeOrders[0] || null;
 
     // Anatomical measurements summary
-    const sizeHistoryMap = new Map<string, { id: string; label: string; chestCm: number; lengthCm: number; shoulderCm: number; count: number }>();
-    const cutHistoryMap = new Map<string, { id: string; name: string; grammageGsm: number; count: number }>();
+    const sizeHistoryMap = new Map<
+      string,
+      { id: string; label: string; chestCm: number; lengthCm: number; shoulderCm: number; count: number }
+    >();
+    const cutHistoryMap = new Map<
+      string,
+      { id: string; name: string; grammageGsm: number; count: number }
+    >();
 
     orders.forEach((o) => {
-      o.items.forEach((item) => {
+      (o.items || []).forEach((item: any) => {
         if (item.size) {
           const sKey = item.size.id;
           const existing = sizeHistoryMap.get(sKey);
@@ -103,6 +102,7 @@ export class GetCustomerProfileAndPatternUseCase {
       profile: {
         id: user?.id || null,
         customerName: user?.customerName || orders[0]?.customerName || 'Cliente AMIAS',
+        alias: user?.alias || '',
         customerPhone: user?.customerPhone || phoneFilter,
         email: user?.email || '',
         preferredCut: user?.preferredCut || null,
@@ -111,41 +111,12 @@ export class GetCustomerProfileAndPatternUseCase {
         deliveryDistrict: user?.deliveryDistrict || '',
         deliveryReference: user?.deliveryReference || '',
       },
-      activeOrder: activeOrder
-        ? {
-            id: activeOrder.id,
-            orderNumber: activeOrder.orderNumber,
-            status: activeOrder.status,
-            totalAmount: activeOrder.totalAmount,
-            createdAt: activeOrder.createdAt,
-            items: activeOrder.items.map((i) => ({
-              productName: i.product?.name,
-              concertEventName: i.product?.concertEvent?.name,
-              eventVenue: i.product?.concertEvent?.venue,
-              eventDate: i.product?.concertEvent?.eventDate,
-              cutName: i.product?.cut?.name,
-              grammageGsm: i.product?.cut?.grammageGsm,
-              sizeLabel: i.size?.label,
-              quantity: i.quantity,
-              unitPrice: i.unitPrice,
-            })),
-          }
-        : null,
+      activeOrder,
+      activeOrders,
       anatomicalMeasurements: Array.from(sizeHistoryMap.values()),
       preferredCuts: Array.from(cutHistoryMap.values()),
-      completedOrdersHistory: completedOrders.map((o) => ({
-        id: o.id,
-        orderNumber: o.orderNumber,
-        status: o.status,
-        totalAmount: o.totalAmount,
-        createdAt: o.createdAt,
-        items: o.items.map((i) => ({
-          productName: i.product?.name,
-          sizeLabel: i.size?.label,
-          quantity: i.quantity,
-          unitPrice: i.unitPrice,
-        })),
-      })),
+      completedOrdersHistory: completedOrders.map(mapOrderToDto),
+      cancelledOrders: cancelledOrdersRaw.map(mapOrderToDto),
     };
   }
 }

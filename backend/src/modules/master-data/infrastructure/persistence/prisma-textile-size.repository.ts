@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TextileSizeRepository } from '../../domain/textile-size.repository';
 import { TextileSizeEntity } from '../../domain/textile-size.entity';
 import { PrismaService } from '../../../../prisma/prisma.service';
+import { syncSkuMatrixForMaster } from './sku-matrix-sync.helper';
 
 @Injectable()
 export class PrismaTextileSizeRepository implements TextileSizeRepository {
@@ -17,6 +18,7 @@ export class PrismaTextileSizeRepository implements TextileSizeRepository {
         heightRef: size.heightRef,
       },
     });
+    await syncSkuMatrixForMaster(this.prisma, { sizeId: record.id });
     return new TextileSizeEntity(
       record.id,
       record.label,

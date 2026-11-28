@@ -16,13 +16,19 @@ export class CreateProductUseCase {
       dto.name,
       dto.description || null,
       dto.basePrice,
-      dto.concertEventId,
+      dto.concertEventId?.trim() || null,
       dto.cutId,
       dto.sizeIds,
       dto.imageUrl || null,
       true,
       new Date(),
       new Date(),
+      undefined,
+      undefined,
+      undefined,
+      dto.discountPercent ?? 0,
+      0,
+      dto.colorId || null,
     );
 
     return this.productRepository.save(product, dto.sizeIds);

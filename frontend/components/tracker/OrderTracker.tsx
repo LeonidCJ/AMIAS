@@ -27,7 +27,7 @@ export const OrderTracker: React.FC<OrderTrackerProps> = ({
     activeStep = 3;
   } else if (currentStatus === 'READY' || currentStatus === 'COMPLETED') {
     activeStep = 4;
-  } else if (currentStatus === 'CANCELLED') {
+  } else if (currentStatus === 'CANCELLED' || currentStatus === 'PENDING_PAYMENT') {
     activeStep = 0;
   }
 
@@ -93,7 +93,7 @@ export const OrderTracker: React.FC<OrderTrackerProps> = ({
         </div>
       </div>
 
-      {/* 4-Stage Confection Tracker (TR-026) */}
+      {/* 4-Stage Confection Tracker */}
       <div className="py-2">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center text-xs">
           {stages.map((st) => {

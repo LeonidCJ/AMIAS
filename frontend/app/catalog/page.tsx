@@ -1,15 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Header } from '../../components/layout/Header';
 import { ProductCard } from '../../components/catalog/ProductCard';
-import { Sparkles, Filter } from 'lucide-react';
+import { CatalogFilterBar } from '../../components/catalog/CatalogFilterBar';
+import { RevealOnScroll } from '../../components/ui/RevealOnScroll';
+import { ConnectionFallbackCard, ProductGridSkeleton } from '../../components/ui/BrandStateViews';
+import { ProductRequestModal } from '../../features/requests/components/ProductRequestModal';
+import { ArrowRight, Sparkles } from 'lucide-react';
 
 interface ConcertEvent {
   id: string;
   name: string;
   venue: string;
+  eventDate?: string;
 }
 
 interface Product {
@@ -17,11 +22,13 @@ interface Product {
   name: string;
   description?: string | null;
   basePrice: number;
-  concertEventId: string;
+  discountPercent?: number;
+  concertEventId?: string | null;
   cutId: string;
   imageUrl?: string | null;
   concertEvent?: { id: string; name: string; venue: string };
   cut?: { id: string; name: string; grammageGsm: number };
+  color?: { id: string; name: string; hexCode: string } | null;
   sizes?: { sizeId: string; label?: string }[];
 }
 
@@ -30,147 +37,172 @@ export default function CatalogPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [tours, setTours] = useState<ConcertEvent[]>([]);
   const [activeTourId, setActiveTourId] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [requestOpen, setRequestOpen] = useState<boolean>(false);
 
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        setLoading(true);
-        const [resProducts, resTours] = await Promise.all([
-          fetch(`${API_BASE}/products`),
-          fetch(`${API_BASE}/concert-events`),
-        ]);
+  const fetchData = useCallback(async () => {
+    try {
+      setError(null);
+      setLoading(true);
+      const [resProducts, resTours] = await Promise.all([
+        fetch(`${API_BASE}/products`, { cache: 'no-store' }),
+        fetch(`${API_BASE}/concert-events`, { cache: 'no-store' }),
+      ]);
 
-        if (!resProducts.ok || !resTours.ok) {
-          throw new Error('No se pudo cargar la información del catálogo.');
-        }
-
-        const dataProducts = await resProducts.json();
-        const dataTours = await resTours.json();
-
-        setProducts(dataProducts);
-        setTours(dataTours);
-      } catch (err: any) {
-        setError(err.message || 'Error al conectar con el servidor.');
-      } finally {
-        setLoading(false);
+      if (!resProducts.ok || !resTours.ok) {
+        throw new Error('No se pudo cargar la información del catálogo.');
       }
-    }
 
-    fetchData();
+      const dataProducts = await resProducts.json();
+      const dataTours = await resTours.json();
+
+      setProducts(dataProducts);
+      setTours(dataTours);
+    } catch (err: any) {
+      setError(err.message || 'Error al conectar con el servidor.');
+    } finally {
+      setLoading(false);
+    }
   }, [API_BASE]);
 
-  const filteredProducts = activeTourId === 'all'
-    ? products
-    : products.filter((p: Product) => p.concertEventId === activeTourId);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const discountedCount = products.filter((p) => (p.discountPercent ?? 0) > 0).length;
+  const permanentCount = products.filter((p) => !p.concertEventId).length;
+
+  const filteredProducts = products.filter((p) => {
+    const matchesTour =
+      activeTourId === 'all'
+        ? true
+        : activeTourId === '__offers__'
+          ? (p.discountPercent ?? 0) > 0
+          : activeTourId === '__permanent__'
+            ? !p.concertEventId
+            : p.concertEventId === activeTourId;
+    if (!matchesTour) return false;
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p.name.toLowerCase().includes(q) ||
+      (p.concertEvent?.name || '').toLowerCase().includes(q) ||
+      (p.cut?.name || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
       {/* Top Announcement Bar */}
-      <div className="bg-[#121212] text-white text-[11px] tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
-        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+      <div className="bg-[#121212] text-white border-b border-[#C9A45C]/35 text-[10px] sm:text-[11px] tracking-[0.08em] sm:tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
+        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
         <span>Envíos garantizados antes del show • Lima 2026 • Algodón 24/1 Reactivo</span>
       </div>
 
       {/* Global Header with Auth Session & Logout */}
       <Header />
 
-      <main className="max-w-7xl mx-auto px-6 lg:px-12 py-10 space-y-10 flex-1 w-full">
-        {/* Banner */}
-        <section className="bg-[#f6f6f6] border border-[#e8e8e8] rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
-          <div className="space-y-2 max-w-xl">
-            <span className="text-xs uppercase tracking-[0.25em] font-semibold text-neutral-500 block">
-              AMIAS COLECCIONES 2026
+      <main className="flex-1 w-full pb-14 space-y-10">
+        {/* Cabecera oscura editorial */}
+        <section className="w-full relative overflow-hidden bg-[#0e0e0e] border-b border-[#C9A45C]/30">
+          <img
+            src="/images/rack-tee-black.jpg"
+            alt="Colección AMIAS Textile Studio"
+            className="absolute inset-0 w-full h-full object-cover opacity-35"
+          />
+          <div className="absolute inset-0 bg-[#0d0d0d]/70" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(201,164,92,0.16),transparent_65%)]" />
+
+          <div className="relative z-10 max-w-[1440px] mx-auto px-6 lg:px-12 py-12 sm:py-14 text-center space-y-3">
+            <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#E6C987] block">
+              Colecciones Lima 2026
             </span>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] uppercase text-[#121212]">
+            <h1 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-white">
               Catálogo de Conciertos
             </h1>
-            <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
-              Selecciona cualquier polo para abrir la vista técnica de detalle, personalizar color/talla y continuar al checkout directo.
+            <p className="text-xs text-neutral-300">
+              {tours.length} giras activas · {products.length} prendas disponibles
             </p>
-          </div>
-          <div>
-            <button
-              onClick={() => router.push('/custom')}
-              className="btn-dawn-secondary px-6 py-3.5 text-xs font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap"
-            >
-              Configurar Tu Propio Arte →
-            </button>
+            <div className="pt-1 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setRequestOpen(true)}
+                className="group btn-gold-invite inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#C9A45C]/60 bg-white/10 backdrop-blur-sm text-[11px] font-semibold tracking-wide text-[#F3DFAD] hover:bg-[#C9A45C] hover:text-[#121212] hover:border-[#C9A45C] hover:-translate-y-0.5 transition duration-200 cursor-pointer"
+              >
+                <span>¿Buscas otra gira, corte o color? Solicítalo</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
+              </button>
+            </div>
           </div>
         </section>
 
-        {/* Dynamic Tour Filter Tabs (TR-020) */}
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e8e8e8] pb-4">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs uppercase tracking-wider font-semibold">
-              <button
-                onClick={() => setActiveTourId('all')}
-                className={`px-4 py-2 rounded-xl border transition flex items-center gap-1.5 ${
-                  activeTourId === 'all'
-                    ? 'border-[#121212] bg-[#121212] text-white shadow-sm'
-                    : 'border-[#e8e8e8] bg-white text-neutral-700 hover:border-neutral-950'
-                }`}
-              >
-                <Filter className="w-3 h-3" />
-                <span>Todas las Giras</span>
-              </button>
-
-              {tours.map((tour: ConcertEvent) => (
-                <button
-                  key={tour.id}
-                  onClick={() => setActiveTourId(tour.id)}
-                  className={`px-4 py-2 rounded-xl border transition whitespace-nowrap ${
-                    activeTourId === tour.id
-                      ? 'border-[#121212] bg-[#121212] text-white shadow-sm'
-                      : 'border-[#e8e8e8] bg-white text-neutral-700 hover:border-neutral-950'
-                  }`}
-                >
-                  {tour.name}
-                </button>
-              ))}
-            </div>
-
-            <span className="text-xs text-neutral-400 font-mono">
-              Mostrando {filteredProducts.length} prenda{filteredProducts.length === 1 ? '' : 's'}
-            </span>
-          </div>
+        {/* Dynamic Tour Filter Bar */}
+        <section className="max-w-[1440px] mx-auto px-6 lg:px-12 space-y-6">
+          <CatalogFilterBar
+            tours={tours}
+            activeTourId={activeTourId}
+            searchQuery={searchQuery}
+            discountedCount={discountedCount}
+            permanentCount={permanentCount}
+            filteredCount={filteredProducts.length}
+            onSelectTour={setActiveTourId}
+            onChangeSearch={setSearchQuery}
+          />
 
           {/* Loading & Error */}
-          {loading && (
-            <div className="py-16 text-center text-xs font-semibold uppercase tracking-widest text-neutral-400">
-              Cargando prendas del catálogo...
-            </div>
-          )}
+          {loading && <ProductGridSkeleton count={8} />}
 
           {error && (
-            <div className="py-8 p-4 border border-red-200 bg-red-50 text-red-700 text-xs font-semibold rounded-2xl">
-              {error}
-            </div>
+            <ConnectionFallbackCard
+              title="No pudimos cargar el catálogo"
+              description={error}
+              onRetry={fetchData}
+              homeHref="/"
+            />
           )}
 
-          {/* Product Grid (TR-020) */}
+          {/* Product Grid */}
           {!loading && !error && (
             filteredProducts.length === 0 ? (
-              <div className="py-16 text-center text-xs font-sans text-neutral-500 border border-dashed border-neutral-300 p-8 rounded-2xl">
-                No hay prendas disponibles para la gira seleccionada.
+              <div className="py-16 text-center space-y-4 border border-dashed border-neutral-300 p-8 rounded-2xl bg-[#fafafa]">
+                <p className="text-xs font-sans text-neutral-500">
+                  No hay prendas disponibles para tu búsqueda actual.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRequestOpen(true)}
+                  className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-[#121212] text-white text-xs font-semibold hover:bg-[#9A7634] transition cursor-pointer"
+                >
+                  <span>Solicitar concierto, corte o color</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
-                {filteredProducts.map((product: Product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onSelect={(id) => router.push(`/catalog/${id}`)}
-                  />
+                {filteredProducts.map((product: Product, index: number) => (
+                  <RevealOnScroll key={product.id} delayMs={(index % 4) * 70}>
+                    <ProductCard
+                      product={product}
+                      onSelect={(id) => router.push(`/catalog/${id}`)}
+                    />
+                  </RevealOnScroll>
                 ))}
               </div>
             )
           )}
         </section>
       </main>
+
+      <ProductRequestModal
+        open={requestOpen}
+        defaultCategory="MODEL"
+        onClose={() => setRequestOpen(false)}
+      />
 
       {/* Footer */}
       <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-8 text-center text-[11px] text-neutral-400">

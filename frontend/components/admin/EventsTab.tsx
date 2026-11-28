@@ -23,17 +23,17 @@ export const EventsTab: React.FC<EventsTabProps> = ({
 }) => {
   return (
     <div className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
+      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-4">
-          <div>
-            <span className="text-[10px] font-mono uppercase text-neutral-400 font-bold block">
-              CONTROL MAESTRO DE EVENTOS
+          <div className="space-y-0.5">
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
+              Calendario del taller
             </span>
-            <h2 className="text-xl font-bold uppercase tracking-wider text-[#121212] mt-0.5">
-              Giras y Conciertos Activos
+            <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
+              Giras y Conciertos
             </h2>
-            <p className="text-xs text-neutral-500 mt-0.5">
-              Alimentan exclusivamente los selectores del catálogo y las fechas límite del taller.
+            <p className="text-[13px] text-[#666666]">
+              Fechas clave de despacho y eventos activos en catálogo.
             </p>
           </div>
 
@@ -47,13 +47,16 @@ export const EventsTab: React.FC<EventsTabProps> = ({
         </div>
 
         {/* Concert Events List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="max-h-[560px] overflow-y-auto -mr-2 pr-2 py-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {events.length === 0 ? (
             <p className="col-span-full py-8 text-center text-xs text-neutral-400">
               No hay conciertos registrados en el sistema.
             </p>
           ) : (
-            events.map((event) => (
+            events.map((event) => {
+              const isPastShow = new Date(event.eventDate).getTime() < Date.now();
+              return (
               <div
                 key={event.id}
                 className="p-5 border border-[#e8e8e8] bg-[#fafafa] rounded-2xl space-y-3 hover:border-neutral-900 transition flex flex-col justify-between shadow-xs"
@@ -63,9 +66,15 @@ export const EventsTab: React.FC<EventsTabProps> = ({
                     {event.name}
                   </strong>
 
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold uppercase rounded-full border border-emerald-300">
-                      Activo
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full border ${
+                        isPastShow
+                          ? 'bg-neutral-200 text-neutral-700 border-neutral-300'
+                          : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                      }`}
+                    >
+                      {isPastShow ? 'Show realizado' : 'Activo'}
                     </span>
 
                     <button
@@ -93,8 +102,10 @@ export const EventsTab: React.FC<EventsTabProps> = ({
                   </p>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
+          </div>
         </div>
       </div>
     </div>

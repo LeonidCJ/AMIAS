@@ -1,148 +1,195 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { Header } from '../../components/layout/Header';
-import { Sparkles, Layers, Calculator } from 'lucide-react';
+import { masterDataApi } from '../../lib/api';
+import { DtfSvgGarmentCanvas } from '../../features/customizer/components/DtfSvgGarmentCanvas';
+import { DtfCustomizerControlsPanel } from '../../features/customizer/components/DtfCustomizerControlsPanel';
+import { ProductRequestModal } from '../../features/requests/components/ProductRequestModal';
+import {
+  CustomizerColorOption,
+  CustomizerCutOption,
+  CustomizerSizeOption,
+  DTF_PRINT_ZONES,
+  DtfArtworkAsset,
+  DtfPlacementState,
+  DtfSide,
+  DtfZoneId,
+  DtfZoneSpec,
+  FALLBACK_CUSTOMIZER_COLORS,
+  FALLBACK_CUSTOMIZER_CUTS,
+  FALLBACK_CUSTOMIZER_SIZES,
+  PRESET_DTF_ARTWORKS,
+  clampPlacementToZone,
+  getDefaultPlacementForZone,
+  inferCutConfig,
+  mapBackendPrintZonesToSpecs,
+} from '../../features/customizer/types/customizer.types';
 
-export default function CustomizerPageShell() {
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const DEFAULT_ZONE_LIST = Object.values(DTF_PRINT_ZONES);
+
+function sortMasterOptions(
+  cuts: CustomizerCutOption[],
+  colors: CustomizerColorOption[],
+  sizes: CustomizerSizeOption[],
+) {
+  const orderedCuts = [...cuts].sort((a, b) => (a.silhouette === 'oversize' ? -1 : b.silhouette === 'oversize' ? 1 : 0));
+  const orderedSizes = [...sizes].sort((a, b) => {
+    const ia = SIZE_ORDER.indexOf(a.label.toUpperCase());
+    const ib = SIZE_ORDER.indexOf(b.label.toUpperCase());
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+  const orderedColors = [...colors].sort((a, b) =>
+    a.name.toLowerCase().includes('negro') ? -1 : b.name.toLowerCase().includes('negro') ? 1 : 0,
+  );
+  return { cuts: orderedCuts, colors: orderedColors, sizes: orderedSizes };
+}
+
+export default function CustomizerPage() {
+  const [cuts, setCuts] = useState<CustomizerCutOption[]>(FALLBACK_CUSTOMIZER_CUTS);
+  const [colors, setColors] = useState<CustomizerColorOption[]>(FALLBACK_CUSTOMIZER_COLORS);
+  const [sizes, setSizes] = useState<CustomizerSizeOption[]>(FALLBACK_CUSTOMIZER_SIZES);
+  const [zones, setZones] = useState<DtfZoneSpec[]>(DEFAULT_ZONE_LIST);
+
+  const [selectedCutId, setSelectedCutId] = useState<string>(FALLBACK_CUSTOMIZER_CUTS[0].id);
+  const [selectedColorId, setSelectedColorId] = useState<string>(FALLBACK_CUSTOMIZER_COLORS[0].id);
+  const [selectedSizeId, setSelectedSizeId] = useState<string>(
+    (FALLBACK_CUSTOMIZER_SIZES.find((s) => s.label === 'L') || FALLBACK_CUSTOMIZER_SIZES[0]).id,
+  );
+
+  const [zoneId, setZoneId] = useState<DtfZoneId>('chest_a4');
+  const [side, setSide] = useState<DtfSide>('front');
+  const [showGuides, setShowGuides] = useState<boolean>(false);
+  const [quantity, setQuantity] = useState<number>(1);
+  const [artwork, setArtwork] = useState<DtfArtworkAsset | null>(PRESET_DTF_ARTWORKS[0]);
+  const [placement, setPlacement] = useState<DtfPlacementState>(() => getDefaultPlacementForZone('chest_a4'));
+  const [requestColorOpen, setRequestColorOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadMasterOptions() {
+      try {
+        const params = await masterDataApi.getPublicMasterData();
+        if (cancelled) return;
+        const rawCuts = params.cuts?.length
+          ? params.cuts.map(inferCutConfig).filter((cut: CustomizerCutOption) => cut.silhouette !== 'hoodie')
+          : FALLBACK_CUSTOMIZER_CUTS;
+        const rawColors = params.colors?.length ? params.colors : FALLBACK_CUSTOMIZER_COLORS;
+        const rawSizes = params.sizes?.length ? params.sizes : FALLBACK_CUSTOMIZER_SIZES;
+        const liveZones = params.printZones?.length ? mapBackendPrintZonesToSpecs(params.printZones) : DEFAULT_ZONE_LIST;
+
+        const sorted = sortMasterOptions(rawCuts.length ? rawCuts : FALLBACK_CUSTOMIZER_CUTS, rawColors, rawSizes);
+
+        setCuts(sorted.cuts);
+        setSelectedCutId((prev) => {
+          const prevCut = cuts.find((c) => c.id === prev);
+          const matched = prevCut ? sorted.cuts.find((c) => c.silhouette === prevCut.silhouette) : null;
+          return matched?.id || sorted.cuts[0].id;
+        });
+
+        setColors(sorted.colors);
+        setSelectedColorId((prev) => {
+          const prevCol = colors.find((c) => c.id === prev);
+          const matched = prevCol ? sorted.colors.find((c) => c.name === prevCol.name) : null;
+          return matched?.id || sorted.colors[0].id;
+        });
+
+        setSizes(sorted.sizes);
+        setSelectedSizeId((prev) => {
+          const prevSize = sizes.find((s) => s.id === prev);
+          const matched = prevSize ? sorted.sizes.find((s) => s.label === prevSize.label) : null;
+          return matched?.id || (sorted.sizes.find((s) => s.label === 'L') || sorted.sizes[0]).id;
+        });
+
+        setZones(liveZones);
+        setZoneId((prev) => (liveZones.some((z) => z.id === prev) ? prev : liveZones[0].id));
+      } catch {
+        // Conserva configuración base local si el servidor no responde
+      }
+    }
+    loadMasterOptions();
+    return () => {
+      cancelled = true;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const selectedCut = cuts.find((c) => c.id === selectedCutId) || cuts[0];
+  const selectedColor = colors.find((c) => c.id === selectedColorId) || colors[0];
+  const selectedSize = sizes.find((s) => s.id === selectedSizeId) || sizes[0];
+  const activeZone = zones.find((z) => z.id === zoneId) || zones[0] || DTF_PRINT_ZONES.chest_a4;
+
+  const handleSelectZone = (nextZoneId: DtfZoneId) => {
+    const nextZone = zones.find((z) => z.id === nextZoneId) || activeZone;
+    setZoneId(nextZoneId);
+    setSide(nextZone.side);
+    setPlacement(getDefaultPlacementForZone(nextZone));
+  };
+
+  const handleChangePlacement = (next: DtfPlacementState) => {
+    setPlacement(clampPlacementToZone(activeZone, next));
+  };
+
   return (
     <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
-      {/* Top Announcement Bar */}
-      <div className="bg-[#121212] text-white text-[11px] tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
-        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-        <span>Envíos garantizados antes del show • Lima 2026 • Algodón 24/1 Reactivo</span>
+      <div className="bg-[#121212] text-white border-b border-[#C9A45C]/35 text-[10px] sm:text-[11px] tracking-[0.08em] sm:tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
+        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+        <span>Estampado DTF a Medida • Tu Propio Diseño • Algodón Reactivo AMIAS</span>
       </div>
 
-      {/* Global Header */}
       <Header />
 
-      {/* Main Content — Estructura Base de #view-custom del Prototipo */}
-      <main className="max-w-7xl mx-auto px-6 lg:px-12 py-10 space-y-10 flex-1 w-full">
-        {/* Cabecera Principal */}
-        <div className="border-b border-[#e8e8e8] pb-4">
-          <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-widest block font-bold">
-            HERRAMIENTA A MEDIDA
-          </span>
-          <h1 className="text-3xl font-bold uppercase tracking-[-0.02em] text-[#121212] mt-0.5">
-            Personalizados
-          </h1>
-          <p className="text-xs text-neutral-500 mt-1">
-            Configura patronaje, color de tela, ubicación de estampa y carga tu archivo gráfico.
-          </p>
-        </div>
+      <main className="max-w-[1440px] mx-auto px-6 lg:px-12 py-10 flex-1 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          <DtfSvgGarmentCanvas
+            cut={selectedCut}
+            color={selectedColor}
+            sizeLabel={selectedSize.label}
+            side={side}
+            zone={activeZone}
+            artwork={artwork}
+            placement={placement}
+            showGuides={showGuides}
+            onToggleSide={setSide}
+            onToggleGuides={() => setShowGuides((prev) => !prev)}
+            onChangePlacement={handleChangePlacement}
+            onResetPlacement={() => setPlacement(getDefaultPlacementForZone(activeZone))}
+          />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Apartado Izquierdo: Lienzo Canvas SVG (Semana 13) */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="bg-[#f7f7f7] border border-[#e8e8e8] rounded-3xl min-h-[420px] flex flex-col justify-between p-6 sm:p-8">
-              <div className="flex items-center justify-between border-b border-[#e8e8e8] pb-3">
-                <span className="text-[10px] font-mono uppercase tracking-widest bg-white border border-[#e8e8e8] px-3 py-1 rounded-full text-neutral-600 font-bold">
-                  PATRÓN: OVERSIZE BOXY
-                </span>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-                  SEMANA 13
-                </span>
-              </div>
-
-              {/* Contenedor vacío para el Lienzo Canvas SVG */}
-              <div className="my-auto py-16 text-center space-y-2 border border-dashed border-neutral-300 rounded-2xl bg-white/60 p-6">
-                <Layers className="w-6 h-6 text-neutral-400 mx-auto" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-700">
-                  Lienzo Canvas SVG Interactivo — Previsualización y Maquetación DTF
-                </h2>
-                <p className="text-[11px] text-neutral-400 max-w-sm mx-auto">
-                  Apartado reservado para el posicionamiento interactivo y previsualización vectorial de estampados DTF.
-                </p>
-              </div>
-
-              <div className="w-full flex items-center justify-between text-xs text-neutral-500 border-t border-[#e8e8e8] pt-4">
-                <span>Jersey Reactivo 24/1 Pesado (240g)</span>
-                <span className="font-semibold text-neutral-900">Talla: —</span>
-              </div>
-            </div>
-
-            {/* Apartado de Carga de Arte 300 DPI */}
-            <div className="border border-dashed border-[#cccccc] bg-[#fbfbfb] rounded-2xl p-6 text-center space-y-1">
-              <span className="text-xs uppercase tracking-wider font-semibold text-[#121212] block">
-                Adjuntar Archivo Gráfico (PNG / PDF 300 DPI)
-              </span>
-              <span className="text-[11px] text-neutral-400 block">
-                Formato transparente para DTF industrial (Pendiente de activación)
-              </span>
-            </div>
-          </div>
-
-          {/* Apartado Derecho: Opciones de Configuración y Motor Dinámico (Semana 14) */}
-          <div className="lg:col-span-6 space-y-6 border border-[#e8e8e8] rounded-3xl p-6 sm:p-8 bg-white shadow-xs">
-            <div className="border-b border-[#f0f0f0] pb-3 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 font-bold block">
-                  CONFIGURADOR TÉCNICO
-                </span>
-                <h2 className="text-lg font-bold uppercase tracking-tight text-[#121212]">
-                  Parámetros de Estampado y Cotización
-                </h2>
-              </div>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-                SEMANA 14
-              </span>
-            </div>
-
-            {/* Sub-apartado: Corte */}
-            <div className="space-y-2">
-              <span className="text-[11px] uppercase tracking-[0.15em] font-bold text-neutral-700 block">
-                1. Corte / Silueta
-              </span>
-              <div className="p-4 border border-dashed border-neutral-200 rounded-xl text-xs text-neutral-400 text-center">
-                Selector de corte (Oversize Boxy / Regular Fit) — Sin contenido por ahora
-              </div>
-            </div>
-
-            {/* Sub-apartado: Color */}
-            <div className="space-y-2">
-              <span className="text-[11px] uppercase tracking-[0.15em] font-bold text-neutral-700 block">
-                2. Color Reactivo
-              </span>
-              <div className="p-4 border border-dashed border-neutral-200 rounded-xl text-xs text-neutral-400 text-center">
-                Selector de color de prenda (Negro / Blanco / Beige) — Sin contenido por ahora
-              </div>
-            </div>
-
-            {/* Sub-apartado: Área de Impresión DTF */}
-            <div className="space-y-2">
-              <span className="text-[11px] uppercase tracking-[0.15em] font-bold text-neutral-700 block">
-                3. Área de Impresión DTF
-              </span>
-              <div className="p-4 border border-dashed border-neutral-200 rounded-xl text-xs text-neutral-400 text-center">
-                Selector de zona DTF (Bolsillo 10×10 / Pecho A4 / Espalda A3) — Sin contenido por ahora
-              </div>
-            </div>
-
-            {/* Sub-apartado: Motor de Recálculo Dinámico */}
-            <div className="border-t border-[#e8e8e8] pt-4 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] text-neutral-400 uppercase tracking-wider block font-bold">
-                  Total Calculado (Motor Dinámico)
-                </span>
-                <span className="text-xl font-bold text-neutral-400 font-mono flex items-center gap-1.5 mt-0.5">
-                  <Calculator className="w-4 h-4" />
-                  <span>S/ — PEN</span>
-                </span>
-              </div>
-              <button
-                type="button"
-                disabled
-                className="btn-dawn-primary px-6 py-3.5 text-xs font-bold uppercase tracking-wider opacity-40 cursor-not-allowed"
-              >
-                Confirmar por WhatsApp →
-              </button>
-            </div>
-          </div>
+          <DtfCustomizerControlsPanel
+            cuts={cuts}
+            colors={colors}
+            sizes={sizes}
+            zones={zones}
+            selectedCut={selectedCut}
+            selectedColor={selectedColor}
+            selectedSize={selectedSize}
+            zoneId={zoneId}
+            placement={placement}
+            quantity={quantity}
+            artwork={artwork}
+            onSelectCut={setSelectedCutId}
+            onSelectColor={setSelectedColorId}
+            onSelectSize={setSelectedSizeId}
+            onSelectZone={handleSelectZone}
+            onSelectArtwork={setArtwork}
+            onChangePlacement={handleChangePlacement}
+            onChangeQuantity={setQuantity}
+            onRequestColor={() => setRequestColorOpen(true)}
+          />
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-8 text-center text-[11px] text-neutral-400">
+      <ProductRequestModal
+        open={requestColorOpen}
+        defaultCategory="COLOR"
+        allowedCategories={['MODEL', 'COLOR']}
+        onClose={() => setRequestColorOpen(false)}
+      />
+
+      <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-6 text-center text-[11px] text-neutral-400">
         © 2026 AMIAS Textile Studio. Todos los derechos reservados. Lima, Perú.
       </footer>
     </div>

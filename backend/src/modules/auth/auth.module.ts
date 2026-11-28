@@ -5,13 +5,17 @@ import { PrismaUserRepository } from './infrastructure/persistence/prisma-user.r
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
 import { LoginUserUseCase } from './application/use-cases/login-user.use-case';
 import { RefreshSessionUseCase } from './application/use-cases/refresh-session.use-case';
+import { UpdateAccountCredentialsUseCase } from './application/use-cases/update-account-credentials.use-case';
+import { TwoFactorUseCases } from './application/use-cases/two-factor.use-cases';
+import { ManageUserRolesUseCase } from './application/use-cases/manage-user-roles.use-case';
 import { AuthController } from './presentation/auth.controller';
+import { UsersAdminController } from './presentation/users-admin.controller';
 import { JwtService } from './infrastructure/services/jwt.service';
-import { AuthThrottlerGuard } from './infrastructure/guards/auth-throttler.guard';
+import { TotpService } from './infrastructure/services/totp.service';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [AuthController],
+  controllers: [AuthController, UsersAdminController],
   providers: [
     {
       provide: USER_REPOSITORY,
@@ -20,8 +24,11 @@ import { AuthThrottlerGuard } from './infrastructure/guards/auth-throttler.guard
     RegisterUserUseCase,
     LoginUserUseCase,
     RefreshSessionUseCase,
+    UpdateAccountCredentialsUseCase,
+    TwoFactorUseCases,
+    ManageUserRolesUseCase,
     JwtService,
-    AuthThrottlerGuard,
+    TotpService,
   ],
   exports: [USER_REPOSITORY, JwtService],
 })

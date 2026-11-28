@@ -19,6 +19,7 @@ export class RegisterUserUseCase {
     customerName?: string,
     customerPhone?: string,
     role?: UserRole,
+    alias?: string,
   ): Promise<UserEntity> {
     const existingUser = await this.userRepository.findByEmail(email);
     if (existingUser) {
@@ -37,13 +38,15 @@ export class RegisterUserUseCase {
     );
 
     const savedUser = await this.userRepository.save(newUser);
+    const cleanAlias = alias?.trim().slice(0, 16);
 
-    // Update customerName and customerPhone on created user
-    if (customerName || customerPhone) {
+    // Update customerName, alias and customerPhone on created user
+    if (customerName || customerPhone || cleanAlias) {
       await this.prisma.user.update({
         where: { id: savedUser.id },
         data: {
           ...(customerName ? { customerName: customerName.trim() } : {}),
+          ...(cleanAlias ? { alias: cleanAlias } : {}),
           ...(customerPhone ? { customerPhone: customerPhone.trim() } : {}),
         },
       });

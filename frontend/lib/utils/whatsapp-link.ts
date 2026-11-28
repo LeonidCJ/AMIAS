@@ -11,38 +11,69 @@ export interface WhatsAppOrderData {
     unitPrice: number;
   }[];
   operationCode: string;
-  storePhoneNumber?: string; // Default: 51999999999
+  storePhoneNumber?: string; // Default: 51910421655
 }
 
 /**
- * Generates direct WhatsApp API URL with pre-filled formal order summary (TR-023 / US-06).
+ * Generates direct WhatsApp API URL with pre-filled formal order summary.
  */
 export function generateWhatsAppOrderLink(data: WhatsAppOrderData): string {
-  const phone = data.storePhoneNumber || '51999999999';
+  const phone = data.storePhoneNumber || '51910421655';
 
   const lines = [
-    `*¡Hola AMIAS!*`,
+    `Hola AMIAS, soy ${data.customerName}.`,
     ``,
-    `Acabo de realizar un pedido en la plataforma y adjunto mi constancia de pago.`,
+    `Tengo una sugerencia o reclamo respecto a mi pedido *${data.orderNumber}*:`,
+    `• Operación registrada: ${data.operationCode}`,
+    `• Monto: ${formatCurrencyPEN(data.totalAmount)}`,
     ``,
-    `*CÓDIGO DE PEDIDO:* ${data.orderNumber}`,
-    `*CLIENTE:* ${data.customerName}`,
-    `*Nº OPERACIÓN VOUCHER:* ${data.operationCode}`,
-    ``,
-    `*RESUMEN DEL PEDIDO:*`,
+    `Detalle / comentario:`,
   ];
-
-  data.items.forEach((item, index) => {
-    const subtotal = item.quantity * item.unitPrice;
-    lines.push(`  ${index + 1}. ${item.productName} [Talla ${item.sizeLabel}] x${item.quantity} — ${formatCurrencyPEN(subtotal)}`);
-  });
-
-  lines.push(``);
-  lines.push(`*TOTAL ABONADO:* ${formatCurrencyPEN(data.totalAmount)}`);
-  lines.push(``);
-  lines.push(`Quedo a la espera de su confirmación para la confección. ¡Muchas gracias!`);
 
   const fullMessage = lines.join('\n');
   const encodedText = encodeURIComponent(fullMessage);
   return `https://wa.me/${phone}?text=${encodedText}`;
+}
+
+function normalizePeruPhone(rawPhone: string): string {
+  const digits = (rawPhone || '').replace(/\D/g, '');
+  if (!digits) return '51910421655';
+  if (digits.startsWith('51') && digits.length >= 11) return digits;
+  if (digits.length === 9 && digits.startsWith('9')) return `51${digits}`;
+  return digits;
+}
+
+export function generateRejectionWhatsAppLink(data: {
+  customerName: string;
+  customerPhone: string;
+  orderNumber: string;
+  reason: string;
+}): string {
+  const phone = normalizePeruPhone(data.customerPhone);
+  const message = [
+    `Hola ${data.customerName}, te escribimos de *AMIAS*.`,
+    ``,
+    `Tu pedido *${data.orderNumber}* fue observado/cancelado durante la verificación de pago:`,
+    `*Motivo:* ${data.reason}`,
+    ``,
+    `Por favor respóndenos por este medio para regularizar tu comprobante o coordinar una solución.`,
+  ].join('\n');
+
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
+export function generateClientSupportWhatsAppLink(data: {
+  customerName: string;
+  orderNumber: string;
+  reason?: string | null;
+}): string {
+  const message = [
+    `Hola AMIAS, soy ${data.customerName}.`,
+    `Quisiera regularizar mi pedido *${data.orderNumber}* que figura como observado/cancelado.`,
+    data.reason ? `*Observación registrada:* ${data.reason}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return `https://wa.me/51910421655?text=${encodeURIComponent(message)}`;
 }

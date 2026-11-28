@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { formatCurrencyPEN } from '../../lib/utils/format-currency';
+import { getDiscountPercent, getEffectiveProductPrice } from '../../lib/utils/pricing';
 import { Sparkles, Tag, Scissors } from 'lucide-react';
 
 export interface ProductCardProps {
@@ -8,32 +9,46 @@ export interface ProductCardProps {
     name: string;
     description?: string | null;
     basePrice: number;
+    discountPercent?: number;
+    promotionalPrice?: number | null;
     imageUrl?: string | null;
     concertEvent?: { id: string; name: string; venue: string };
     cut?: { id: string; name: string; grammageGsm: number };
+    color?: { id: string; name: string; hexCode: string } | null;
     sizes?: { sizeId: string; label?: string }[];
   };
   onSelect?: (id: string) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) => {
+  const [imgBroken, setImgBroken] = useState(false);
+  const discountPct = getDiscountPercent(product.discountPercent);
+  const effectivePrice = getEffectiveProductPrice(product.basePrice, discountPct, product.promotionalPrice);
+
   return (
     <div
       onClick={() => onSelect && onSelect(product.id)}
-      className="catalog-item group cursor-pointer font-sans bg-white p-2.5 rounded-2xl border border-[#e8e8e8] shadow-sm hover:shadow-md transition-all duration-200"
+      className="catalog-item group cursor-pointer font-sans bg-white p-2.5 rounded-2xl border border-[#e8e8e8] hover:border-[#C9A45C] shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
     >
-      <div className="relative bg-[#f7f7f7] aspect-[4/5] border border-[#f0f0f0] rounded-xl flex items-center justify-center overflow-hidden transition group-hover:border-neutral-300">
+      <div className="relative bg-[#f7f7f7] aspect-[4/5] border border-[#f0f0f0] rounded-xl flex items-center justify-center overflow-hidden transition group-hover:border-[#C9A45C]/40">
         {/* Tour Badge */}
-        <span className="absolute top-2.5 left-2.5 bg-[#121212]/90 backdrop-blur-sm text-white text-[9px] uppercase tracking-widest font-semibold px-2.5 py-1 rounded-lg z-10 flex items-center gap-1 shadow-sm">
-          <Sparkles className="w-2.5 h-2.5 text-amber-300" />
-          <span>{product.concertEvent?.name || 'Gira Oficial'}</span>
+        <span className="absolute top-2.5 left-2.5 bg-[#121212]/90 backdrop-blur-sm border border-[#C9A45C]/40 text-white text-[9px] uppercase tracking-widest font-semibold px-2.5 py-1 rounded-lg z-10 flex items-center gap-1 shadow-sm">
+          <Sparkles className="w-2.5 h-2.5 text-[#E6C987]" />
+          <span>{product.concertEvent?.name || 'Colección Estudio'}</span>
         </span>
 
+        {discountPct > 0 && (
+          <span className="absolute top-2.5 right-2.5 bg-[#121212] border border-[#C9A45C] text-[#E6C987] text-[10px] font-mono font-extrabold px-2 py-1 rounded-lg z-10 shadow-sm">
+            -{discountPct}%
+          </span>
+        )}
+
         {/* Product Image / Mockup */}
-        {product.imageUrl ? (
+        {product.imageUrl && !imgBroken ? (
           <img
             src={product.imageUrl}
             alt={product.name}
+            onError={() => setImgBroken(true)}
             className="w-full h-full object-cover transition transform group-hover:scale-105 rounded-xl"
           />
         ) : (
@@ -54,11 +69,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
           {product.name}
         </h3>
 
-        {/* Cut / Silhouette Info */}
+        {/* Cut / Silhouette & Color Info */}
         <p className="text-[11px] text-neutral-500 flex items-center gap-1">
           <Tag className="w-3 h-3 text-neutral-400" />
           <span>{product.cut ? `${product.cut.name} (${product.cut.grammageGsm}g)` : 'Algodón Reactivo'}</span>
         </p>
+
+        {product.color && (
+          <div className="flex items-center gap-1.5 text-[11px] text-neutral-600 pt-0.5">
+            <span
+              className="w-3 h-3 rounded-full border border-neutral-300 shrink-0"
+              style={{ backgroundColor: product.color.hexCode }}
+            />
+            <span className="truncate">{product.color.name}</span>
+          </div>
+        )}
 
         {/* Size Chips */}
         {product.sizes && product.sizes.length > 0 && (
@@ -75,9 +100,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
         )}
 
         {/* Price Formatted in PEN */}
-        <p className="text-xs font-extrabold text-[#121212] pt-1">
-          {formatCurrencyPEN(product.basePrice)}
-        </p>
+        <div className="pt-1 flex items-center gap-2 font-mono">
+          {discountPct > 0 ? (
+            <>
+              <span className="text-[11px] line-through text-neutral-400">
+                {formatCurrencyPEN(product.basePrice)}
+              </span>
+              <span className="text-xs font-extrabold text-[#121212]">
+                {formatCurrencyPEN(effectivePrice)}
+              </span>
+            </>
+          ) : (
+            <span className="text-xs font-extrabold text-[#121212]">
+              {formatCurrencyPEN(product.basePrice)}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

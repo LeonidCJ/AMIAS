@@ -4,174 +4,96 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import {
-  Check,
-  AlertCircle,
-  ShieldCheck,
-  Package,
-  Tag,
-  Scissors,
-  Maximize2,
-  CheckSquare,
-  Square,
-  ArrowRight,
-  ArrowLeft,
-  LogOut,
-} from 'lucide-react';
+import { Check, AlertCircle, ShieldCheck, Package, Tag, Scissors, ArrowRight, ArrowLeft, LogOut } from 'lucide-react';
 import { logout } from '../../../../lib/auth/session';
-
-interface ConcertEvent {
-  id: string;
-  name: string;
-  venue: string;
-}
-
-interface TextileCut {
-  id: string;
-  name: string;
-  grammageGsm: number;
-}
-
-interface TextileSize {
-  id: string;
-  label: string;
-  chestCm: number;
-  lengthCm: number;
-}
-
-// Zod Validation Schema matching backend DTO & Value Object domain rules
-const productSchema = z.object({
-  name: z.string().min(1, 'El nombre de la prenda es obligatorio.'),
-  description: z.string().optional(),
-  basePrice: z
-    .coerce
-    .number({ invalid_type_error: 'El precio debe ser un número válido.' })
-    .min(0.01, 'El precio base en Soles (S/) debe ser mayor a 0.'),
-  concertEventId: z.string().min(1, 'Debes seleccionar una Gira / Concierto del selector maestro.'),
-  cutId: z.string().min(1, 'Debes seleccionar un Corte / Silueta textil del selector maestro.'),
-  sizeIds: z.array(z.string()).min(1, 'Debes seleccionar al menos una Talla activa para la prenda.'),
-  imageUrl: z.string().optional(),
-});
-
-type ProductFormData = z.infer<typeof productSchema>;
+import { catalogApi } from '../../../../lib/api';
+import { ProductSizesSelector, TextileSizeOption } from '../../../../features/catalog-admin/components/ProductSizesSelector';
+import { ProductImagePicker } from '../../../../features/catalog-admin/components/ProductImagePicker';
+import { ProductColorSelect } from '../../../../features/catalog-admin/components/ProductColorSelect';
+import {
+  ConcertEventOption, TextileColorOption, TextileCutOption,
+  createProductFormSchema, CreateProductFormData,
+} from '../../../../features/catalog-admin/schemas/product-form.schema';
 
 export default function NewProductAdminPage() {
   const router = useRouter();
-  const [events, setEvents] = useState<ConcertEvent[]>([]);
-  const [cuts, setCuts] = useState<TextileCut[]>([]);
-  const [sizes, setSizes] = useState<TextileSize[]>([]);
+  const [events, setEvents] = useState<ConcertEventOption[]>([]);
+  const [cuts, setCuts] = useState<TextileCutOption[]>([]);
+  const [colors, setColors] = useState<TextileColorOption[]>([]);
+  const [sizes, setSizes] = useState<TextileSizeOption[]>([]);
   const [authToken, setAuthToken] = useState('');
   const [serverFeedback, setServerFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-
   const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
+    register, handleSubmit, setValue, watch, reset,
     formState: { errors, isSubmitting },
-  } = useForm<ProductFormData>({
-    resolver: zodResolver(productSchema),
+  } = useForm<CreateProductFormData>({
+    resolver: zodResolver(createProductFormSchema),
     defaultValues: {
-      name: '',
-      description: '',
-      basePrice: undefined,
-      concertEventId: '',
-      cutId: '',
-      sizeIds: [],
-      imageUrl: '',
+      name: '', description: '', basePrice: undefined,
+      concertEventId: '', cutId: '', colorId: '', sizeIds: [], imageUrl: '',
     },
   });
 
   const selectedSizeIds = watch('sizeIds') || [];
+  const selectedColorId = watch('colorId') || '';
+  const imageUrlValue = watch('imageUrl') || '';
 
   useEffect(() => {
     const savedToken = localStorage.getItem('access_token') || '';
     const savedRole = localStorage.getItem('user_role') || '';
-    if (!savedToken || (savedRole !== 'ADMIN' && savedRole !== 'OPERARIO')) {
-      router.replace('/login');
+    if (!savedToken || savedRole !== 'ADMIN') {
+      router.replace(savedRole === 'OPERARIO' ? '/admin/production' : '/login');
       return;
     }
     setAuthToken(savedToken);
 
     async function loadMasterAndEvents() {
       try {
-        const [resEvents, resMaster] = await Promise.all([
-          fetch(`${API_BASE}/concert-events`, {
-            headers: savedToken ? { Authorization: `Bearer ${savedToken}` } : {},
-          }),
-          fetch(`${API_BASE}/master-data`, {
-            headers: savedToken ? { Authorization: `Bearer ${savedToken}` } : {},
-          }),
+        const [eventsData, masterData] = await Promise.all([
+          catalogApi.getConcertEvents(),
+          catalogApi.getMasterData(),
         ]);
-
-        if (resEvents.ok) {
-          const eventsData = await resEvents.json();
-          setEvents(eventsData);
-        }
-
-        if (resMaster.ok) {
-          const masterData = await resMaster.json();
-          setCuts(masterData.cuts || []);
-          setSizes(masterData.sizes || []);
-        }
+        setEvents(eventsData);
+        setCuts(masterData.cuts || []);
+        setColors(masterData.colors || []);
+        setSizes(masterData.sizes || []);
+        if (masterData.colors?.[0]?.id) setValue('colorId', masterData.colors[0].id);
       } catch (err) {
         console.error('Error al cargar datos maestros:', err);
       }
     }
-
     loadMasterAndEvents();
-  }, [API_BASE]);
+  }, [router]);
 
   const handleSizeToggle = (sizeId: string) => {
     const current = [...selectedSizeIds];
     const updated = current.includes(sizeId)
       ? current.filter((id) => id !== sizeId)
       : [...current, sizeId];
-
     setValue('sizeIds', updated, { shouldValidate: true });
   };
 
-  const handleLogoutAdmin = () => {
-    logout();
-    router.replace('/login');
-  };
-
-  const onSubmit = async (data: ProductFormData) => {
+  const onSubmit = async (data: CreateProductFormData) => {
     setServerFeedback(null);
-
     try {
-      const res = await fetch(`${API_BASE}/products`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({
+      const responseData = await catalogApi.createProduct(
+        {
           name: data.name.trim(),
-          description: data.description?.trim() || undefined,
+          description: data.description?.trim() || '',
           basePrice: Number(data.basePrice),
-          concertEventId: data.concertEventId,
+          concertEventId: data.concertEventId?.trim() || undefined,
           cutId: data.cutId,
+          colorId: data.colorId,
           sizeIds: data.sizeIds,
           imageUrl: data.imageUrl?.trim() || undefined,
-        }),
-      });
-
-      const responseData = await res.json();
-
-      if (!res.ok) {
-        throw new Error(responseData.message || 'Error al publicar la prenda.');
-      }
-
+        },
+        authToken,
+      );
       setServerFeedback({
         type: 'success',
-        text: `¡Prenda '${responseData.product.name}' publicada exitosamente en el catálogo!`,
+        text: `¡Prenda '${responseData?.product?.name || data.name.trim()}' publicada exitosamente en el catálogo!`,
       });
-
       reset();
     } catch (err: any) {
       setServerFeedback({
@@ -183,7 +105,6 @@ export default function NewProductAdminPage() {
 
   return (
     <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white">
-      {/* Top Admin Header */}
       <header className="border-b border-[#e8e8e8] bg-white sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
           <button onClick={() => router.push('/admin/production')} className="text-left cursor-pointer">
@@ -196,10 +117,11 @@ export default function NewProductAdminPage() {
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               <span>Alta de Prendas (ADMIN)</span>
             </div>
-
-            {/* Logout Button matching login_admin_predictivo.html */}
             <button
-              onClick={handleLogoutAdmin}
+              onClick={() => {
+                logout();
+                router.replace('/login');
+              }}
               className="text-xs uppercase tracking-wider font-bold text-neutral-500 hover:text-red-600 transition flex items-center gap-1.5 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
@@ -210,7 +132,6 @@ export default function NewProductAdminPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-10 space-y-8">
-        {/* Back Link */}
         <button
           onClick={() => router.push('/admin/production')}
           className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-600 hover:text-neutral-950 transition cursor-pointer"
@@ -219,39 +140,24 @@ export default function NewProductAdminPage() {
           <span>Volver a Consola de Taller</span>
         </button>
 
-        <div className="border-b border-[#e8e8e8] pb-4 flex items-center justify-between">
-          <div>
-            <span className="text-[11px] uppercase tracking-widest font-bold text-neutral-400 block">
-              MÓDULO 2 — PUBLICACIÓN DE PRENDAS
-            </span>
-            <h1 className="text-2xl font-bold uppercase tracking-tight text-[#121212] flex items-center gap-2 mt-1">
-              <Package className="w-6 h-6 text-neutral-800" />
-              Publicar Nueva Prenda en Catálogo
-            </h1>
-          </div>
+        <div className="border-b border-[#e8e8e8] pb-4">
+          <span className="text-[11px] uppercase tracking-widest font-bold text-neutral-400 block">
+            MÓDULO 2 — PUBLICACIÓN DE PRENDAS
+          </span>
+          <h1 className="text-2xl font-bold uppercase tracking-tight text-[#121212] flex items-center gap-2 mt-1">
+            <Package className="w-6 h-6 text-neutral-800" />
+            Publicar Nueva Prenda en Catálogo
+          </h1>
         </div>
 
-        {/* Feedback Message */}
         {serverFeedback && (
-          <div
-            className={`p-4 border text-xs font-semibold flex items-center gap-2 rounded-2xl ${
-              serverFeedback.type === 'success'
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                : 'bg-red-50 border-red-300 text-red-800'
-            }`}
-          >
-            {serverFeedback.type === 'success' ? (
-              <Check className="w-4 h-4 text-emerald-600" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-red-600" />
-            )}
+          <div className={`p-4 border text-xs font-semibold flex items-center gap-2 rounded-2xl ${serverFeedback.type === 'success' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-red-50 border-red-300 text-red-800'}`}>
+            {serverFeedback.type === 'success' ? <Check className="w-4 h-4 text-emerald-600" /> : <AlertCircle className="w-4 h-4 text-red-600" />}
             <span>{serverFeedback.text}</span>
           </div>
         )}
 
-        {/* Form managed with React Hook Form + Zod */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 border border-[#e8e8e8] p-8 rounded-2xl shadow-sm bg-white">
-          {/* Garment Name & Price */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div className="sm:col-span-2 space-y-1.5">
               <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 flex items-center gap-1.5">
@@ -264,15 +170,11 @@ export default function NewProductAdminPage() {
                 placeholder="Ej. Polo Boxy Oversize Spheres Tour 2026"
                 className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl"
               />
-              {errors.name && (
-                <p className="text-[11px] text-red-600 font-semibold">{errors.name.message}</p>
-              )}
+              {errors.name && <p className="text-[11px] text-red-600 font-semibold">{errors.name.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">
-                Precio Base (S/ PEN) *
-              </label>
+              <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">Precio (S/) *</label>
               <input
                 type="number"
                 step="0.01"
@@ -281,17 +183,12 @@ export default function NewProductAdminPage() {
                 placeholder="55.00"
                 className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl"
               />
-              {errors.basePrice && (
-                <p className="text-[11px] text-red-600 font-semibold">{errors.basePrice.message}</p>
-              )}
+              {errors.basePrice && <p className="text-[11px] text-red-600 font-semibold">{errors.basePrice.message}</p>}
             </div>
           </div>
 
-          {/* Description */}
           <div className="space-y-1.5">
-            <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">
-              Descripción Corta (Opcional)
-            </label>
+            <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">Descripción Corta (Opcional)</label>
             <textarea
               rows={2}
               {...register('description')}
@@ -300,30 +197,22 @@ export default function NewProductAdminPage() {
             />
           </div>
 
-          {/* Strict Dropdown Selectors */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {/* Tour / Concert Event Dropdown */}
             <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">
-                Gira / Concierto Asignado *
-              </label>
+              <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">Gira / Colección (Opcional)</label>
               <select
                 {...register('concertEventId')}
                 className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] bg-white rounded-xl"
               >
-                <option value="">-- Selecciona una Gira Maestro --</option>
+                <option value="">Colección Permanente (Sin concierto)</option>
                 {events.map((event) => (
                   <option key={event.id} value={event.id}>
                     {event.name} ({event.venue})
                   </option>
                 ))}
               </select>
-              {errors.concertEventId && (
-                <p className="text-[11px] text-red-600 font-semibold">{errors.concertEventId.message}</p>
-              )}
             </div>
 
-            {/* Cut / Silhouette Dropdown */}
             <div className="space-y-1.5">
               <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 flex items-center gap-1.5">
                 <Scissors className="w-3.5 h-3.5 text-neutral-500" />
@@ -340,63 +229,29 @@ export default function NewProductAdminPage() {
                   </option>
                 ))}
               </select>
-              {errors.cutId && (
-                <p className="text-[11px] text-red-600 font-semibold">{errors.cutId.message}</p>
-              )}
+              {errors.cutId && <p className="text-[11px] text-red-600 font-semibold">{errors.cutId.message}</p>}
             </div>
           </div>
 
-          {/* Sizes Reactive Checkboxes */}
-          <div className="space-y-2">
-            <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 flex items-center gap-1.5">
-              <Maximize2 className="w-3.5 h-3.5 text-neutral-500" />
-              Tallas Activas Autorizadas * (Selecciona al menos una)
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {sizes.map((size) => {
-                const isSelected = selectedSizeIds.includes(size.id);
-                return (
-                  <div
-                    key={size.id}
-                    onClick={() => handleSizeToggle(size.id)}
-                    className={`flex items-center gap-2.5 p-3 border text-xs cursor-pointer transition select-none rounded-xl ${
-                      isSelected
-                        ? 'border-[#121212] bg-[#121212] text-white font-bold'
-                        : 'border-[#e8e8e8] text-neutral-700 hover:border-neutral-400 bg-neutral-50'
-                    }`}
-                  >
-                    {isSelected ? (
-                      <CheckSquare className="w-4 h-4 text-white" />
-                    ) : (
-                      <Square className="w-4 h-4 text-neutral-400" />
-                    )}
-                    <span>Talla {size.label}</span>
-                    <span className="text-[10px] opacity-75">
-                      ({size.chestCm}cm x {size.lengthCm}cm)
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            {errors.sizeIds && (
-              <p className="text-[11px] text-red-600 font-semibold">{errors.sizeIds.message}</p>
-            )}
-          </div>
+          <ProductColorSelect
+            colors={colors}
+            value={selectedColorId}
+            onChange={(colorId) => setValue('colorId', colorId, { shouldValidate: true })}
+            errorMessage={errors.colorId?.message}
+          />
 
-          {/* Image URL */}
-          <div className="space-y-1.5">
-            <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">
-              URL de Imagen (Opcional)
-            </label>
-            <input
-              type="text"
-              {...register('imageUrl')}
-              placeholder="https://..."
-              className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl"
-            />
-          </div>
+          <ProductSizesSelector
+            sizes={sizes}
+            selectedSizeIds={selectedSizeIds}
+            onToggleSize={handleSizeToggle}
+            errorMessage={errors.sizeIds?.message}
+          />
 
-          {/* Submit Button */}
+          <ProductImagePicker
+            value={imageUrlValue}
+            onChange={(val) => setValue('imageUrl', val, { shouldValidate: true })}
+          />
+
           <button
             type="submit"
             disabled={isSubmitting}

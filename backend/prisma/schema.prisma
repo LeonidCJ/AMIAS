@@ -14,6 +14,7 @@ enum Role {
 }
 
 enum OrderStatus {
+  PENDING_PAYMENT
   CONFIRMED
   IN_CUTTING
   DTF_PRINTING
@@ -28,68 +29,117 @@ model User {
   passwordHash      String
   role              Role         @default(CLIENT)
   customerName      String?
+  alias             String?
   customerPhone     String?
   preferredCutId    String?
   preferredCut      TextileCut?  @relation(fields: [preferredCutId], references: [id])
   preferredSizeId   String?
   preferredSize     TextileSize? @relation(fields: [preferredSizeId], references: [id])
-  deliveryAddress   String?
-  deliveryDistrict  String?
-  deliveryReference String?
-  createdAt         DateTime     @default(now())
+  deliveryAddress        String?
+  deliveryDistrict       String?
+  deliveryReference      String?
+  twoFactorEnabled       Boolean        @default(false)
+  twoFactorSecret        String?
+  twoFactorPendingSecret String?
+  twoFactorBackupCodes   String[]       @default([])
+  lastTotpStep           Int?
+  createdAt              DateTime       @default(now())
   orders            Order[]
+  notifications     Notification[]
+  productRequests   ProductRequest[]
 
   @@map("users")
 }
 
 model ConcertEvent {
-  id        String    @id @default(uuid())
-  name      String
-  venue     String
-  capacity  Int
-  rate      Float     @default(0.004)
-  eventDate DateTime
-  createdAt DateTime  @default(now())
-  products  Product[]
+  id            String         @id @default(uuid())
+  name          String
+  venue         String
+  capacity      Int
+  rate          Float          @default(0.004)
+  eventDate     DateTime
+  isArchived    Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  products      Product[]
+  salesSnapshot SalesSnapshot?
 
   @@map("concert_events")
 }
 
+model SalesSnapshot {
+  id                   String       @id @default(uuid())
+  concertEventId       String       @unique
+  snapshotCode         String       @unique // Ej: "SNAP-COLDPLAY-2026"
+  venueName            String
+  venueCapacity        Int
+  totalUnitsSold       Int
+  actualConversionRate Decimal      @db.Decimal(6, 5) // (totalUnitsSold / venueCapacity)
+  sizeDistributionJson Json         // Desglose porcentual real: { "S": 0.14, "M": 0.36, "L": 0.35, "XL": 0.15 }
+  salesRevenue         Decimal      @db.Decimal(12, 2)
+  ordersCount          Int
+  isFrozen             Boolean      @default(true)
+  generatedAt          DateTime     @default(now())
+  concertEvent         ConcertEvent @relation(fields: [concertEventId], references: [id], onDelete: Restrict)
+
+  @@map("sales_snapshots")
+}
+
 model TextileCut {
-  id               String           @id @default(uuid())
+  id               String               @id @default(uuid())
   name             String
-  grammageGsm      Int              @default(240)
+  grammageGsm      Int                  @default(240)
+  basePrice        Float                @default(55)
   description      String?
-  createdAt        DateTime         @default(now())
+  createdAt        DateTime             @default(now())
   products         Product[]
   preferredByUsers User[]
   inventoryStocks  InventoryStock[]
+  batchItems       InventoryBatchItem[]
 
   @@map("textile_cuts")
 }
 
+model PrintZone {
+  id           String   @id @default(uuid())
+  code         String   @unique
+  label        String
+  dimensionsCm String
+  side         String   @default("front")
+  extraPrice   Float    @default(18)
+  sortOrder    Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("print_zones")
+}
+
 model TextileColor {
-  id              String           @id @default(uuid())
+  id              String               @id @default(uuid())
   name            String
   hexCode         String
-  createdAt       DateTime         @default(now())
+  createdAt       DateTime             @default(now())
+  products        Product[]
+  orderItems      OrderItem[]
   inventoryStocks InventoryStock[]
+  batchItems      InventoryBatchItem[]
 
   @@map("textile_colors")
 }
 
 model TextileSize {
-  id               String           @id @default(uuid())
+  id               String               @id @default(uuid())
   label            String
   chestCm          Int
   lengthCm         Int
   shoulderCm       Int
   heightRef        String?
-  createdAt        DateTime         @default(now())
+  createdAt        DateTime             @default(now())
   productSizes     ProductSize[]
   orderItems       OrderItem[]
   preferredByUsers User[]
   inventoryStocks  InventoryStock[]
+  batchItems       InventoryBatchItem[]
 
   @@map("textile_sizes")
 }
@@ -107,18 +157,54 @@ model InventoryStock {
   updatedAt DateTime     @updatedAt
 
   @@unique([cutId, colorId, sizeId])
+  @@index([colorId])
+  @@index([quantity])
   @@map("inventory_stocks")
 }
 
+model InventoryBatch {
+  id          String               @id @default(uuid())
+  batchNumber String               @unique
+  supplier    String
+  notes       String?
+  receivedAt  DateTime             @default(now())
+  createdAt   DateTime             @default(now())
+  items       InventoryBatchItem[]
+
+  @@map("inventory_batches")
+}
+
+model InventoryBatchItem {
+  id       String         @id @default(uuid())
+  batchId  String
+  cutId    String
+  colorId  String
+  sizeId   String
+  quantity Int
+  unitCost Decimal?       @db.Decimal(10, 2)
+  batch    InventoryBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  cut      TextileCut     @relation(fields: [cutId], references: [id])
+  color    TextileColor   @relation(fields: [colorId], references: [id])
+  size     TextileSize    @relation(fields: [sizeId], references: [id])
+
+  @@index([batchId])
+  @@index([cutId, colorId, sizeId])
+  @@map("inventory_batch_items")
+}
+
 model Product {
-  id             String        @id @default(uuid())
-  name           String
-  description    String?
-  basePrice      Float
-  concertEventId String
-  concertEvent   ConcertEvent  @relation(fields: [concertEventId], references: [id])
+  id              String        @id @default(uuid())
+  name            String
+  description     String?
+  basePrice        Float
+  discountPercent  Int           @default(0)
+  promotionalPrice Float?
+  concertEventId  String?
+  concertEvent   ConcertEvent? @relation(fields: [concertEventId], references: [id])
   cutId          String
   cut            TextileCut    @relation(fields: [cutId], references: [id])
+  colorId        String?
+  color          TextileColor? @relation(fields: [colorId], references: [id])
   imageUrl       String?
   isActive       Boolean       @default(true)
   createdAt      DateTime      @default(now())
@@ -126,6 +212,8 @@ model Product {
   sizes          ProductSize[]
   orderItems     OrderItem[]
 
+  @@index([isActive, concertEventId])
+  @@index([cutId])
   @@map("products")
 }
 
@@ -140,34 +228,105 @@ model ProductSize {
 }
 
 model Order {
-  id             String          @id @default(uuid())
-  orderNumber    String          @unique
-  customerName   String
-  customerPhone  String
-  totalAmount    Float
-  status         OrderStatus     @default(CONFIRMED)
-  userId         String?
-  user           User?           @relation(fields: [userId], references: [id])
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  items          OrderItem[]
-  paymentReceipt PaymentReceipt?
+  id                 String          @id @default(uuid())
+  orderNumber        String          @unique
+  customerName       String
+  customerPhone      String
+  totalAmount        Float
+  status             OrderStatus     @default(PENDING_PAYMENT)
+  cancellationReason String?
+  cancelledAt        DateTime?
+  userId             String?
+  user               User?           @relation(fields: [userId], references: [id])
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  items              OrderItem[]
+  paymentReceipt     PaymentReceipt?
+  notifications      Notification[]
 
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
   @@map("orders")
 }
 
-model OrderItem {
-  id        String      @id @default(uuid())
-  orderId   String
-  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId String
-  product   Product     @relation(fields: [productId], references: [id])
-  sizeId    String
-  size      TextileSize @relation(fields: [sizeId], references: [id])
-  quantity  Int
-  unitPrice Float
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model RoleAuditLog {
+  id           String   @id @default(uuid())
+  actorUserId  String
+  targetUserId String
+  previousRole Role
+  newRole      Role
+  reason       String?
+  createdAt    DateTime @default(now())
+
+  @@index([targetUserId, createdAt])
+  @@map("role_audit_logs")
+}
+
+model OrderItem {
+  id                  String        @id @default(uuid())
+  orderId             String
+  order               Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId           String
+  product             Product       @relation(fields: [productId], references: [id])
+  sizeId              String
+  size                TextileSize   @relation(fields: [sizeId], references: [id])
+  colorId             String?
+  color               TextileColor? @relation(fields: [colorId], references: [id])
+  quantity            Int
+  unitPrice           Float
+  customArtUrl        String?
+  customPlacementJson Json?
+
+  @@index([orderId])
+  @@index([productId])
   @@map("order_items")
+}
+
+enum RequestCategory {
+  MODEL
+  COLOR
+  CONCERT
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ProductRequest {
+  id             String          @id @default(uuid())
+  category       RequestCategory @default(MODEL)
+  requestedTitle String
+  details        String?
+  preferredHex   String?
+  requesterName  String?
+  requesterEmail String?
+  userId         String?
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status         RequestStatus   @default(PENDING)
+  adminNote      String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([status, createdAt])
+  @@map("product_requests")
 }
 
 model PaymentReceipt {

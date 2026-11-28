@@ -5,12 +5,21 @@ import {
   Param,
   Patch,
   Post,
+  Query,
+  Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import { Request, Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { CreateOrderDto } from '../application/dtos/create-order.dto';
+import { UpdateOrderStatusDto } from '../application/dtos/update-order-status.dto';
 import { CreateOrderUseCase } from '../application/use-cases/create-order.use-case';
 import { GetCustomerProfileAndPatternUseCase } from '../application/use-cases/get-customer-profile-and-pattern.use-case';
-import { UpdateCustomerPreferencesDto, UpdateCustomerPreferencesUseCase } from '../application/use-cases/update-customer-preferences.use-case';
+import {
+  UpdateCustomerPreferencesDto,
+  UpdateCustomerPreferencesUseCase,
+} from '../application/use-cases/update-customer-preferences.use-case';
 import { GetWorkshopQueueUseCase } from '../application/use-cases/get-workshop-queue.use-case';
 import { UpdateOrderStatusUseCase } from '../application/use-cases/update-order-status.use-case';
 import { StartProductionUseCase } from '../application/use-cases/start-production.use-case';
@@ -18,8 +27,9 @@ import { GetArtPresignedUrlUseCase } from '../application/use-cases/get-art-pres
 import { JwtAuthGuard } from '../../auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/infrastructure/guards/roles.guard';
 import { Roles } from '../../auth/infrastructure/decorators/roles.decorator';
+import { JwtService } from '../../auth/infrastructure/services/jwt.service';
 import { UserRole } from '../../auth/domain/user.entity';
-import { OrderStatus } from '@prisma/client';
+import { PrismaNotificationRepository } from '../infrastructure/persistence/prisma-notification.repository';
 
 @Controller()
 export class OrdersController {
@@ -31,11 +41,18 @@ export class OrdersController {
     private readonly updateOrderStatusUseCase: UpdateOrderStatusUseCase,
     private readonly startProductionUseCase: StartProductionUseCase,
     private readonly getArtPresignedUrlUseCase: GetArtPresignedUrlUseCase,
+    private readonly notificationRepo: PrismaNotificationRepository,
+    private readonly jwtService: JwtService,
   ) {}
 
   @Post('orders/checkout')
-  async checkout(@Body() dto: CreateOrderDto) {
-    const order = await this.createOrderUseCase.execute(dto);
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: Number(process.env.THROTTLE_CHECKOUT_LIMIT || 30), ttl: 60_000 } })
+  async checkout(
+    @Body() dto: CreateOrderDto,
+    @Req() req: Request & { user?: { userId: string } },
+  ) {
+    const order = await this.createOrderUseCase.execute(dto, req.user?.userId);
     return {
       message: 'Order created successfully',
       order: {
@@ -51,20 +68,48 @@ export class OrdersController {
     };
   }
 
-  // TR-027: Customer Profile & Pattern History
-  @Get('customers/:identifier/profile-and-pattern')
-  async getCustomerProfileAndPattern(@Param('identifier') identifier: string) {
-    return this.getCustomerProfileAndPatternUseCase.execute(identifier);
+  @Get('customers/me/profile-and-pattern')
+  @UseGuards(JwtAuthGuard)
+  async getMyProfileAndPattern(@Req() req: Request & { user?: { userId: string } }) {
+    return this.getCustomerProfileAndPatternUseCase.execute(req.user!.userId);
   }
 
-  // TR-027: Update Customer Preferred Cut / Size / Address
+  // Protegido con JWT contra BOLA/IDOR: clientes solo acceden a su propio userId del token
+  @Get('customers/:identifier/profile-and-pattern')
+  @UseGuards(JwtAuthGuard)
+  async getCustomerProfileAndPattern(
+    @Param('identifier') identifier: string,
+    @Req() req: Request & { user?: { userId: string; role: string } },
+  ) {
+    const isStaff =
+      req.user?.role === UserRole.ADMIN || req.user?.role === UserRole.OPERARIO;
+    return this.getCustomerProfileAndPatternUseCase.execute(isStaff ? identifier : req.user!.userId);
+  }
+
+  @Patch('customers/me/preferences')
+  @UseGuards(JwtAuthGuard)
+  async updateMyPreferences(
+    @Req() req: Request & { user?: { userId: string } },
+    @Body() dto: UpdateCustomerPreferencesDto,
+  ) {
+    const updated = await this.updateCustomerPreferencesUseCase.execute(req.user!.userId, dto);
+    return {
+      message: 'Preferencias actualizadas correctamente.',
+      user: updated,
+    };
+  }
+
   @Patch('customers/:identifier/preferences')
   @UseGuards(JwtAuthGuard)
   async updateCustomerPreferences(
     @Param('identifier') identifier: string,
+    @Req() req: Request & { user?: { userId: string; role: string } },
     @Body() dto: UpdateCustomerPreferencesDto,
   ) {
-    const updated = await this.updateCustomerPreferencesUseCase.execute(identifier, dto);
+    const isStaff =
+      req.user?.role === UserRole.ADMIN || req.user?.role === UserRole.OPERARIO;
+    const targetId = isStaff ? identifier : req.user!.userId;
+    const updated = await this.updateCustomerPreferencesUseCase.execute(targetId, dto);
     return {
       message: 'Customer preferences updated successfully',
       user: updated,
@@ -102,18 +147,64 @@ export class OrdersController {
     return this.getArtPresignedUrlUseCase.execute(orderId, itemId);
   }
 
-  // Operator status advancement
+  @Get('workshop/orders/:orderId/items/:itemId/art-download')
+  async downloadSignedArtwork(
+    @Param('orderId') orderId: string,
+    @Param('itemId') itemId: string,
+    @Query('expires') expires: string,
+    @Query('signature') signature: string,
+    @Res() res: Response,
+  ) {
+    const resolved = await this.getArtPresignedUrlUseCase.resolveSignedArtworkDownload(
+      orderId,
+      itemId,
+      expires,
+      signature,
+    );
+    if (resolved.redirectUrl) {
+      return res.redirect(resolved.redirectUrl);
+    }
+    res.setHeader('Content-Type', resolved.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `attachment; filename="${resolved.fileName}"`);
+    return res.send(resolved.buffer);
+  }
+
+  // Operator status advancement & rejection reason
   @Patch('orders/:id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OPERARIO)
   async updateStatus(
     @Param('id') id: string,
-    @Body('status') status: OrderStatus,
+    @Body() dto: UpdateOrderStatusDto,
   ) {
-    const order = await this.updateOrderStatusUseCase.execute(id, status);
+    const order = await this.updateOrderStatusUseCase.execute(id, dto.status, dto.reason);
     return {
       message: 'Order status updated successfully',
       order,
     };
+  }
+
+  // Client notifications (JWT scoped to authenticated owner)
+  @Get('notifications/me')
+  @UseGuards(JwtAuthGuard)
+  async getMyNotifications(@Req() req: Request & { user?: { userId: string } }) {
+    return this.notificationRepo.findForUser(req.user!.userId);
+  }
+
+  @Patch('notifications/read-all')
+  @UseGuards(JwtAuthGuard)
+  async markAllNotificationsRead(@Req() req: Request & { user?: { userId: string } }) {
+    return this.notificationRepo.markAllAsRead(req.user!.userId);
+  }
+
+  @Patch('notifications/:id/read')
+  @UseGuards(JwtAuthGuard)
+  async markNotificationRead(
+    @Param('id') id: string,
+    @Req() req: Request & { user?: { userId: string } },
+  ) {
+    return this.notificationRepo.markAsRead(req.user!.userId, id);
   }
 }
