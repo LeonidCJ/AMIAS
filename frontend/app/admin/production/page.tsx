@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, AlertCircle, MessageCircle, X } from 'lucide-react';
 import { BrandFullScreenLoader, ConnectionFallbackCard } from '../../../components/ui/BrandStateViews';
 import { generateRejectionWhatsAppLink } from '../../../lib/utils/whatsapp-link';
-import { AdminTwoFactorModal } from '../../../components/admin/modals/AdminTwoFactorModal';
+import { AdminTwoFactorModal, SecurityModalTab } from '../../../components/admin/modals/AdminTwoFactorModal';
 import { EventsTab } from '../../../components/admin/EventsTab';
 import { CatalogTab, ProductItem } from '../../../components/admin/CatalogTab';
 import { ProductionQueueTable } from '../../../components/admin/ProductionQueueTable';
@@ -71,7 +71,7 @@ export default function AdminProductionPage() {
     handleAdvanceStatus,
     exportSalesDatasetJSON,
   } = useAdminProduction();
-  const [showTwoFactorModal, setShowTwoFactorModal] = useState(false);
+  const [securityModalTab, setSecurityModalTab] = useState<SecurityModalTab | null>(null);
   const [productToEdit, setProductToEdit] = useState<ProductItem | null>(null);
 
   useEffect(() => {
@@ -102,7 +102,8 @@ export default function AdminProductionPage() {
           setStockRefreshTick((prev) => prev + 1);
           loadAllAdminData(authToken);
         }}
-        onOpenTwoFactor={() => setShowTwoFactorModal(true)}
+        onOpenCredentials={() => setSecurityModalTab('credentials')}
+        onOpenTwoFactor={() => setSecurityModalTab('2fa')}
         onLogout={() => {
           logout();
           router.replace('/login');
@@ -242,11 +243,8 @@ export default function AdminProductionPage() {
         }}
       />
 
-      {showTwoFactorModal && authToken && (
-        <AdminTwoFactorModal
-          authToken={authToken}
-          onClose={() => setShowTwoFactorModal(false)}
-        />
+      {securityModalTab && authToken && (
+        <AdminTwoFactorModal authToken={authToken} initialTab={securityModalTab} onClose={() => setSecurityModalTab(null)} onCredentialsUpdated={(text) => setFeedback({ type: 'success', text })} />
       )}
 
       {feedback && (
