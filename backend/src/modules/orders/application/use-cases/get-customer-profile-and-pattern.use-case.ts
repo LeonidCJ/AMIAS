@@ -20,11 +20,11 @@ export class GetCustomerProfileAndPatternUseCase {
       );
     }
 
-    // Active orders are only orders currently in workshop production (not READY/COMPLETED/CANCELLED)
+    // Active orders remain tracked until dispatched/completed or cancelled
     const activeOrdersRaw = orders.filter(
-      (o) => o.status !== 'COMPLETED' && o.status !== 'READY' && o.status !== 'CANCELLED',
+      (o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED',
     );
-    const completedOrders = orders.filter((o) => o.status === 'COMPLETED' || o.status === 'READY');
+    const completedOrders = orders.filter((o) => o.status === 'COMPLETED');
     const cancelledOrdersRaw = orders.filter((o) => o.status === 'CANCELLED');
 
     const mapOrderToDto = (order: (typeof orders)[number]) => ({

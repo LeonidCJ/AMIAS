@@ -1,0 +1,171 @@
+export interface WelcomeEmailTemplateInput {
+  customerName: string;
+  email: string;
+  siteUrl: string;
+}
+
+export interface OrderEmailTemplateInput {
+  customerName: string;
+  orderNumber: string;
+  status: string;
+  reason?: string;
+  deliveryDistrict?: string | null;
+  deliveryAddress?: string | null;
+  siteUrl: string;
+}
+
+export interface RenderedEmailContent {
+  subject: string;
+  htmlContent: string;
+  textContent: string;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function wrapAmiasLayout(params: {
+  eyebrow: string;
+  heading: string;
+  bodyHtml: string;
+  ctaLabel: string;
+  ctaUrl: string;
+}): string {
+  const safeEyebrow = escapeHtml(params.eyebrow);
+  const safeHeading = escapeHtml(params.heading);
+  const safeCtaLabel = escapeHtml(params.ctaLabel);
+  const safeCtaUrl = escapeHtml(params.ctaUrl);
+
+  return `
+  <div style="margin:0;padding:32px 16px;background-color:#f4f4f2;font-family:Arial,Helvetica,sans-serif;color:#121212;">
+    <div style="max-width:560px;margin:0 auto;background-color:#ffffff;border:1px solid #e5e5e0;border-radius:16px;overflow:hidden;">
+      <div style="background-color:#121212;padding:24px 28px;border-bottom:2px solid #C9A45C;">
+        <div style="font-size:18px;font-weight:700;letter-spacing:0.18em;color:#ffffff;">AMIAS</div>
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.16em;color:#E6C987;margin-top:4px;">TEXTILE STUDIO LIMA</div>
+      </div>
+      <div style="padding:28px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#9A7634;margin-bottom:8px;">
+          ${safeEyebrow}
+        </div>
+        <h1 style="font-size:20px;line-height:1.3;margin:0 0 16px 0;color:#121212;">
+          ${safeHeading}
+        </h1>
+        <div style="font-size:14px;line-height:1.6;color:#333333;">
+          ${params.bodyHtml}
+        </div>
+        <div style="margin-top:24px;">
+          <a href="${safeCtaUrl}" style="display:inline-block;padding:12px 22px;background-color:#121212;color:#E6C987;text-decoration:none;border-radius:10px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
+            ${safeCtaLabel}
+          </a>
+        </div>
+      </div>
+      <div style="padding:16px 28px;background-color:#fafafa;border-top:1px solid #eeeeee;font-size:11px;color:#737373;">
+        AMIAS Textile Studio · Lima, Perú · Mensaje automático de notificación
+      </div>
+    </div>
+  </div>`;
+}
+
+export function buildWelcomeEmailTemplate(input: WelcomeEmailTemplateInput): RenderedEmailContent {
+  const safeName = escapeHtml(input.customerName);
+  const safeEmail = escapeHtml(input.email);
+  const profileUrl = `${input.siteUrl.replace(/\/$/, '')}/catalog`;
+
+  return {
+    subject: 'Bienvenido a AMIAS Textile Studio — Tu cuenta fue creada',
+    htmlContent: wrapAmiasLayout({
+      eyebrow: 'Cuenta Registrada',
+      heading: `Hola ${input.customerName}, ya eres parte de AMIAS`,
+      bodyHtml: `
+        <p style="margin:0 0 12px 0;">Tu cuenta quedó registrada correctamente con el correo <strong>${safeEmail}</strong>.</p>
+        <p style="margin:0;">Desde ahora puedes explorar las cápsulas de concierto, guardar tu talla anatómica Boxy 240g, personalizar tu prenda DTF 300 DPI y seguir el avance en tiempo real desde tu perfil, ${safeName}.</p>
+      `,
+      ctaLabel: 'Explorar Catálogo',
+      ctaUrl: profileUrl,
+    }),
+    textContent: `Hola ${input.customerName}, tu cuenta en AMIAS Textile Studio fue creada con el correo ${input.email}. Ingresa en ${profileUrl}`,
+  };
+}
+
+export function buildOrderStatusEmailTemplate(
+  input: OrderEmailTemplateInput,
+): RenderedEmailContent | null {
+  const safeName = escapeHtml(input.customerName);
+  const safeOrder = escapeHtml(input.orderNumber);
+  const profileUrl = `${input.siteUrl.replace(/\/$/, '')}/profile`;
+  const addressParts = [input.deliveryAddress?.trim(), input.deliveryDistrict?.trim()].filter(Boolean);
+  const deliveryLine =
+    addressParts.length > 0
+      ? `<p style="margin:12px 0 0 0;padding:12px;background-color:#f8f6f0;border:1px solid #e6d7b3;border-radius:8px;"><strong>Referencia de entrega / recojo:</strong> ${escapeHtml(addressParts.join(' — '))}</p>`
+      : '';
+
+  if (input.status === 'IN_CUTTING') {
+    return {
+      subject: `Pago aprobado · Pedido ${input.orderNumber} en producción`,
+      htmlContent: wrapAmiasLayout({
+        eyebrow: 'Taller AMIAS · En Corte',
+        heading: `Tu pedido ${input.orderNumber} entró a producción`,
+        bodyHtml: `<p style="margin:0;">Hola ${safeName}, aprobamos tu comprobante de pago y tu prenda <strong>${safeOrder}</strong> ya pasó a mesa de corte y confección.</p>`,
+        ctaLabel: 'Seguir Mi Pedido',
+        ctaUrl: profileUrl,
+      }),
+      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} fue confirmado y pasó a mesa de corte. Revisa el estado en ${profileUrl}`,
+    };
+  }
+
+  if (input.status === 'READY') {
+    return {
+      subject: `Tu pedido ${input.orderNumber} ya está listo en taller`,
+      htmlContent: wrapAmiasLayout({
+        eyebrow: 'Control de Calidad Completado',
+        heading: `Tu pedido ${input.orderNumber} ya está terminado`,
+        bodyHtml: `
+          <p style="margin:0 0 12px 0;">Hola ${safeName}, tu prenda del pedido <strong>${safeOrder}</strong> terminó confección, estampado térmico DTF y control de calidad.</p>
+          <p style="margin:0;">En breve nuestro equipo coordinará el despacho o te notificará cuando salga en camino para entrega o recojo.</p>
+        `,
+        ctaLabel: 'Ver Estado del Pedido',
+        ctaUrl: profileUrl,
+      }),
+      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} terminó confección en taller y está listo para coordinar despacho o recojo. Detalles en ${profileUrl}`,
+    };
+  }
+
+  if (input.status === 'COMPLETED') {
+    return {
+      subject: `En camino · Tu pedido ${input.orderNumber} está listo para entrega o recojo`,
+      htmlContent: wrapAmiasLayout({
+        eyebrow: 'Despacho Confirmado',
+        heading: `Tu pedido ${input.orderNumber} salió en camino`,
+        bodyHtml: `
+          <p style="margin:0;">Hola ${safeName}, tu pedido <strong>${safeOrder}</strong> ya salió de nuestro taller y está en camino / disponible para que lo recibas o recojas según lo coordinado.</p>
+          ${deliveryLine}
+        `,
+        ctaLabel: 'Ver Mis Pedidos',
+        ctaUrl: profileUrl,
+      }),
+      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} ya salió de taller y está en camino para entrega o recojo. Detalles en ${profileUrl}`,
+    };
+  }
+
+  if (input.status === 'CANCELLED' && input.reason) {
+    const safeReason = escapeHtml(input.reason);
+    return {
+      subject: `Actualización sobre tu pedido ${input.orderNumber}`,
+      htmlContent: wrapAmiasLayout({
+        eyebrow: 'Aviso del Taller',
+        heading: `Tu pedido ${input.orderNumber} fue cancelado u observado`,
+        bodyHtml: `<p style="margin:0 0 12px 0;">Hola ${safeName}, tu pedido <strong>${safeOrder}</strong> registra la siguiente observación:</p><p style="margin:0;padding:12px;background-color:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;">${safeReason}</p>`,
+        ctaLabel: 'Revisar en Mi Perfil',
+        ctaUrl: profileUrl,
+      }),
+      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} fue observado o cancelado. Motivo: ${input.reason}. Revisa tu perfil en ${profileUrl}`,
+    };
+  }
+
+  return null;
+}

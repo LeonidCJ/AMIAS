@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './core/storage/storage.module';
 import { MediaModule } from './core/storage/media.module';
+import { MailModule } from './core/mail/mail.module';
 import { HealthModule } from './core/health/health.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ConcertEventsModule } from './modules/concert-events/concert-events.module';
@@ -24,6 +25,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
     PrismaModule,
     StorageModule,
     MediaModule,
+    MailModule,
     HealthModule,
     AuthModule,
     ConcertEventsModule,

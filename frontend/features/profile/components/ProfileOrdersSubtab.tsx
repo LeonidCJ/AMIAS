@@ -47,7 +47,7 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                       ? 'En Mesa de Corte'
                       : activeOrder.status === 'DTF_PRINTING'
                       ? 'Estampado DTF'
-                      : 'Listo para Entrega'}
+                      : 'Listo en Taller · Por Despachar'}
                   </span>
                 </div>
                 <p className="text-xs text-neutral-500 mt-1">
@@ -179,7 +179,7 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                           : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       }`}
                     >
-                      {isCancelled ? 'Cancelado' : 'Entregado'}
+                      {isCancelled ? 'Cancelado' : 'En Camino / Entregado'}
                     </span>
                   </div>
                 </div>

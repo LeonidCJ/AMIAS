@@ -1,18 +1,23 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../prisma/prisma.service';
+import { BrevoMailService } from '../../../../core/mail/brevo-mail.service';
 
 export interface CreateNotificationInput {
   userId: string;
   orderId?: string;
-  type: 'ORDER_REJECTED' | 'ORDER_IN_PRODUCTION' | 'ORDER_READY';
+  type: 'ORDER_REJECTED' | 'ORDER_IN_PRODUCTION' | 'ORDER_READY' | 'ORDER_DISPATCHED';
   title: string;
   message: string;
 }
 
 @Injectable()
 export class PrismaNotificationRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    private readonly mailService?: BrevoMailService,
+  ) {}
 
   async createInTx(
     tx: Prisma.TransactionClient,
@@ -74,10 +79,67 @@ export class PrismaNotificationRepository {
         userId: targetUserId,
         orderId: order.id,
         type: 'ORDER_READY',
-        title: `Tu pedido ${order.orderNumber} está listo`,
-        message: 'Tu prenda terminó confección y estampado DTF. Puedes coordinar la entrega.',
+        title: `Tu pedido ${order.orderNumber} está listo en taller`,
+        message: 'Confección y estampado DTF finalizados. Pronto saldrá en camino para entrega o recojo.',
+      });
+    } else if (status === 'COMPLETED') {
+      await this.createInTx(tx, {
+        userId: targetUserId,
+        orderId: order.id,
+        type: 'ORDER_DISPATCHED',
+        title: `Tu pedido ${order.orderNumber} salió en camino`,
+        message: 'Tu pedido ya salió de taller y está en camino o listo para que lo recojas.',
       });
     }
+  }
+
+  async dispatchOrderEmail(
+    order: {
+      id: string;
+      orderNumber: string;
+      customerName?: string | null;
+      customerPhone: string;
+      userId?: string | null;
+    },
+    status: string,
+    reason?: string,
+  ): Promise<void> {
+    if (!this.mailService) return;
+
+    const cleanPhone = order.customerPhone?.trim();
+    const user = order.userId
+      ? await this.prisma.user.findUnique({
+          where: { id: order.userId },
+          select: {
+            email: true,
+            customerName: true,
+            deliveryDistrict: true,
+            deliveryAddress: true,
+          },
+        })
+      : cleanPhone
+        ? await this.prisma.user.findFirst({
+            where: { customerPhone: cleanPhone },
+            select: {
+              email: true,
+              customerName: true,
+              deliveryDistrict: true,
+              deliveryAddress: true,
+            },
+          })
+        : null;
+
+    if (!user?.email) return;
+
+    await this.mailService.sendOrderStatusEmail({
+      to: user.email,
+      customerName: order.customerName?.trim() || user.customerName || 'Cliente AMIAS',
+      orderNumber: order.orderNumber,
+      status,
+      reason,
+      deliveryDistrict: user.deliveryDistrict,
+      deliveryAddress: user.deliveryAddress,
+    });
   }
 
   async findForUser(userId: string) {

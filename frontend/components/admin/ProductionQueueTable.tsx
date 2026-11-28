@@ -188,7 +188,7 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
                   : 'text-neutral-600 hover:text-black hover:bg-neutral-100/70'
               }`}
             >
-              <span>Entregados</span>
+              <span>Listos / Despacho</span>
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
                   filterView === 'DELIVERED' ? 'bg-emerald-300 text-[#121212]' : 'bg-emerald-100 text-emerald-800'

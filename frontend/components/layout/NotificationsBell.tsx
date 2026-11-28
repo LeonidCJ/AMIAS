@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, CheckCheck, AlertCircle, CheckCircle2, Package } from 'lucide-react';
+import { Bell, CheckCheck, AlertCircle, CheckCircle2, Package, Truck } from 'lucide-react';
 import { ordersApi } from '../../lib/api';
 
 interface ClientNotificationItem {
@@ -79,6 +79,9 @@ export const NotificationsBell: React.FC = () => {
   const renderIcon = (type: string) => {
     if (type === 'ORDER_REJECTED') {
       return <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />;
+    }
+    if (type === 'ORDER_DISPATCHED') {
+      return <Truck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />;
     }
     if (type === 'ORDER_READY') {
       return <CheckCircle2 className="w-4 h-4 text-[#9A7634] shrink-0 mt-0.5" />;

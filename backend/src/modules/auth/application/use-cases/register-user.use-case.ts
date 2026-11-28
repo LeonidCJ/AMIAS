@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { USER_REPOSITORY, UserRepository } from '../../domain/user.repository';
 import { UserEntity, UserRole } from '../../domain/user.entity';
 import { DomainException } from '../../../../core/exceptions/domain.exception';
 import { PrismaService } from '../../../../prisma/prisma.service';
+import { BrevoMailService } from '../../../../core/mail/brevo-mail.service';
 
 @Injectable()
 export class RegisterUserUseCase {
@@ -11,6 +12,8 @@ export class RegisterUserUseCase {
     @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepository,
     private readonly prisma: PrismaService,
+    @Optional()
+    private readonly mailService?: BrevoMailService,
   ) {}
 
   async execute(
@@ -49,6 +52,13 @@ export class RegisterUserUseCase {
           ...(cleanAlias ? { alias: cleanAlias } : {}),
           ...(customerPhone ? { customerPhone: customerPhone.trim() } : {}),
         },
+      });
+    }
+
+    if (this.mailService) {
+      await this.mailService.sendWelcomeEmail({
+        to: savedUser.email,
+        customerName: customerName?.trim() || cleanAlias,
       });
     }
 

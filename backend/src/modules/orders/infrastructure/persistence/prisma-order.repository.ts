@@ -154,8 +154,8 @@ export class PrismaOrderRepository implements OrderRepository {
         ? reason?.trim() || 'Comprobante observado por el taller. Contáctanos para regularizar tu pedido.'
         : undefined;
 
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.order.update({
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.order.update({
         where: { id: orderId },
         data: {
           status: status as PrismaOrderStatus,
@@ -166,13 +166,16 @@ export class PrismaOrderRepository implements OrderRepository {
         include: { items: { include: { product: true, size: true } } },
       });
 
-      await this.notificationRepo.notifyOrderStatusInTx(tx, updated, status, cleanReason);
-      return updated;
+      await this.notificationRepo.notifyOrderStatusInTx(tx, saved, status, cleanReason);
+      return saved;
     });
+
+    await this.notificationRepo.dispatchOrderEmail(updated, status, cleanReason);
+    return updated;
   }
 
   async startProductionWithStockDeduction(orderId: string): Promise<any> {
-    return this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({
         where: { id: orderId },
         include: {
@@ -198,15 +201,18 @@ export class PrismaOrderRepository implements OrderRepository {
 
       await OrderPrismaMapper.deductInventoryStockInTx(tx, order.items);
 
-      const updated = await tx.order.update({
+      const saved = await tx.order.update({
         where: { id: orderId },
         data: { status: PrismaOrderStatus.IN_CUTTING },
         include: { items: { include: { product: true, size: true } } },
       });
 
-      await this.notificationRepo.notifyOrderStatusInTx(tx, updated, OrderStatus.IN_CUTTING);
-      return updated;
+      await this.notificationRepo.notifyOrderStatusInTx(tx, saved, OrderStatus.IN_CUTTING);
+      return saved;
     });
+
+    await this.notificationRepo.dispatchOrderEmail(updated, OrderStatus.IN_CUTTING);
+    return updated;
   }
 
   async findOrderItemWithProductAndOrder(itemId: string): Promise<any | null> {

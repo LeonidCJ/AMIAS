@@ -9,6 +9,7 @@ import {
   XCircle,
   Printer,
   Receipt,
+  Truck,
 } from 'lucide-react';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
 import { QueueItem } from '../../../components/admin/ProductionQueueTable';
@@ -34,26 +35,35 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
   onOpenTechnicalSheet,
   onOpenReceiptViewer,
 }) => {
-  const isFinished = item.orderStatus === 'READY' || item.orderStatus === 'COMPLETED';
+  const isReadyForDispatch = item.orderStatus === 'READY';
+  const isCompleted = item.orderStatus === 'COMPLETED';
   const days = item.daysRemaining;
   const isPostEvent = Boolean(item.isPostEvent || (days !== null && days < 0));
   const hasEvent = item.hasConcertEvent ?? Boolean(item.eventDate);
-  const isUrgent = !isFinished && Boolean(item.isUrgent || (days !== null && days <= 2 && days >= 0));
+  const isUrgent =
+    !isReadyForDispatch &&
+    !isCompleted &&
+    Boolean(item.isUrgent || (days !== null && days <= 2 && days >= 0));
 
   return (
     <tr
       className={`transition align-middle ${
-        isFinished
+        isCompleted
           ? 'bg-neutral-50/40 hover:bg-neutral-50 text-neutral-600'
           : 'hover:bg-neutral-50/80'
       }`}
     >
       {/* Priority & Concert Event */}
       <td className="py-3.5 px-3.5 space-y-1 align-middle">
-        {isFinished ? (
+        {isCompleted ? (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            <span>Ciclo Completado</span>
+            <span>En Camino / Entregado</span>
+          </span>
+        ) : isReadyForDispatch ? (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-amber-50 text-[#9A7634] border border-[#C9A45C]/60 whitespace-nowrap">
+            <Truck className="w-3 h-3 text-[#9A7634]" />
+            <span>Listo · Por Despachar</span>
           </span>
         ) : isUrgent ? (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-red-100 text-red-800 border border-red-300 animate-pulse whitespace-nowrap">
@@ -210,7 +220,16 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
                 <span>Cancelar Pedido</span>
               </button>
             </>
-          ) : isFinished ? (
+          ) : isReadyForDispatch ? (
+            <button
+              onClick={() => onAdvanceStatus(item.orderId, item.orderStatus)}
+              disabled={updatingOrderId === item.orderId}
+              className="w-full px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-700 rounded-xl text-[10px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs"
+            >
+              <Truck className="w-3 h-3 shrink-0" />
+              <span>Despachar / En Camino</span>
+            </button>
+          ) : isCompleted ? (
             <span className="text-[10px] font-bold text-emerald-600 inline-flex items-center justify-end gap-1 py-1">
               <CheckCircle2 className="w-3.5 h-3.5" /> Entregado
             </span>

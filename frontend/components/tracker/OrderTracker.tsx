@@ -85,8 +85,10 @@ export const OrderTracker: React.FC<OrderTrackerProps> = ({
                 ? 'En Mesa de Corte'
                 : currentStatus === 'DTF_PRINTING'
                 ? 'Estampado DTF'
-                : currentStatus === 'READY' || currentStatus === 'COMPLETED'
-                ? 'Listo para Entrega'
+                : currentStatus === 'READY'
+                ? 'Listo en Taller · Por Despachar'
+                : currentStatus === 'COMPLETED'
+                ? 'En Camino / Entregado'
                 : 'Procesando'}
             </span>
           </span>

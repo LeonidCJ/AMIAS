@@ -11,7 +11,10 @@ import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
 import { PrefilledBatchData, triggerSalesDatasetJsonDownload } from '../../inventory/types/batch.types';
 
 const ORDER_STAGE_LABELS: Record<string, string> = {
-  IN_CUTTING: 'Corte y Confección', DTF_PRINTING: 'Estampado DTF', READY: 'Listo para Entrega', COMPLETED: 'Entregado',
+  IN_CUTTING: 'Corte y Confección',
+  DTF_PRINTING: 'Estampado DTF',
+  READY: 'Listo en Taller',
+  COMPLETED: 'En Camino / Despachado',
 };
 
 export function useAdminProduction() {
