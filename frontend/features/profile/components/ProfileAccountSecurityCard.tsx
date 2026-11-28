@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { AlertCircle, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { PasswordField } from '../../../components/ui/PasswordField';
+import {
+  getPasswordConfirmStatus,
+  validateConfirmedPassword,
+} from '../../../lib/auth/passwordValidation';
 
 export interface ProfileAccountSecurityCardProps {
   currentEmail: string;
@@ -18,16 +23,33 @@ export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProp
 }) => {
   const [newEmail, setNewEmail] = useState(currentEmail);
   const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
     setNewEmail(currentEmail);
   }, [currentEmail]);
 
+  const confirmStatus = getPasswordConfirmStatus(newPassword, confirmNewPassword);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setValidationError(null);
+
     const cleanedEmail = newEmail.trim();
     const emailChanged = cleanedEmail && cleanedEmail.toLowerCase() !== currentEmail.toLowerCase();
+    const passwordErr = validateConfirmedPassword(newPassword, confirmNewPassword, false);
+    if (passwordErr) {
+      setValidationError(passwordErr);
+      return;
+    }
+
+    if (!emailChanged && !newPassword.trim()) {
+      setValidationError('Modifica tu correo o ingresa una nueva contraseña para guardar cambios.');
+      return;
+    }
+
     const ok = await onUpdateCredentials({
       currentPassword,
       ...(emailChanged ? { newEmail: cleanedEmail } : {}),
@@ -36,6 +58,7 @@ export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProp
     if (ok) {
       setCurrentPassword('');
       setNewPassword('');
+      setConfirmNewPassword('');
     }
   };
 
@@ -57,8 +80,15 @@ export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProp
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-sans items-end">
-        <div className="space-y-1">
+      {validationError && (
+        <div className="p-3 rounded-2xl border border-red-300 bg-red-50 text-red-900 text-xs font-semibold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+          <span>{validationError}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-sans items-start">
+        <div className="space-y-1.5">
           <label className="text-[11px] uppercase tracking-wider font-semibold text-neutral-700 flex items-center gap-1.5">
             <Mail className="w-3.5 h-3.5 text-[#9A7634]" />
             <span>Correo Electrónico</span>
@@ -66,49 +96,66 @@ export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProp
           <input
             type="email"
             required
+            autoComplete="email"
             value={newEmail}
-            onChange={(e) => setNewEmail(e.target.value)}
+            onChange={(e) => {
+              setNewEmail(e.target.value);
+              setValidationError(null);
+            }}
             className="w-full h-11 px-3.5 border border-[#cccccc] text-xs focus:outline-none focus:border-[#C9A45C] rounded-xl"
           />
         </div>
 
-        <div className="space-y-1">
-          <label className="text-[11px] uppercase tracking-wider font-semibold text-neutral-700 flex items-center gap-1.5">
-            <KeyRound className="w-3.5 h-3.5 text-[#9A7634]" />
-            <span>Nueva Contraseña (Opcional)</span>
-          </label>
-          <input
-            type="password"
-            minLength={6}
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Mínimo 6 caracteres"
-            className="w-full h-11 px-3.5 border border-[#cccccc] text-xs focus:outline-none focus:border-[#C9A45C] rounded-xl"
-          />
-        </div>
+        <PasswordField
+          label="Contraseña Actual *"
+          required
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={(val) => {
+            setCurrentPassword(val);
+            setValidationError(null);
+          }}
+          placeholder="Ingresa tu clave actual"
+          icon={<Lock className="w-3.5 h-3.5 text-[#9A7634]" />}
+        />
 
-        <div className="space-y-1">
-          <label className="text-[11px] uppercase tracking-wider font-semibold text-neutral-700 flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-[#9A7634]" />
-            <span>Contraseña Actual *</span>
-          </label>
-          <input
-            type="password"
-            required
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="Ingresa tu clave actual"
-            className="w-full h-11 px-3.5 border border-[#cccccc] text-xs focus:outline-none focus:border-[#C9A45C] rounded-xl"
-          />
-        </div>
+        <PasswordField
+          label="Nueva Contraseña (Opcional)"
+          minLength={6}
+          autoComplete="new-password"
+          value={newPassword}
+          onChange={(val) => {
+            setNewPassword(val);
+            setValidationError(null);
+          }}
+          placeholder="Mínimo 6 caracteres"
+          icon={<KeyRound className="w-3.5 h-3.5 text-[#9A7634]" />}
+        />
 
-        <button
-          type="submit"
-          disabled={isUpdating}
-          className="btn-dawn-primary w-full h-11 px-5 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-        >
-          <span>{isUpdating ? 'Validando...' : 'Actualizar Credenciales'}</span>
-        </button>
+        <PasswordField
+          label="Repetir Nueva Contraseña"
+          required={newPassword.length > 0}
+          minLength={6}
+          autoComplete="new-password"
+          value={confirmNewPassword}
+          onChange={(val) => {
+            setConfirmNewPassword(val);
+            setValidationError(null);
+          }}
+          placeholder="Repite la nueva clave"
+          icon={<KeyRound className="w-3.5 h-3.5 text-[#9A7634]" />}
+          feedback={confirmStatus.inlineFeedback}
+        />
+
+        <div className="sm:col-span-2 pt-1">
+          <button
+            type="submit"
+            disabled={isUpdating || confirmStatus.hasMismatch}
+            className="btn-dawn-primary w-full sm:w-auto sm:min-w-[240px] h-11 px-6 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <span>{isUpdating ? 'Validando...' : 'Actualizar Credenciales'}</span>
+          </button>
+        </div>
       </div>
     </form>
   );

@@ -7,6 +7,7 @@ import { ProductItem } from '../../../components/admin/CatalogTab';
 import { QueueItem } from '../../../components/admin/ProductionQueueTable';
 import { AdminTabKey } from '../components/AdminHeaderAndTabs';
 import { catalogApi, fetchAdminProductRequests, inventoryApi, ordersApi } from '../../../lib/api';
+import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
 import { PrefilledBatchData, triggerSalesDatasetJsonDownload } from '../../inventory/types/batch.types';
 
 const ORDER_STAGE_LABELS: Record<string, string> = {
@@ -72,6 +73,15 @@ export function useAdminProduction() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const onAuthSync = () => {
+      const next = localStorage.getItem('access_token') || '';
+      if (next) setAuthToken(next);
+    };
+    window.addEventListener(AUTH_CHANGE_EVENT, onAuthSync);
+    return () => window.removeEventListener(AUTH_CHANGE_EVENT, onAuthSync);
+  }, []);
 
   useEffect(() => {
     const savedToken = localStorage.getItem('access_token') || '';
@@ -240,56 +250,17 @@ export function useAdminProduction() {
   };
 
   return {
-    router,
-    activeTab,
-    setActiveTab,
-    stockRefreshTick,
-    setStockRefreshTick,
-    events,
-    products,
-    queue,
-    setQueue,
-    pendingRequestsCount,
-    setPendingRequestsCount,
-    loading,
-    error,
-    feedback,
-    setFeedback,
-    authToken,
-    userRole,
-    updatingOrderId,
-    showEventModal,
-    setShowEventModal,
-    showProductModal,
-    setShowProductModal,
-    showReplenishModal,
-    setShowReplenishModal,
-    prefilledBatchData,
-    setPrefilledBatchData,
-    productToDelete,
-    setProductToDelete,
-    deletingProduct,
-    eventToDelete,
-    setEventToDelete,
-    deletingEvent,
-    orderToCancel,
-    setOrderToCancel,
-    cancellingOrder,
-    selectedTechnicalItem,
-    setSelectedTechnicalItem,
-    selectedReceiptItem,
-    setSelectedReceiptItem,
-    cancelledNotificationTarget,
-    setCancelledNotificationTarget,
-    loadAllAdminData,
-    handleDeleteEvent,
-    handleDeleteProduct,
-    handleUpdateProductDiscount,
-    updatingDiscountId,
-    handleCancelOrder,
-    handleStartProductionWithStockDeduction,
-    handleViewArtPresignedUrl,
-    handleAdvanceStatus,
-    exportSalesDatasetJSON,
+    router, activeTab, setActiveTab, stockRefreshTick, setStockRefreshTick,
+    events, products, queue, setQueue, pendingRequestsCount, setPendingRequestsCount,
+    loading, error, feedback, setFeedback, authToken, userRole, updatingOrderId,
+    showEventModal, setShowEventModal, showProductModal, setShowProductModal,
+    showReplenishModal, setShowReplenishModal, prefilledBatchData, setPrefilledBatchData,
+    productToDelete, setProductToDelete, deletingProduct, eventToDelete, setEventToDelete,
+    deletingEvent, orderToCancel, setOrderToCancel, cancellingOrder,
+    selectedTechnicalItem, setSelectedTechnicalItem, selectedReceiptItem, setSelectedReceiptItem,
+    cancelledNotificationTarget, setCancelledNotificationTarget, loadAllAdminData,
+    handleDeleteEvent, handleDeleteProduct, handleUpdateProductDiscount, updatingDiscountId,
+    handleCancelOrder, handleStartProductionWithStockDeduction, handleViewArtPresignedUrl,
+    handleAdvanceStatus, exportSalesDatasetJSON,
   };
 }

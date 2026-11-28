@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Scissors, RefreshCw, ShieldCheck, Sparkles, LogOut, Calendar, Package, Layers, Users, ChevronDown, Lock, Inbox } from 'lucide-react';
+import { Scissors, RefreshCw, ShieldCheck, Sparkles, LogOut, Calendar, Package, Layers, Users, ChevronDown, Lock, Inbox, KeyRound } from 'lucide-react';
+import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
 
 export type AdminTabKey = 'events' | 'catalog' | 'production' | 'stock' | 'attributes' | 'users' | 'requests';
 
@@ -14,6 +15,7 @@ interface AdminHeaderAndTabsProps {
   pendingRequestsCount?: number;
   onSelectTab: (tab: AdminTabKey) => void;
   onRefreshAll: () => void;
+  onOpenCredentials?: () => void;
   onOpenTwoFactor?: () => void;
   onLogout: () => void;
   onLogoClick: () => void;
@@ -28,6 +30,7 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
   pendingRequestsCount = 0,
   onSelectTab,
   onRefreshAll,
+  onOpenCredentials,
   onOpenTwoFactor,
   onLogout,
   onLogoClick,
@@ -35,9 +38,18 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const isAdminManager = userRole === 'ADMIN';
+  const [userEmail, setUserEmail] = useState('taller@amias.com');
 
-  const userEmail =
-    typeof window !== 'undefined' ? localStorage.getItem('user_email') || 'taller@amias.com' : '';
+  useEffect(() => {
+    const syncEmail = () => {
+      if (typeof window !== 'undefined') {
+        setUserEmail(localStorage.getItem('user_email') || 'taller@amias.com');
+      }
+    };
+    syncEmail();
+    window.addEventListener(AUTH_CHANGE_EVENT, syncEmail);
+    return () => window.removeEventListener(AUTH_CHANGE_EVENT, syncEmail);
+  }, []);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -158,15 +170,15 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
                     </>
                   )}
 
+                  {onOpenCredentials && (
+                    <button type="button" onClick={() => { setMenuOpen(false); onOpenCredentials(); }} className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#121212] hover:bg-[#fafafa] flex items-center gap-2.5 transition cursor-pointer">
+                      <KeyRound className="w-4 h-4 text-[#737373]" />
+                      <span>Correo y Contraseña</span>
+                    </button>
+                  )}
+
                   {onOpenTwoFactor && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onOpenTwoFactor();
-                      }}
-                      className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#121212] hover:bg-[#fafafa] flex items-center gap-2.5 transition cursor-pointer"
-                    >
+                    <button type="button" onClick={() => { setMenuOpen(false); onOpenTwoFactor(); }} className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#121212] hover:bg-[#fafafa] flex items-center gap-2.5 transition cursor-pointer">
                       <Lock className="w-4 h-4 text-[#737373]" />
                       <span>Seguridad 2FA</span>
                     </button>
