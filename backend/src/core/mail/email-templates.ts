@@ -105,8 +105,9 @@ export function buildOrderStatusEmailTemplate(
   const safeOrder = escapeHtml(input.orderNumber);
   const profileUrl = `${input.siteUrl.replace(/\/$/, '')}/profile`;
   const isShalom = input.deliveryMode === 'SHALOM' || Boolean(input.shalomAgencyAddress?.trim());
+  const scheduleText = 'Horario de entregas: Lunes a Sábado de 9am a 7pm.';
   const scheduleHtml =
-    '<p style="margin:12px 0 0 0;font-size:12px;color:#525252;"><strong>Horario de entregas:</strong> Lunes a Sábado (domingos no trabajamos).</p>';
+    '<p style="margin:12px 0 0 0;font-size:12px;color:#525252;"><strong>Horario de entregas:</strong> Lunes a Sábado de 9am a 7pm.</p>';
 
   let deliveryLine = '';
   if (isShalom && input.shalomAgencyAddress?.trim()) {
@@ -155,7 +156,7 @@ export function buildOrderStatusEmailTemplate(
         ctaLabel: 'Ver Estado del Pedido',
         ctaUrl: profileUrl,
       }),
-      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} terminó confección en taller y está listo para coordinar despacho o recojo. Detalles en ${profileUrl}`,
+      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} terminó confección en taller y está listo para coordinar despacho o recojo. ${scheduleText} Detalles en ${profileUrl}`,
     };
   }
 
@@ -173,7 +174,7 @@ export function buildOrderStatusEmailTemplate(
         ctaLabel: 'Ver Mis Pedidos',
         ctaUrl: profileUrl,
       }),
-      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} ya salió de taller y está en camino para entrega o recojo. Detalles en ${profileUrl}`,
+      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} ya salió de taller y está en camino para entrega o recojo. ${scheduleText} Detalles en ${profileUrl}`,
     };
   }
 

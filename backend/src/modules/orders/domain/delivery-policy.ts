@@ -5,7 +5,7 @@ export type DeliveryMode = 'LIMA_COURIER' | 'SHALOM';
 export const LIMA_COURIER_FEE = 12;
 export const SHALOM_FEE = 0;
 export const DELIVERY_SCHEDULE_NOTICE =
-  'Entregas y despachos de lunes a sábado (domingos no trabajamos).';
+  'Entregas y despachos de lunes a sábado de 9am a 7pm.';
 
 export const LIMA_COURIER_DISTRICTS = [
   'San Juan de Lurigancho (SJL)',

@@ -1,5 +1,6 @@
 import { DomainException } from '../../../core/exceptions/domain.exception';
 import {
+  DELIVERY_SCHEDULE_NOTICE,
   LIMA_COURIER_DISTRICTS,
   LIMA_COURIER_FEE,
   resolveLimaCourierDistrict,
@@ -64,5 +65,10 @@ describe('delivery-policy', () => {
     const legacy = resolveOrderDelivery({});
     expect(legacy.shippingCost).toBe(0);
     expect(legacy.deliveryMode).toBe('LIMA_COURIER');
+  });
+
+  it('exposes the 9am to 7pm delivery schedule notice without Sunday exclusion wording', () => {
+    expect(DELIVERY_SCHEDULE_NOTICE).toContain('9am a 7pm');
+    expect(DELIVERY_SCHEDULE_NOTICE.toLowerCase()).not.toContain('domingos no trabajamos');
   });
 });

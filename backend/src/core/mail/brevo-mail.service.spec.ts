@@ -88,12 +88,20 @@ describe('BrevoMailService', () => {
     });
     expect(dispatchedSent).toBe(true);
 
+    const [, firstOpts] = (global.fetch as jest.Mock).mock.calls[0];
+    const firstPayload = JSON.parse(firstOpts.body);
+    expect(firstPayload.htmlContent).toContain('Lunes a Sábado de 9am a 7pm.');
+    expect(firstPayload.htmlContent).not.toContain('domingos no trabajamos');
+
     const [, secondOpts] = (global.fetch as jest.Mock).mock.calls[1];
     const secondPayload = JSON.parse(secondOpts.body);
     expect(secondPayload.subject).toContain('En camino');
     expect(secondPayload.subject).toContain('#ORD-0042');
     expect(secondPayload.htmlContent).toContain('Av. Larco 450');
     expect(secondPayload.htmlContent).toContain('Miraflores');
+    expect(secondPayload.htmlContent).toContain('Lunes a Sábado de 9am a 7pm.');
+    expect(secondPayload.htmlContent).not.toContain('domingos no trabajamos');
+    expect(secondPayload.textContent).toContain('Lunes a Sábado de 9am a 7pm.');
   });
 
   it('returns false without throwing when Brevo rejects or network fails', async () => {
