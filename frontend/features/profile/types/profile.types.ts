@@ -37,6 +37,7 @@ export interface ActiveOrderData {
     eventDate: string;
     cutName: string;
     grammageGsm: number;
+    colorName?: string | null;
     sizeLabel: string;
     quantity: number;
     unitPrice: number;

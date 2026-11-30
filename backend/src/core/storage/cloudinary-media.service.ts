@@ -182,4 +182,29 @@ export class CloudinaryMediaService {
       expires_at: expiresAt,
     });
   }
+
+  resolvePrivateDeliveryUrl(storedRef: string): string | null {
+    if (!storedRef) return null;
+    if (storedRef.startsWith('http://') || storedRef.startsWith('https://')) {
+      return storedRef;
+    }
+    if (!storedRef.startsWith('cld-private://') || !this.configured) {
+      return null;
+    }
+    const rawBody = storedRef.slice('cld-private://'.length);
+    const [pathPart, ext = 'png'] = rawBody.split('|');
+    const slashIdx = pathPart.indexOf('/');
+    if (slashIdx === -1) return null;
+    const resourceType = pathPart.slice(0, slashIdx) as 'image' | 'raw';
+    const publicId = pathPart.slice(slashIdx + 1);
+    if (resourceType === 'raw') return null;
+
+    return cloudinary.url(publicId, {
+      resource_type: 'image',
+      type: 'private',
+      sign_url: true,
+      secure: true,
+      format: ext,
+    });
+  }
 }

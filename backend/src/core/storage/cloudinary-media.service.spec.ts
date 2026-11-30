@@ -31,5 +31,9 @@ describe('CloudinaryMediaService', () => {
     expect(signed).toContain('https://api.cloudinary.com/v1_1/demo_cloud/image/download');
     expect(signed).toContain('signature=');
     expect(signed).toContain('expires_at=');
+
+    const preview = service.resolvePrivateDeliveryUrl('cld-private://image/amias/dtf-arts/art_1|png');
+    expect(preview).toContain('https://res.cloudinary.com/demo_cloud/image/private/');
+    expect(preview).toContain('amias/dtf-arts/art_1.png');
   });
 });

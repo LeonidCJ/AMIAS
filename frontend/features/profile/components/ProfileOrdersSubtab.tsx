@@ -100,30 +100,40 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                   <Shirt className="w-3.5 h-3.5" /> Prenda &amp; Corte
                 </span>
                 <strong className="text-neutral-900 block">
-                  {activeOrder.items[0]?.cutName || 'Oversize Boxy'} (
+                  {activeOrder.items[0]?.cutName || 'Boxy Fit'} (
                   {activeOrder.items[0]?.grammageGsm || 240}g)
                 </strong>
                 <span className="text-neutral-500">
-                  Negro Reactivo • Talla {activeOrder.items[0]?.sizeLabel || 'L'}
+                  {activeOrder.items[0]?.colorName || 'Color oficial'} • Talla {activeOrder.items[0]?.sizeLabel || 'L'}
                 </span>
               </div>
 
-              <div className="p-4 bg-[#fbfbfb] border border-[#e8e8e8] rounded-2xl space-y-1">
-                <span className="text-neutral-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
-                  <Printer className="w-3.5 h-3.5" /> Impresión DTF
-                </span>
-                <strong className="text-neutral-900 block">DTF Textil 300 DPI</strong>
-                <span className="text-neutral-500">Espalda A3 (30 × 42 cm)</span>
-              </div>
+              {activeOrder.hasCustomDtf === false ? (
+                <div className="p-4 bg-[#fbfbfb] border border-[#e8e8e8] rounded-2xl space-y-1">
+                  <span className="text-neutral-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
+                    <Printer className="w-3.5 h-3.5" /> Modalidad de Compra
+                  </span>
+                  <strong className="text-neutral-900 block">Catálogo Directo AMIAS</strong>
+                  <span className="text-neutral-500">Stock de taller · Sin etapas DTF</span>
+                </div>
+              ) : (
+                <div className="p-4 bg-[#fbfbfb] border border-[#e8e8e8] rounded-2xl space-y-1">
+                  <span className="text-neutral-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
+                    <Printer className="w-3.5 h-3.5" /> Impresión DTF
+                  </span>
+                  <strong className="text-neutral-900 block">DTF Textil 300 DPI</strong>
+                  <span className="text-neutral-500">Personalizado a medida</span>
+                </div>
+              )}
 
               <div className="p-4 bg-[#fbfbfb] border border-[#e8e8e8] rounded-2xl space-y-1">
                 <span className="text-neutral-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> Entrega Garantizada
+                  <Calendar className="w-3.5 h-3.5" /> Despacho Estimado
                 </span>
                 <strong className="text-neutral-900 block">
                   {activeOrder.items[0]?.eventDate
                     ? new Date(activeOrder.items[0].eventDate).toLocaleDateString('es-PE')
-                    : '24/10/2026'}
+                    : 'Envío 24–48 h'}
                 </strong>
                 <span className="text-neutral-500">
                   {activeOrder.deliveryMode === 'SHALOM' && activeOrder.shalomAgencyAddress

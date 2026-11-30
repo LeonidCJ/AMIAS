@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ConcertEventItem } from '../../../components/admin/EventsTab';
 import { ProductItem } from '../../../components/admin/CatalogTab';
 import { QueueItem } from '../../../components/admin/ProductionQueueTable';
+import { DtfArtworkModalData } from '../../../components/admin/modals/DtfArtworkViewerModal';
 import { AdminTabKey } from '../components/AdminHeaderAndTabs';
 import { catalogApi, fetchAdminProductRequests, inventoryApi, ordersApi } from '../../../lib/api';
 import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
@@ -48,6 +49,8 @@ export function useAdminProduction() {
   const [cancellingOrder, setCancellingOrder] = useState(false);
   const [selectedTechnicalItem, setSelectedTechnicalItem] = useState<QueueItem | null>(null);
   const [selectedReceiptItem, setSelectedReceiptItem] = useState<QueueItem | null>(null);
+  const [selectedArtItem, setSelectedArtItem] = useState<DtfArtworkModalData | null>(null);
+  const hasLoadedOnceRef = useRef(false);
   const [cancelledNotificationTarget, setCancelledNotificationTarget] = useState<{
     orderNumber: string;
     customerName: string;
@@ -57,7 +60,7 @@ export function useAdminProduction() {
 
   const loadAllAdminData = async (token: string, roleParam?: string) => {
     try {
-      setLoading(true);
+      if (!hasLoadedOnceRef.current) setLoading(true);
       setError(null);
       const role = roleParam || userRole || (typeof window !== 'undefined' ? localStorage.getItem('user_role') || '' : '');
       const [eventsData, productsData, queueData, reqData] = await Promise.all([
@@ -70,6 +73,7 @@ export function useAdminProduction() {
       setProducts(productsData);
       setQueue(queueData);
       setPendingRequestsCount(reqData?.pendingCount || 0);
+      hasLoadedOnceRef.current = true;
     } catch (err: any) {
       setError(err.message || 'Error al cargar datos del panel operativo.');
     } finally {
@@ -214,15 +218,18 @@ export function useAdminProduction() {
   const handleViewArtPresignedUrl = async (orderId: string, itemId: string) => {
     try {
       const data = await ordersApi.getArtPresignedUrl(orderId, itemId, authToken);
-      if (data.presignedUrl) window.open(data.presignedUrl, '_blank', 'noopener,noreferrer');
+      if (data) setSelectedArtItem(data);
     } catch (err: any) {
       setFeedback({ type: 'error', text: err.message || 'No se pudo abrir el arte de estampado.' });
     }
   };
 
-  const handleAdvanceStatus = async (orderId: string, currentStatus: string) => {
+  const handleAdvanceStatus = async (orderId: string, currentStatus: string, isCatalogDirect?: boolean) => {
     const nextMap: Record<string, string> = { CONFIRMED: 'IN_CUTTING', IN_CUTTING: 'DTF_PRINTING', DTF_PRINTING: 'READY', READY: 'COMPLETED' };
-    const nextStatus = nextMap[currentStatus] || 'IN_CUTTING';
+    const nextStatus =
+      isCatalogDirect && (currentStatus === 'IN_CUTTING' || currentStatus === 'DTF_PRINTING')
+        ? 'READY'
+        : nextMap[currentStatus] || 'IN_CUTTING';
     try {
       setUpdatingOrderId(orderId);
       setFeedback(null);
@@ -262,6 +269,7 @@ export function useAdminProduction() {
     productToDelete, setProductToDelete, deletingProduct, eventToDelete, setEventToDelete,
     deletingEvent, orderToCancel, setOrderToCancel, cancellingOrder,
     selectedTechnicalItem, setSelectedTechnicalItem, selectedReceiptItem, setSelectedReceiptItem,
+    selectedArtItem, setSelectedArtItem,
     cancelledNotificationTarget, setCancelledNotificationTarget, loadAllAdminData,
     handleDeleteEvent, handleDeleteProduct, handleUpdateProductDiscount, updatingDiscountId,
     handleCancelOrder, handleStartProductionWithStockDeduction, handleViewArtPresignedUrl,

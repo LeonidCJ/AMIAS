@@ -11,6 +11,7 @@ import { ConfirmCancelOrderModal } from '../../../components/admin/modals/Confir
 import { RegisterBatchModal } from '../../../components/admin/modals/RegisterBatchModal';
 import { TechnicalSheetModal } from '../../../components/admin/modals/TechnicalSheetModal';
 import { ReceiptViewerModal } from '../../../components/admin/modals/ReceiptViewerModal';
+import { DtfArtworkViewerModal, DtfArtworkModalData } from '../../../components/admin/modals/DtfArtworkViewerModal';
 import { PrefilledBatchData } from '../../inventory/types/batch.types';
 
 export interface AdminModalsManagerProps {
@@ -19,6 +20,7 @@ export interface AdminModalsManagerProps {
   updatingOrderId: string | null;
   selectedTechnicalItem: QueueItem | null;
   selectedReceiptItem: QueueItem | null;
+  selectedArtItem?: DtfArtworkModalData | null;
   orderToCancel: { orderId: string; orderNumber: string } | null;
   cancellingOrder: boolean;
   showReplenishModal: boolean;
@@ -33,6 +35,7 @@ export interface AdminModalsManagerProps {
   productToEdit?: ProductItem | null;
   onCloseTechnicalItem: () => void;
   onCloseReceiptItem: () => void;
+  onCloseArtItem?: () => void;
   onCloseCancelOrder: () => void;
   onCloseReplenishModal: () => void;
   onCloseDeleteProduct: () => void;
@@ -56,6 +59,7 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
   updatingOrderId,
   selectedTechnicalItem,
   selectedReceiptItem,
+  selectedArtItem,
   orderToCancel,
   cancellingOrder,
   showReplenishModal,
@@ -70,6 +74,7 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
   productToEdit,
   onCloseTechnicalItem,
   onCloseReceiptItem,
+  onCloseArtItem,
   onCloseCancelOrder,
   onCloseReplenishModal,
   onCloseDeleteProduct,
@@ -90,6 +95,9 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
     <>
       {selectedTechnicalItem && (
         <TechnicalSheetModal item={selectedTechnicalItem} onClose={onCloseTechnicalItem} />
+      )}
+      {selectedArtItem && onCloseArtItem && (
+        <DtfArtworkViewerModal artwork={selectedArtItem} onClose={onCloseArtItem} />
       )}
       {selectedReceiptItem && (
         <ReceiptViewerModal

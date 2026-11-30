@@ -16,7 +16,7 @@ export class GetWorkshopQueueUseCase {
 
     // 2. Flatten order items with concert event date for queue sorting
     const queue = orders.flatMap((order) => {
-      const isFinished = order.status === 'READY';
+      const isFinished = order.status === 'READY' || order.status === 'COMPLETED';
       const hasOrderCustomDtf = (order.items || []).some((it: any) =>
         Boolean(it.isCustomDtf || it.customArtUrl || it.customPlacementJson),
       );
@@ -90,8 +90,8 @@ export class GetWorkshopQueueUseCase {
     };
 
     queue.sort((a, b) => {
-      const aFinished = a.orderStatus === 'READY' || a.orderStatus === 'COMPLETED' ? 1 : 0;
-      const bFinished = b.orderStatus === 'READY' || b.orderStatus === 'COMPLETED' ? 1 : 0;
+      const aFinished = a.orderStatus === 'COMPLETED' ? 2 : a.orderStatus === 'READY' ? 1 : 0;
+      const bFinished = b.orderStatus === 'COMPLETED' ? 2 : b.orderStatus === 'READY' ? 1 : 0;
       if (aFinished !== bFinished) return aFinished - bFinished;
 
       const aUpcoming = a.eventDate && !a.isPostEvent ? 0 : 1;

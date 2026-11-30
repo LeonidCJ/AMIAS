@@ -17,7 +17,7 @@ import { QueueItem } from '../../../components/admin/ProductionQueueTable';
 interface ProductionQueueDesktopRowProps {
   item: QueueItem;
   updatingOrderId: string | null;
-  onAdvanceStatus: (orderId: string, currentStatus: string) => void;
+  onAdvanceStatus: (orderId: string, currentStatus: string, isCatalogDirect?: boolean) => void;
   onStartProductionWithStockDeduction: (orderId: string) => void;
   onSelectCancelOrder: (order: { orderId: string; orderNumber: string }) => void;
   onViewArtPresignedUrl: (orderId: string, itemId: string) => void;
@@ -151,11 +151,11 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
 
           <button
             onClick={() => onViewArtPresignedUrl(item.orderId, item.itemId)}
-            title="Ver Arte DTF 300 DPI (URL Firmada)"
+            title={item.isCatalogDirect ? 'Ver Imagen de la Prenda' : 'Ver Arte DTF 300 DPI'}
             className="px-2 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 border border-neutral-300 rounded-lg text-[10px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1 transition cursor-pointer"
           >
             <Eye className="w-3 h-3 text-blue-600 shrink-0" />
-            <span>Arte DTF</span>
+            <span>{item.isCatalogDirect ? 'Imagen' : 'Arte DTF'}</span>
           </button>
 
           <button
@@ -199,9 +199,13 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
               ? '1. Catálogo · Por Preparar'
               : '1. Confirmado'
             : item.orderStatus === 'IN_CUTTING'
-            ? '2. En Corte'
+            ? item.isCatalogDirect
+              ? 'Catálogo · En Preparación'
+              : '2. En Corte'
             : item.orderStatus === 'DTF_PRINTING'
-            ? '3. DTF'
+            ? item.isCatalogDirect
+              ? 'Catálogo · En Preparación'
+              : '3. DTF'
             : item.isCatalogDirect
             ? '2. Listo para Envío'
             : '4. Listo'}
@@ -210,13 +214,13 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
 
       {/* Action Buttons */}
       <td className="py-3 px-3 text-right align-middle whitespace-nowrap">
-        <div className="flex flex-col items-stretch justify-center gap-1.5 w-36 ml-auto">
+        <div className="flex flex-col items-stretch justify-center gap-1.5 min-w-[172px] w-auto ml-auto">
           {item.orderStatus === 'CONFIRMED' ? (
             <>
               <button
                 onClick={() => onStartProductionWithStockDeduction(item.orderId)}
                 disabled={updatingOrderId === item.orderId}
-                className="w-full px-3 py-1.5 bg-[#121212] hover:bg-neutral-800 text-white border border-[#121212] rounded-xl text-[10px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs"
+                className="w-full px-3.5 py-2 bg-[#121212] hover:bg-neutral-800 text-white border border-[#121212] rounded-xl text-[10px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs whitespace-nowrap"
               >
                 <Scissors className="w-3 h-3 text-amber-300 shrink-0" />
                 <span>{item.isCatalogDirect ? 'Validar y Preparar Envío' : 'Iniciar Confección'}</span>
@@ -227,7 +231,7 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
                   onSelectCancelOrder({ orderId: item.orderId, orderNumber: item.orderNumber })
                 }
                 title="Cancelar Pedido"
-                className="w-full px-3 py-1.5 border border-red-200 bg-red-50/70 hover:bg-red-100 hover:border-red-300 text-red-600 rounded-xl text-[10px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                className="w-full px-3.5 py-2 border border-red-200 bg-red-50/70 hover:bg-red-100 hover:border-red-300 text-red-600 rounded-xl text-[10px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <XCircle className="w-3 h-3 shrink-0" />
                 <span>Cancelar Pedido</span>
@@ -235,9 +239,9 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
             </>
           ) : isReadyForDispatch ? (
             <button
-              onClick={() => onAdvanceStatus(item.orderId, item.orderStatus)}
+              onClick={() => onAdvanceStatus(item.orderId, item.orderStatus, item.isCatalogDirect)}
               disabled={updatingOrderId === item.orderId}
-              className="w-full px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-700 rounded-xl text-[10px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs"
+              className="w-full px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-700 rounded-xl text-[10px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs whitespace-nowrap"
             >
               <Truck className="w-3 h-3 shrink-0" />
               <span>Despachar / En Camino</span>
@@ -249,11 +253,11 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
           ) : (
             <>
               <button
-                onClick={() => onAdvanceStatus(item.orderId, item.orderStatus)}
+                onClick={() => onAdvanceStatus(item.orderId, item.orderStatus, item.isCatalogDirect)}
                 disabled={updatingOrderId === item.orderId}
-                className="w-full px-3 py-1.5 bg-white hover:bg-neutral-900 text-[#121212] hover:text-white border border-[#121212] rounded-xl text-[10px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full px-3.5 py-2 bg-white hover:bg-neutral-900 text-[#121212] hover:text-white border border-[#121212] rounded-xl text-[10px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
-                <span>Avanzar Etapa</span>
+                <span>{item.isCatalogDirect ? 'Listo para Envío' : 'Avanzar Etapa'}</span>
                 <ArrowRight className="w-3 h-3 shrink-0" />
               </button>
 

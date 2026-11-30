@@ -27,7 +27,7 @@ export class GetArtPresignedUrlUseCase {
       .digest('hex');
   }
 
-  async execute(orderId: string, itemId: string) {
+  async execute(orderId: string, itemId: string, requestOrigin?: string) {
     const item = await this.orderRepository.findOrderItemWithProductAndOrder(itemId);
     if (!item || item.orderId !== orderId) {
       throw new NotFoundException(`El ítem de orden '${itemId}' no fue encontrado.`);
@@ -47,13 +47,24 @@ export class GetArtPresignedUrlUseCase {
       rawArt.startsWith('cld-private://') && this.mediaService
         ? this.mediaService.resolvePrivateSignedUrl(rawArt, 900)
         : null;
+    const cloudPreviewUrl =
+      rawArt.startsWith('cld-private://') && this.mediaService
+        ? this.mediaService.resolvePrivateDeliveryUrl(rawArt)
+        : null;
 
-    const backendBase =
-      process.env.BACKEND_PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`;
+    const backendBase = (
+      process.env.BACKEND_PUBLIC_URL ||
+      requestOrigin ||
+      `http://localhost:${process.env.PORT || 3000}`
+    ).replace(/\/+$/, '');
     const signature = this.signDownload(orderId, itemId, expiresAt);
-    const presignedUrl =
-      cloudSignedUrl ||
-      `${backendBase}/workshop/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(itemId)}/art-download?expires=${expiresAt}&signature=${signature}`;
+    const localSignedBase = `${backendBase}/workshop/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(itemId)}/art-download?expires=${expiresAt}&signature=${signature}`;
+    const presignedUrl = cloudSignedUrl || localSignedBase;
+    const previewUrl = rawArt.startsWith('data:image/')
+      ? rawArt
+      : rawArt.startsWith('https://') || rawArt.startsWith('http://') || rawArt.startsWith('/')
+        ? rawArt
+        : cloudPreviewUrl || `${localSignedBase}&inline=1`;
 
     return {
       orderNumber: item.order.orderNumber,
@@ -61,11 +72,18 @@ export class GetArtPresignedUrlUseCase {
       concertEventName: item.product.concertEvent?.name,
       artFileName,
       customPlacement: item.customPlacementJson ?? null,
+      isCustomDtf: Boolean(item.isCustomDtf || item.customArtUrl || item.customPlacementJson),
+      storageSource: rawArt.startsWith('cld-private://')
+        ? 'cloudinary-private'
+        : rawArt.startsWith('data:image/')
+          ? 'inline-data'
+          : 'public-url',
       resolutionDpi: 300,
       format: ext.toUpperCase(),
       expiresInSeconds: 900,
       expiresAtISO: new Date(expiresAt).toISOString(),
       presignedUrl,
+      previewUrl,
     };
   }
 

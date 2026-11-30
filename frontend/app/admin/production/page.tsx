@@ -59,6 +59,8 @@ export default function AdminProductionPage() {
     setSelectedTechnicalItem,
     selectedReceiptItem,
     setSelectedReceiptItem,
+    selectedArtItem,
+    setSelectedArtItem,
     cancelledNotificationTarget,
     setCancelledNotificationTarget,
     loadAllAdminData,
@@ -195,6 +197,7 @@ export default function AdminProductionPage() {
         updatingOrderId={updatingOrderId}
         selectedTechnicalItem={selectedTechnicalItem}
         selectedReceiptItem={selectedReceiptItem}
+        selectedArtItem={selectedArtItem}
         orderToCancel={orderToCancel}
         cancellingOrder={cancellingOrder}
         showReplenishModal={showReplenishModal}
@@ -209,6 +212,7 @@ export default function AdminProductionPage() {
         productToEdit={productToEdit}
         onCloseTechnicalItem={() => setSelectedTechnicalItem(null)}
         onCloseReceiptItem={() => setSelectedReceiptItem(null)}
+        onCloseArtItem={() => setSelectedArtItem(null)}
         onCloseCancelOrder={() => setOrderToCancel(null)}
         onCloseReplenishModal={() => { setShowReplenishModal(false); setPrefilledBatchData(null); }}
         onCloseDeleteProduct={() => setProductToDelete(null)}

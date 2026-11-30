@@ -147,8 +147,12 @@ export class OrdersController {
   async getArtPresignedUrl(
     @Param('orderId') orderId: string,
     @Param('itemId') itemId: string,
+    @Req() req: Request,
   ) {
-    return this.getArtPresignedUrlUseCase.execute(orderId, itemId);
+    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'http';
+    const host = req.get('host');
+    const requestOrigin = host ? `${proto}://${host}` : undefined;
+    return this.getArtPresignedUrlUseCase.execute(orderId, itemId, requestOrigin);
   }
 
   @Get('workshop/orders/:orderId/items/:itemId/art-download')
@@ -157,6 +161,7 @@ export class OrdersController {
     @Param('itemId') itemId: string,
     @Query('expires') expires: string,
     @Query('signature') signature: string,
+    @Query('inline') inlineFlag: string | undefined,
     @Res() res: Response,
   ) {
     const resolved = await this.getArtPresignedUrlUseCase.resolveSignedArtworkDownload(
@@ -171,7 +176,8 @@ export class OrdersController {
     res.setHeader('Content-Type', resolved.mimeType || 'application/octet-stream');
     res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Disposition', `attachment; filename="${resolved.fileName}"`);
+    const disposition = inlineFlag === '1' ? 'inline' : 'attachment';
+    res.setHeader('Content-Disposition', `${disposition}; filename="${resolved.fileName}"`);
     return res.send(resolved.buffer);
   }
 

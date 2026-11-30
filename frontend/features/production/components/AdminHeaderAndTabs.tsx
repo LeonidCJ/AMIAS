@@ -218,7 +218,7 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
                   }`}
                 >
                   <Calendar className="w-4 h-4 shrink-0" />
-                  <span>Conciertos</span>
+                  <span>Eventos</span>
                   <span className="px-2 py-0.5 bg-white text-black text-[10px] font-mono font-bold rounded-full">
                     {eventsCount}
                   </span>

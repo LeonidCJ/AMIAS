@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Camera, Eye, EyeOff, Loader2, MapPin, Plus, Trash2, Upload } from 'lucide-react';
+import { Camera, Eye, EyeOff, Loader2, MapPin, Plus, Trash2, Upload, X } from 'lucide-react';
 import { catalogApi, DeliveryShowcaseItem } from '../../lib/api';
 
 interface DeliveryShowcaseTabProps {
@@ -139,18 +139,40 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
             <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-700">
               Fotografía del pedido *
             </label>
-            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-[#cccccc] hover:border-[#121212] rounded-xl p-4 bg-white cursor-pointer transition text-center min-h-[132px]">
-              {imageInput ? (
-                <img src={imageInput} alt="Vista previa de entrega" className="max-h-28 rounded-lg object-contain" />
-              ) : (
-                <>
-                  <Upload className="w-5 h-5 text-[#9A7634]" />
-                  <span className="text-xs font-semibold text-[#121212]">Subir foto desde dispositivo</span>
-                  <span className="text-[10px] text-neutral-400">Se alojará optimizada en Cloudinary</span>
-                </>
+            <div className="relative">
+              <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-[#cccccc] hover:border-[#121212] rounded-xl p-4 bg-white cursor-pointer transition text-center min-h-[132px]">
+                {imageInput ? (
+                  <img src={imageInput} alt="Vista previa de entrega" className="max-h-28 rounded-lg object-contain" />
+                ) : (
+                  <>
+                    <Upload className="w-5 h-5 text-[#9A7634]" />
+                    <span className="text-xs font-semibold text-[#121212]">Subir foto desde dispositivo</span>
+                    <span className="text-[10px] text-neutral-400">Se alojará optimizada en Cloudinary</span>
+                  </>
+                )}
+                <input type="file" accept="image/*" onChange={handleFilePick} className="hidden" />
+              </label>
+              {imageInput && (
+                <button
+                  type="button"
+                  onClick={() => setImageInput('')}
+                  title="Cancelar o quitar foto"
+                  aria-label="Cancelar o quitar foto"
+                  className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/80 hover:bg-red-600 text-white flex items-center justify-center shadow-xs transition cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               )}
-              <input type="file" accept="image/*" onChange={handleFilePick} className="hidden" />
-            </label>
+            </div>
+            {imageInput && (
+              <button
+                type="button"
+                onClick={() => setImageInput('')}
+                className="text-[11px] font-semibold text-red-600 hover:text-red-700 underline underline-offset-2 cursor-pointer"
+              >
+                Quitar foto seleccionada
+              </button>
+            )}
             <input
               type="text"
               value={imageInput.startsWith('data:') ? '' : imageInput}

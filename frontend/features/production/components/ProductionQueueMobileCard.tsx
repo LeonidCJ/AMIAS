@@ -17,7 +17,7 @@ import { QueueItem } from '../../../components/admin/ProductionQueueTable';
 interface ProductionQueueMobileCardProps {
   item: QueueItem;
   updatingOrderId: string | null;
-  onAdvanceStatus: (orderId: string, currentStatus: string) => void;
+  onAdvanceStatus: (orderId: string, currentStatus: string, isCatalogDirect?: boolean) => void;
   onStartProductionWithStockDeduction: (orderId: string) => void;
   onSelectCancelOrder: (order: { orderId: string; orderNumber: string }) => void;
   onViewArtPresignedUrl: (orderId: string, itemId: string) => void;
@@ -103,9 +103,13 @@ export const ProductionQueueMobileCard: React.FC<ProductionQueueMobileCardProps>
               ? '1. Catálogo · Por Preparar'
               : '1. Confirmado'
             : item.orderStatus === 'IN_CUTTING'
-            ? '2. En Corte'
+            ? item.isCatalogDirect
+              ? 'Catálogo · En Preparación'
+              : '2. En Corte'
             : item.orderStatus === 'DTF_PRINTING'
-            ? '3. DTF'
+            ? item.isCatalogDirect
+              ? 'Catálogo · En Preparación'
+              : '3. DTF'
             : item.isCatalogDirect
             ? '2. Listo para Envío'
             : '4. Listo'}
@@ -171,7 +175,7 @@ export const ProductionQueueMobileCard: React.FC<ProductionQueueMobileCardProps>
             className="px-2.5 py-2 bg-white hover:bg-neutral-100 text-neutral-900 border border-neutral-300 rounded-xl text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span>Arte DTF</span>
+            <span>{item.isCatalogDirect ? 'Imagen' : 'Arte DTF'}</span>
           </button>
 
           <button
@@ -226,11 +230,11 @@ export const ProductionQueueMobileCard: React.FC<ProductionQueueMobileCardProps>
             }`}
           >
             <button
-              onClick={() => onAdvanceStatus(item.orderId, item.orderStatus)}
+              onClick={() => onAdvanceStatus(item.orderId, item.orderStatus, item.isCatalogDirect)}
               disabled={updatingOrderId === item.orderId}
               className="w-full px-3.5 py-2.5 bg-white hover:bg-neutral-900 text-[#121212] hover:text-white border border-[#121212] rounded-xl text-xs uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer"
             >
-              <span>Avanzar Etapa</span>
+              <span>{item.isCatalogDirect ? 'Listo para Envío' : 'Avanzar Etapa'}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
 

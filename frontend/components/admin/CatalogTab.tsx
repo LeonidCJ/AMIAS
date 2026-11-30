@@ -79,7 +79,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
               Tienda online
             </span>
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
-              Prendas de Concierto
+              Catálogo de Prendas
             </h2>
             <p className="text-[13px] text-[#666666]">
               Modelos publicados, precios y descuentos activos.

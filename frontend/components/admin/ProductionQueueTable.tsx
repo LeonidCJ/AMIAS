@@ -52,7 +52,7 @@ export interface QueueItem {
 export interface ProductionQueueTableProps {
   queue: QueueItem[];
   updatingOrderId: string | null;
-  onAdvanceStatus: (orderId: string, currentStatus: string) => void;
+  onAdvanceStatus: (orderId: string, currentStatus: string, isCatalogDirect?: boolean) => void;
   onStartProductionWithStockDeduction: (orderId: string) => void;
   onSelectCancelOrder: (order: { orderId: string; orderNumber: string }) => void;
   onViewArtPresignedUrl: (orderId: string, itemId: string) => void;
@@ -80,12 +80,12 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
   onOpenReceiptViewer,
   onExportJSON,
 }) => {
-  const [filterView, setFilterView] = useState<'ALL' | 'PENDING' | 'DELIVERED'>('ALL');
+  const [filterView, setFilterView] = useState<'ALL' | 'PENDING' | 'READY' | 'DELIVERED'>('ALL');
 
   const sortedQueue = useMemo(() => {
     return [...queue].sort((a, b) => {
-      const aFinished = a.orderStatus === 'READY' || a.orderStatus === 'COMPLETED' ? 1 : 0;
-      const bFinished = b.orderStatus === 'READY' || b.orderStatus === 'COMPLETED' ? 1 : 0;
+      const aFinished = a.orderStatus === 'COMPLETED' ? 2 : a.orderStatus === 'READY' ? 1 : 0;
+      const bFinished = b.orderStatus === 'COMPLETED' ? 2 : b.orderStatus === 'READY' ? 1 : 0;
       if (aFinished !== bFinished) return aFinished - bFinished;
 
       const aUpcoming = a.eventDate && !a.isPostEvent ? 0 : 1;
@@ -110,20 +110,28 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
     () => sortedQueue.filter((i) => i.orderStatus !== 'READY' && i.orderStatus !== 'COMPLETED').length,
     [sortedQueue],
   );
+  const readyCount = useMemo(
+    () => sortedQueue.filter((i) => i.orderStatus === 'READY').length,
+    [sortedQueue],
+  );
   const deliveredCount = useMemo(
-    () => sortedQueue.filter((i) => i.orderStatus === 'READY' || i.orderStatus === 'COMPLETED').length,
+    () => sortedQueue.filter((i) => i.orderStatus === 'COMPLETED').length,
     [sortedQueue],
   );
 
   const visibleQueue = useMemo(() => {
-    if (filterView === 'PENDING') {
-      return sortedQueue.filter((i) => i.orderStatus !== 'READY' && i.orderStatus !== 'COMPLETED');
-    }
-    if (filterView === 'DELIVERED') {
-      return sortedQueue.filter((i) => i.orderStatus === 'READY' || i.orderStatus === 'COMPLETED');
-    }
+    if (filterView === 'PENDING') return sortedQueue.filter((i) => i.orderStatus !== 'READY' && i.orderStatus !== 'COMPLETED');
+    if (filterView === 'READY') return sortedQueue.filter((i) => i.orderStatus === 'READY');
+    if (filterView === 'DELIVERED') return sortedQueue.filter((i) => i.orderStatus === 'COMPLETED');
     return sortedQueue;
   }, [sortedQueue, filterView]);
+
+  const filterPills = [
+    { key: 'ALL' as const, label: 'Todos', count: sortedQueue.length, badgeActive: 'bg-white text-[#121212]', badgeIdle: 'bg-neutral-200 text-neutral-700' },
+    { key: 'PENDING' as const, label: 'Pendientes', count: pendingCount, badgeActive: 'bg-amber-300 text-[#121212]', badgeIdle: 'bg-amber-100 text-amber-800' },
+    { key: 'READY' as const, label: 'Por Despachar', count: readyCount, badgeActive: 'bg-[#E6C987] text-[#121212]', badgeIdle: 'bg-amber-50 text-[#9A7634]' },
+    { key: 'DELIVERED' as const, label: 'Despachados', count: deliveredCount, badgeActive: 'bg-emerald-300 text-[#121212]', badgeIdle: 'bg-emerald-100 text-emerald-800' },
+  ];
 
   return (
     <div className="space-y-6 font-sans">
@@ -137,7 +145,7 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
               Producción y Registro de Ventas
             </h2>
             <p className="text-[13px] text-[#666666]">
-              Pedidos priorizados por cercanía del evento (&lt; 48 h) y estado de entrega.
+              Pedidos priorizados por cercanía del evento (&lt; 48 h), despacho e historial entregado.
             </p>
           </div>
 
@@ -150,64 +158,28 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
           </button>
         </div>
 
-        <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-2.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1.5 p-1 bg-white border border-[#e8e8e8] rounded-xl text-xs font-bold uppercase tracking-wider w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setFilterView('ALL')}
-              className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                filterView === 'ALL'
-                  ? 'bg-[#121212] text-white shadow-xs'
-                  : 'text-neutral-600 hover:text-black hover:bg-neutral-100/70'
-              }`}
-            >
-              <span>Todos</span>
-              <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                  filterView === 'ALL' ? 'bg-white text-[#121212]' : 'bg-neutral-200 text-neutral-700'
-                }`}
-              >
-                {sortedQueue.length}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setFilterView('PENDING')}
-              className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                filterView === 'PENDING'
-                  ? 'bg-[#121212] text-white shadow-xs'
-                  : 'text-neutral-600 hover:text-black hover:bg-neutral-100/70'
-              }`}
-            >
-              <span>Pendientes</span>
-              <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                  filterView === 'PENDING' ? 'bg-amber-300 text-[#121212]' : 'bg-amber-100 text-amber-800'
-                }`}
-              >
-                {pendingCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setFilterView('DELIVERED')}
-              className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                filterView === 'DELIVERED'
-                  ? 'bg-[#121212] text-white shadow-xs'
-                  : 'text-neutral-600 hover:text-black hover:bg-neutral-100/70'
-              }`}
-            >
-              <span>Listos / Despacho</span>
-              <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                  filterView === 'DELIVERED' ? 'bg-emerald-300 text-[#121212]' : 'bg-emerald-100 text-emerald-800'
-                }`}
-              >
-                {deliveredCount}
-              </span>
-            </button>
+        <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-2.5 sm:px-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-white border border-[#e8e8e8] rounded-xl text-xs font-bold uppercase tracking-wider w-full lg:w-auto">
+            {filterPills.map((pill) => {
+              const active = filterView === pill.key;
+              return (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setFilterView(pill.key)}
+                  className={`flex-1 sm:flex-initial justify-center px-3 py-1.5 rounded-lg transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-[#121212] text-white shadow-xs'
+                      : 'text-neutral-600 hover:text-black hover:bg-neutral-100/70'
+                  }`}
+                >
+                  <span>{pill.label}</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${active ? pill.badgeActive : pill.badgeIdle}`}>
+                    {pill.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <span className="text-[11px] font-mono text-neutral-500 px-1">

@@ -40,7 +40,7 @@ export class OrderStateMachine {
   ): boolean {
     if (
       options?.isCatalogDirect &&
-      currentStatus === OrderStatus.CONFIRMED &&
+      (currentStatus === OrderStatus.CONFIRMED || currentStatus === OrderStatus.IN_CUTTING) &&
       targetStatus === OrderStatus.READY
     ) {
       return true;
@@ -54,7 +54,10 @@ export class OrderStateMachine {
     options?: { isCatalogDirect?: boolean },
   ): OrderStatus[] {
     const base = this.ALLOWED_TRANSITIONS[currentStatus] || [];
-    if (options?.isCatalogDirect && currentStatus === OrderStatus.CONFIRMED) {
+    if (
+      options?.isCatalogDirect &&
+      (currentStatus === OrderStatus.CONFIRMED || currentStatus === OrderStatus.IN_CUTTING)
+    ) {
       return [...base, OrderStatus.READY];
     }
     return base;

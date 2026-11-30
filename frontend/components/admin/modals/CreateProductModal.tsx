@@ -49,7 +49,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
     initialProduct?.colorVariants && initialProduct.colorVariants.length > 0
       ? initialProduct.colorVariants.map((v) => ({
           colorId: v.colorId,
-          imageUrl: v.imageUrl || initialProduct.imageUrl || '',
+          imageUrl: v.imageUrl || '',
         }))
       : initialProduct?.colorId
         ? [{ colorId: initialProduct.colorId, imageUrl: initialProduct.imageUrl || '' }]
@@ -80,6 +80,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
   const selectedSizeIds = watch('sizeIds') || [];
   const selectedCutIds = watch('cutIds') || [];
   const selectedVariants = watch('colorVariants') || [];
+  const referenceImageUrl = watch('imageUrl') || '';
 
   useEffect(() => {
     let isMounted = true;
@@ -140,6 +141,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
         imageUrl: v.imageUrl?.trim() || null,
       }));
       const firstImg = cleanedVariants.find((v) => v.imageUrl)?.imageUrl || '';
+      const resolvedRefImg = data.imageUrl?.trim() || firstImg;
       const payload = {
         name: data.name.trim(),
         description: data.description?.trim() || '',
@@ -150,7 +152,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
         colorId: cleanedVariants[0]?.colorId || '',
         colorVariants: cleanedVariants,
         sizeIds: data.sizeIds,
-        imageUrl: firstImg || data.imageUrl?.trim() || '',
+        imageUrl: resolvedRefImg,
       };
 
       const responseData = isEditing && initialProduct
@@ -267,6 +269,8 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
               setValue('colorId', vars[0]?.colorId || '');
             }}
             colorsError={errors.colorVariants?.message}
+            referenceImageUrl={referenceImageUrl}
+            onChangeReferenceImageUrl={(url) => setValue('imageUrl', url, { shouldValidate: true })}
             disabled={loadingParams}
           />
 

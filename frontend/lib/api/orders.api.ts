@@ -75,11 +75,11 @@ export const ordersApi = {
   },
 
   getArtPresignedUrl(orderId: string, itemId: string, token: string) {
-    return apiRequest<{ presignedUrl: string }>(
+    return apiRequest<any>(
       `/workshop/orders/${orderId}/items/${itemId}/art-presigned-url`,
       {
         token,
-        defaultErrorMessage: 'Error al solicitar URL firmada del arte.',
+        defaultErrorMessage: 'Error al solicitar el archivo o enlace del arte DTF.',
       },
     );
   },

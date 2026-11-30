@@ -37,6 +37,7 @@ export default function NewProductAdminPage() {
   const selectedSizeIds = watch('sizeIds') || [];
   const selectedCutIds = watch('cutIds') || [];
   const selectedVariants = watch('colorVariants') || [];
+  const referenceImageUrl = watch('imageUrl') || '';
 
   useEffect(() => {
     const savedToken = localStorage.getItem('access_token') || '';
@@ -92,6 +93,7 @@ export default function NewProductAdminPage() {
         imageUrl: v.imageUrl?.trim() || null,
       }));
       const firstImg = cleanedVariants.find((v) => v.imageUrl)?.imageUrl || undefined;
+      const resolvedRefImg = data.imageUrl?.trim() || firstImg;
       const responseData = await catalogApi.createProduct(
         {
           name: data.name.trim(),
@@ -103,7 +105,7 @@ export default function NewProductAdminPage() {
           colorId: cleanedVariants[0]?.colorId || undefined,
           colorVariants: cleanedVariants,
           sizeIds: data.sizeIds,
-          imageUrl: firstImg || data.imageUrl?.trim() || undefined,
+          imageUrl: resolvedRefImg,
         },
         authToken,
       );
@@ -244,6 +246,8 @@ export default function NewProductAdminPage() {
               setValue('colorId', vars[0]?.colorId || '');
             }}
             colorsError={errors.colorVariants?.message}
+            referenceImageUrl={referenceImageUrl}
+            onChangeReferenceImageUrl={(url) => setValue('imageUrl', url, { shouldValidate: true })}
           />
 
           <ProductSizesSelector

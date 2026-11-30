@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Check, Scissors, Palette, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Palette, Scissors, Trash2 } from 'lucide-react';
 import { ProductImagePicker } from './ProductImagePicker';
 import {
   ColorVariantFormValue,
@@ -18,6 +18,8 @@ interface ProductVariantsConfiguratorProps {
   colorVariants: ColorVariantFormValue[];
   onChangeColorVariants: (nextVariants: ColorVariantFormValue[]) => void;
   colorsError?: string;
+  referenceImageUrl: string;
+  onChangeReferenceImageUrl: (url: string) => void;
   disabled?: boolean;
 }
 
@@ -30,26 +32,31 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
   colorVariants,
   onChangeColorVariants,
   colorsError,
+  referenceImageUrl,
+  onChangeReferenceImageUrl,
   disabled = false,
 }) => {
+  const [expandedColorIds, setExpandedColorIds] = useState<string[]>(() =>
+    colorVariants.filter((v) => Boolean(v.imageUrl)).map((v) => v.colorId),
+  );
+
   const toggleCut = (cutId: string) => {
     const exists = selectedCutIds.includes(cutId);
-    const next = exists
-      ? selectedCutIds.filter((id) => id !== cutId)
-      : [...selectedCutIds, cutId];
-    onChangeCutIds(next);
+    onChangeCutIds(
+      exists ? selectedCutIds.filter((id) => id !== cutId) : [...selectedCutIds, cutId],
+    );
   };
 
   const handleSelectAllPoloCuts = () => {
     const poloCuts = cuts.filter((c) => !c.name.toLowerCase().includes('hoodie'));
-    const targetIds = (poloCuts.length > 0 ? poloCuts : cuts).map((c) => c.id);
-    onChangeCutIds(targetIds);
+    onChangeCutIds((poloCuts.length > 0 ? poloCuts : cuts).map((c) => c.id));
   };
 
   const toggleColor = (colorId: string) => {
     const exists = colorVariants.some((v) => v.colorId === colorId);
     if (exists) {
       onChangeColorVariants(colorVariants.filter((v) => v.colorId !== colorId));
+      setExpandedColorIds((prev) => prev.filter((id) => id !== colorId));
     } else {
       onChangeColorVariants([...colorVariants, { colorId, imageUrl: '' }]);
     }
@@ -58,6 +65,12 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
   const updateVariantImage = (colorId: string, imageUrl: string) => {
     onChangeColorVariants(
       colorVariants.map((v) => (v.colorId === colorId ? { ...v, imageUrl } : v)),
+    );
+  };
+
+  const toggleColorImageEditor = (colorId: string) => {
+    setExpandedColorIds((prev) =>
+      prev.includes(colorId) ? prev.filter((id) => id !== colorId) : [...prev, colorId],
     );
   };
 
@@ -95,7 +108,10 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
                 }`}
               >
                 <span className="truncate">
-                  {cut.name} <span className={active ? 'text-[#E6C987]' : 'text-neutral-400'}>({cut.grammageGsm}g)</span>
+                  {cut.name}{' '}
+                  <span className={active ? 'text-[#E6C987]' : 'text-neutral-400'}>
+                    ({cut.grammageGsm}g)
+                  </span>
                 </span>
                 {active && <Check className="w-3.5 h-3.5 text-[#E6C987] shrink-0" />}
               </button>
@@ -105,14 +121,21 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
         {cutsError && <p className="text-[11px] text-red-600 font-semibold">{cutsError}</p>}
       </div>
 
+      <div className="p-4 rounded-2xl border border-[#e8e8e8] bg-[#fafafa] space-y-2">
+        <ProductImagePicker value={referenceImageUrl} onChange={onChangeReferenceImageUrl} />
+        <p className="text-[11px] text-neutral-500">
+          Foto de referencia única del modelo: todos los colores sin foto propia usarán automáticamente esta imagen.
+        </p>
+      </div>
+
       <div className="p-4 rounded-2xl border border-[#e8e8e8] bg-[#fafafa] space-y-3">
         <div className="space-y-0.5">
           <label className="text-[11px] uppercase tracking-wider font-semibold text-neutral-800 inline-flex items-center gap-1.5">
             <Palette className="w-3.5 h-3.5 text-[#9A7634]" />
-            <span>Colores Disponibles e Imagen por Color * ({colorVariants.length})</span>
+            <span>Colores Disponibles * ({colorVariants.length})</span>
           </label>
           <p className="text-[11px] text-neutral-500">
-            Mismo precio base para todos los cortes y colores. Al elegir un color abajo podrás subir o pegar su fotografía.
+            Mismo precio base para todos los colores y cortes. Si lo deseas, puedes añadir una foto específica por cada color.
           </p>
         </div>
 
@@ -131,10 +154,7 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
                     : 'border-[#d4d4d4] bg-white text-neutral-700 hover:border-[#121212]'
                 }`}
               >
-                <span
-                  className="w-3 h-3 rounded-full border border-black/15 shrink-0"
-                  style={{ backgroundColor: c.hexCode }}
-                />
+                <span className="w-3 h-3 rounded-full border border-black/15 shrink-0" style={{ backgroundColor: c.hexCode }} />
                 <span>{c.name}</span>
                 {active && <Check className="w-3 h-3 text-[#E6C987]" />}
               </button>
@@ -144,45 +164,55 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
         {colorsError && <p className="text-[11px] text-red-600 font-semibold">{colorsError}</p>}
 
         {colorVariants.length > 0 && (
-          <div className="space-y-2.5 pt-1">
-            {colorVariants.map((variant, index) => {
+          <div className="space-y-2 pt-1">
+            {colorVariants.map((variant) => {
               const colorMeta = colors.find((c) => c.id === variant.colorId);
+              const isExpanded = expandedColorIds.includes(variant.colorId) || Boolean(variant.imageUrl);
               return (
-                <div
-                  key={variant.colorId}
-                  className="p-3 rounded-xl border border-[#e0e0e0] bg-white space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
+                <div key={variant.colorId} className="p-3 rounded-xl border border-[#e0e0e0] bg-white space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
                         className="w-3.5 h-3.5 rounded-full border border-neutral-300 shrink-0"
                         style={{ backgroundColor: colorMeta?.hexCode || '#121212' }}
                       />
-                      <span className="text-xs font-bold text-[#121212]">
-                        {colorMeta?.name || 'Color seleccionado'}
-                      </span>
-                      {index === 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-[9px] font-bold uppercase tracking-wider">
-                          Portada principal
+                      <span className="text-xs font-bold text-[#121212]">{colorMeta?.name || 'Color'}</span>
+                      {!variant.imageUrl && (
+                        <span className="text-[10px] text-neutral-400 font-mono">
+                          (Usa foto de referencia)
                         </span>
                       )}
                     </div>
-                    {colorVariants.length > 1 && (
+
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => toggleColor(variant.colorId)}
-                        className="text-[11px] text-neutral-400 hover:text-red-600 p-1 cursor-pointer"
-                        title="Quitar este color"
+                        onClick={() => toggleColorImageEditor(variant.colorId)}
+                        className="px-2.5 py-1 rounded-lg border border-[#e2e2e2] hover:border-[#121212] text-[10px] font-semibold text-neutral-700 inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{isExpanded ? 'Ocultar foto propia' : '+ Foto de este color'}</span>
+                        {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                       </button>
-                    )}
+
+                      {colorVariants.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => toggleColor(variant.colorId)}
+                          className="text-neutral-400 hover:text-red-600 p-1 cursor-pointer"
+                          title="Quitar color"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <ProductImagePicker
-                    value={variant.imageUrl || ''}
-                    onChange={(nextUrl) => updateVariantImage(variant.colorId, nextUrl)}
-                  />
+                  {isExpanded && (
+                    <ProductImagePicker
+                      value={variant.imageUrl || ''}
+                      onChange={(nextUrl) => updateVariantImage(variant.colorId, nextUrl)}
+                    />
+                  )}
                 </div>
               );
             })}

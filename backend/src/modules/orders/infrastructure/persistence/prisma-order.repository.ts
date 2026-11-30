@@ -143,9 +143,12 @@ export class PrismaOrderRepository implements OrderRepository {
             PrismaOrderStatus.IN_CUTTING,
             PrismaOrderStatus.DTF_PRINTING,
             PrismaOrderStatus.READY,
+            PrismaOrderStatus.COMPLETED,
           ],
         },
       },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
       include: {
         items: {
           include: {
