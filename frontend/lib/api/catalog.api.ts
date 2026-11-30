@@ -170,7 +170,7 @@ export const catalogApi = {
   },
 
   deleteProduct(productId: string, token: string) {
-    return apiRequest(`/products/${productId}`, {
+    return apiRequest<{ mode?: 'deleted' | 'archived'; message?: string }>(`/products/${productId}`, {
       method: 'DELETE',
       token,
       defaultErrorMessage: 'Error al quitar la prenda del catálogo.',

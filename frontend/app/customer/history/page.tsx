@@ -48,6 +48,9 @@ export default function CustomerHistoryPage() {
           orderNumber: o.orderNumber,
           status: o.status,
           totalAmount: o.totalAmount,
+          readyAt: o.readyAt || null,
+          estimatedDeliveryAt: o.estimatedDeliveryAt || null,
+          updatedAt: o.updatedAt || null,
           createdAt: o.createdAt,
           items: (o.items || []).map((i: any, idx: number) => ({
             id: i.id || `${o.id}-${idx}`,

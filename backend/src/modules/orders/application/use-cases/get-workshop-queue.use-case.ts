@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ORDER_REPOSITORY, OrderRepository } from '../../domain/order.repository';
+import {
+  computeEstimatedDeliveryAt,
+  resolveOrderReadyAt,
+} from '../../domain/delivery-schedule.util';
 
 @Injectable()
 export class GetWorkshopQueueUseCase {
@@ -17,6 +21,12 @@ export class GetWorkshopQueueUseCase {
     // 2. Flatten order items with concert event date for queue sorting
     const queue = orders.flatMap((order) => {
       const isFinished = order.status === 'READY' || order.status === 'COMPLETED';
+      const readyAt = resolveOrderReadyAt({
+        status: order.status,
+        readyAt: order.readyAt,
+        updatedAt: order.updatedAt,
+      });
+      const estimatedDeliveryAt = computeEstimatedDeliveryAt(readyAt);
       const hasOrderCustomDtf = (order.items || []).some((it: any) =>
         Boolean(it.isCustomDtf || it.customArtUrl || it.customPlacementJson),
       );
@@ -37,6 +47,9 @@ export class GetWorkshopQueueUseCase {
           orderId: order.id,
           orderNumber: order.orderNumber,
           orderCreatedAt: order.createdAt,
+          orderUpdatedAt: order.updatedAt,
+          readyAt,
+          estimatedDeliveryAt,
           customerName: order.customerName,
           customerPhone: order.customerPhone,
           orderStatus: order.status,
@@ -56,8 +69,12 @@ export class GetWorkshopQueueUseCase {
           productName: item.product?.name || 'Prenda Textil',
           hasConcertEvent,
           isPostEvent,
-          concertEventName: item.product?.concertEvent?.name || 'Colección Permanente',
-          eventVenue: item.product?.concertEvent?.venue || 'Estudio AMIAS',
+          concertEventName:
+            item.product?.concertEvent?.name ||
+            (hasOrderCustomDtf ? 'Personalizado DTF' : 'Colección Permanente'),
+          eventVenue:
+            item.product?.concertEvent?.venue ||
+            (hasOrderCustomDtf ? 'Taller AMIAS' : 'Estudio AMIAS'),
           eventDate,
           daysRemaining,
           isUrgent,

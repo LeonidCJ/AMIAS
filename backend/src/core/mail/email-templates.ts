@@ -1,3 +1,9 @@
+import {
+  computeEstimatedDeliveryAt,
+  formatLimaDate,
+  READY_TO_DELIVERY_DAYS,
+} from '../../modules/orders/domain/delivery-schedule.util';
+
 export interface WelcomeEmailTemplateInput {
   customerName: string;
   email: string;
@@ -9,6 +15,8 @@ export interface OrderEmailTemplateInput {
   orderNumber: string;
   status: string;
   reason?: string;
+  isCatalogDirect?: boolean;
+  readyAt?: Date | string | null;
   deliveryMode?: string | null;
   deliveryDistrict?: string | null;
   deliveryAddress?: string | null;
@@ -127,36 +135,54 @@ export function buildOrderStatusEmailTemplate(
     }
   }
 
+  const readyDate = input.readyAt ? new Date(input.readyAt) : new Date();
+  const safeReadyDate = Number.isNaN(readyDate.getTime()) ? new Date() : readyDate;
+  const readyDateLabel = formatLimaDate(safeReadyDate);
+  const estimatedDeliveryLabel = formatLimaDate(computeEstimatedDeliveryAt(safeReadyDate));
+  const deliveryNoticeBox = (text: string) =>
+    `<p style="margin:12px 0 0 0;padding:12px;background-color:#f8f6f0;border:1px solid #e6d7b3;border-radius:8px;">${text}</p>`;
+
   if (input.status === 'IN_CUTTING') {
     return {
       subject: `Pago aprobado · Pedido ${input.orderNumber} en producción`,
       htmlContent: wrapAmiasLayout({
-        eyebrow: 'Taller AMIAS · En Corte',
+        eyebrow: 'Taller AMIAS · Pedido Aprobado',
         heading: `Tu pedido ${input.orderNumber} entró a producción`,
-        bodyHtml: `<p style="margin:0;">Hola ${safeName}, aprobamos tu comprobante de pago y tu prenda <strong>${safeOrder}</strong> ya pasó a mesa de corte y confección.</p>`,
+        bodyHtml: `
+          <p style="margin:0;">Hola ${safeName}, aprobamos tu comprobante de pago y tu prenda personalizada <strong>${safeOrder}</strong> ya pasó a mesa de corte y confección.</p>
+          ${deliveryNoticeBox(`<strong>Plazo de entrega (${READY_TO_DELIVERY_DAYS} días):</strong> Cuando tu pedido quede <strong>Listo para el envío</strong>, se entregará <strong>2 días después</strong> en nuestro horario de entregas.`)}
+          ${scheduleHtml}
+        `,
         ctaLabel: 'Seguir Mi Pedido',
         ctaUrl: profileUrl,
       }),
-      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} fue confirmado y pasó a mesa de corte. Revisa el estado en ${profileUrl}`,
+      textContent: `Hola ${input.customerName}, aprobamos tu pago y tu pedido personalizado ${input.orderNumber} pasó a mesa de corte. Cuando quede listo para el envío, se entregará 2 días después. ${scheduleText} Revisa el estado en ${profileUrl}`,
     };
   }
 
   if (input.status === 'READY') {
+    const readyLead = input.isCatalogDirect
+      ? `Hola ${safeName}, aprobamos tu comprobante de pago y tu prenda de catálogo del pedido <strong>${safeOrder}</strong> quedó <strong>lista para el envío</strong> el <strong>${escapeHtml(readyDateLabel)}</strong>.`
+      : `Hola ${safeName}, tu prenda personalizada del pedido <strong>${safeOrder}</strong> terminó confección, estampado térmico DTF y control de calidad el <strong>${escapeHtml(readyDateLabel)}</strong>.`;
     return {
-      subject: `Tu pedido ${input.orderNumber} ya está listo en taller`,
+      subject: input.isCatalogDirect
+        ? `Pedido ${input.orderNumber} aprobado · Listo para el envío`
+        : `Tu pedido ${input.orderNumber} está listo para el envío`,
       htmlContent: wrapAmiasLayout({
-        eyebrow: 'Control de Calidad Completado',
-        heading: `Tu pedido ${input.orderNumber} ya está terminado`,
+        eyebrow: input.isCatalogDirect ? 'Pago Aprobado · Listo para Envío' : 'Control de Calidad Completado',
+        heading: input.isCatalogDirect
+          ? `Tu pedido ${input.orderNumber} fue aprobado y está listo para envío`
+          : `Tu pedido ${input.orderNumber} está listo para el envío`,
         bodyHtml: `
-          <p style="margin:0 0 12px 0;">Hola ${safeName}, tu prenda del pedido <strong>${safeOrder}</strong> terminó confección, estampado térmico DTF y control de calidad.</p>
-          <p style="margin:0;">En breve nuestro equipo coordinará el despacho o te notificará cuando salga en camino para entrega o recojo.</p>
+          <p style="margin:0;">${readyLead}</p>
+          ${deliveryNoticeBox(`<strong>Entrega programada:</strong> Tu pedido se entregará <strong>2 días después</strong> de quedar listo para el envío (fecha estimada de entrega: <strong>${escapeHtml(estimatedDeliveryLabel)}</strong>).`)}
           ${deliveryLine}
           ${scheduleHtml}
         `,
         ctaLabel: 'Ver Estado del Pedido',
         ctaUrl: profileUrl,
       }),
-      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} terminó confección en taller y está listo para coordinar despacho o recojo. ${scheduleText} Detalles en ${profileUrl}`,
+      textContent: `Hola ${input.customerName}, tu pedido ${input.orderNumber} quedó listo para el envío el ${readyDateLabel}. Se entregará 2 días después (fecha estimada: ${estimatedDeliveryLabel}). ${scheduleText} Detalles en ${profileUrl}`,
     };
   }
 

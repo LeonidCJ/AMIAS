@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, Trash2 } from 'lucide-react';
 import { ProductionQueueMobileCard } from '../../features/production/components/ProductionQueueMobileCard';
 import { ProductionQueueDesktopRow } from '../../features/production/components/ProductionQueueDesktopRow';
 
@@ -7,6 +7,9 @@ export interface QueueItem {
   orderId: string;
   orderNumber: string;
   orderCreatedAt: string;
+  orderUpdatedAt?: string | null;
+  readyAt?: string | null;
+  estimatedDeliveryAt?: string | null;
   customerName: string;
   customerPhone: string;
   isCatalogDirect?: boolean;
@@ -55,6 +58,8 @@ export interface ProductionQueueTableProps {
   onAdvanceStatus: (orderId: string, currentStatus: string, isCatalogDirect?: boolean) => void;
   onStartProductionWithStockDeduction: (orderId: string) => void;
   onSelectCancelOrder: (order: { orderId: string; orderNumber: string }) => void;
+  onSelectDeleteOrder?: (order: { orderId: string; orderNumber: string }) => void;
+  onOpenCleanupModal?: () => void;
   onViewArtPresignedUrl: (orderId: string, itemId: string) => void;
   onOpenTechnicalSheet: (item: QueueItem) => void;
   onOpenReceiptViewer: (item: QueueItem) => void;
@@ -75,6 +80,8 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
   onAdvanceStatus,
   onStartProductionWithStockDeduction,
   onSelectCancelOrder,
+  onSelectDeleteOrder,
+  onOpenCleanupModal,
   onViewArtPresignedUrl,
   onOpenTechnicalSheet,
   onOpenReceiptViewer,
@@ -135,7 +142,7 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
+      <div className="border border-[#e8e8e8] p-5 lg:p-6 bg-white rounded-3xl space-y-5 shadow-sm min-h-[600px]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
@@ -149,13 +156,26 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
             </p>
           </div>
 
-          <button
-            onClick={onExportJSON}
-            className="btn-dawn-secondary px-4 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition whitespace-nowrap shrink-0 self-start sm:self-center"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Exportar Dataset (JSON)</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            {onOpenCleanupModal && (
+              <button
+                type="button"
+                onClick={onOpenCleanupModal}
+                title="Eliminar pedidos entregados o cancelados para liberar base de datos y Cloudinary"
+                className="px-3.5 py-2.5 rounded-full border border-red-200 bg-red-50/70 hover:bg-red-100 text-red-700 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition whitespace-nowrap shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Liberar Espacio</span>
+              </button>
+            )}
+            <button
+              onClick={onExportJSON}
+              className="btn-dawn-secondary px-4 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Exportar Dataset (JSON)</span>
+            </button>
+          </div>
         </div>
 
         <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-2.5 sm:px-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -204,6 +224,7 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
                 onAdvanceStatus={onAdvanceStatus}
                 onStartProductionWithStockDeduction={onStartProductionWithStockDeduction}
                 onSelectCancelOrder={onSelectCancelOrder}
+                onSelectDeleteOrder={onSelectDeleteOrder}
                 onViewArtPresignedUrl={onViewArtPresignedUrl}
                 onOpenTechnicalSheet={onOpenTechnicalSheet}
                 onOpenReceiptViewer={onOpenReceiptViewer}
@@ -219,14 +240,14 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
             <table className="w-full text-left text-xs font-sans border-collapse">
               <thead className="bg-[#121212] text-white text-[10px] uppercase tracking-wider font-bold sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-3 whitespace-nowrap">Prioridad &amp; Evento</th>
+                <th className="py-3 pl-4 pr-2.5 whitespace-nowrap">Prioridad &amp; Evento</th>
                 <th className="py-3 px-2.5 whitespace-nowrap">Pedido / Cliente</th>
                 <th className="py-3 px-2.5 whitespace-nowrap">Prenda &amp; Silueta</th>
                 <th className="py-3 px-2 text-center whitespace-nowrap">Talla</th>
                 <th className="py-3 px-2 text-center whitespace-nowrap">Documentos</th>
-                <th className="py-3 px-2.5 text-right whitespace-nowrap">Total / OP</th>
+                <th className="py-3 px-2 text-right whitespace-nowrap">Total / OP</th>
                 <th className="py-3 px-2 text-center whitespace-nowrap">Estado</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">Acción</th>
+                <th className="py-3 pl-2.5 pr-4 text-right whitespace-nowrap">Acción</th>
               </tr>
             </thead>
 
@@ -246,6 +267,7 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
                     onAdvanceStatus={onAdvanceStatus}
                     onStartProductionWithStockDeduction={onStartProductionWithStockDeduction}
                     onSelectCancelOrder={onSelectCancelOrder}
+                    onSelectDeleteOrder={onSelectDeleteOrder}
                     onViewArtPresignedUrl={onViewArtPresignedUrl}
                     onOpenTechnicalSheet={onOpenTechnicalSheet}
                     onOpenReceiptViewer={onOpenReceiptViewer}

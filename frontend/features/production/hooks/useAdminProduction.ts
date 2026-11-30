@@ -17,6 +17,7 @@ const ORDER_STAGE_LABELS: Record<string, string> = {
   READY: 'Listo en Taller',
   COMPLETED: 'En Camino / Despachado',
 };
+const VALID_ADMIN_TABS: AdminTabKey[] = ['events', 'catalog', 'production', 'stock', 'attributes', 'users', 'requests', 'deliveries'];
 
 export function useAdminProduction() {
   const router = useRouter();
@@ -47,6 +48,9 @@ export function useAdminProduction() {
 
   const [orderToCancel, setOrderToCancel] = useState<{ orderId: string; orderNumber: string } | null>(null);
   const [cancellingOrder, setCancellingOrder] = useState(false);
+  const [orderToDelete, setOrderToDelete] = useState<{ orderId: string; orderNumber: string } | null>(null);
+  const [deletingOrder, setDeletingOrder] = useState(false);
+  const [showCleanupModal, setShowCleanupModal] = useState(false);
   const [selectedTechnicalItem, setSelectedTechnicalItem] = useState<QueueItem | null>(null);
   const [selectedReceiptItem, setSelectedReceiptItem] = useState<QueueItem | null>(null);
   const [selectedArtItem, setSelectedArtItem] = useState<DtfArtworkModalData | null>(null);
@@ -106,17 +110,8 @@ export function useAdminProduction() {
 
     if (savedRole === 'OPERARIO') {
       setActiveTab(tabParam === 'stock' ? 'stock' : 'production');
-    } else if (
-      tabParam === 'events' ||
-      tabParam === 'catalog' ||
-      tabParam === 'production' ||
-      tabParam === 'stock' ||
-      tabParam === 'attributes' ||
-      tabParam === 'users' ||
-      tabParam === 'requests' ||
-      tabParam === 'deliveries'
-    ) {
-      setActiveTab(tabParam);
+    } else if (tabParam && VALID_ADMIN_TABS.includes(tabParam as AdminTabKey)) {
+      setActiveTab(tabParam as AdminTabKey);
     }
 
     setAuthToken(savedToken);
@@ -144,8 +139,11 @@ export function useAdminProduction() {
     try {
       setDeletingProduct(true);
       setFeedback(null);
-      await catalogApi.deleteProduct(productToDelete.id, authToken);
-      setFeedback({ type: 'success', text: `¡Prenda '${productToDelete.name}' eliminada correctamente del catálogo!` });
+      const res = await catalogApi.deleteProduct(productToDelete.id, authToken);
+      setFeedback({
+        type: 'success',
+        text: res?.message || `¡Prenda '${productToDelete.name}' retirada correctamente del catálogo!`,
+      });
       setProductToDelete(null);
       await loadAllAdminData(authToken);
     } catch (err: any) {
@@ -178,17 +176,9 @@ export function useAdminProduction() {
       setFeedback(null);
       setCancelledNotificationTarget(null);
       await ordersApi.updateOrderStatus(orderToCancel.orderId, 'CANCELLED', authToken, reason);
-      setFeedback({
-        type: 'success',
-        text: `Pedido ${orderToCancel.orderNumber} cancelado. Se registró el motivo y se notificó al portal del cliente.`,
-      });
+      setFeedback({ type: 'success', text: `Pedido ${orderToCancel.orderNumber} cancelado. Se registró el motivo y se notificó al portal del cliente.` });
       if (matchedOrder?.customerPhone) {
-        setCancelledNotificationTarget({
-          orderNumber: orderToCancel.orderNumber,
-          customerName: matchedOrder.customerName,
-          customerPhone: matchedOrder.customerPhone,
-          reason,
-        });
+        setCancelledNotificationTarget({ orderNumber: orderToCancel.orderNumber, customerName: matchedOrder.customerName, customerPhone: matchedOrder.customerPhone, reason });
       }
       setOrderToCancel(null);
       await loadAllAdminData(authToken);
@@ -200,12 +190,36 @@ export function useAdminProduction() {
     }
   };
 
+  const handleDeleteOrder = async () => {
+    if (!orderToDelete) return;
+    try {
+      setDeletingOrder(true);
+      setFeedback(null);
+      const res = await ordersApi.deleteWorkshopOrder(orderToDelete.orderId, authToken);
+      setFeedback({ type: 'success', text: res?.message || `Pedido ${orderToDelete.orderNumber} eliminado.` });
+      setOrderToDelete(null);
+      await loadAllAdminData(authToken);
+    } catch (err: any) {
+      setOrderToDelete(null);
+      setFeedback({ type: 'error', text: err.message || 'No se pudo eliminar el pedido.' });
+    } finally {
+      setDeletingOrder(false);
+    }
+  };
+
   const handleStartProductionWithStockDeduction = async (orderId: string) => {
     setFeedback(null);
     try {
       setUpdatingOrderId(orderId);
-      await ordersApi.startProduction(orderId, authToken);
-      setFeedback({ type: 'success', text: 'Confección iniciada y stock de tela descontado correctamente.' });
+      const res = await ordersApi.startProduction(orderId, authToken);
+      const resultStatus = res?.order?.status;
+      setFeedback({
+        type: 'success',
+        text:
+          resultStatus === 'READY'
+            ? 'Pedido aprobado y marcado como Listo para Envío (entrega en 2 días). Cliente notificado.'
+            : 'Pedido aprobado e inicio de confección registrado (se entregará 2 días después de Listo para Envío). Cliente notificado.',
+      });
       setStockRefreshTick((prev) => prev + 1);
       await loadAllAdminData(authToken);
     } catch (err: any) {
@@ -234,7 +248,13 @@ export function useAdminProduction() {
       setUpdatingOrderId(orderId);
       setFeedback(null);
       await ordersApi.updateOrderStatus(orderId, nextStatus, authToken);
-      setFeedback({ type: 'success', text: `Estado del pedido actualizado a: ${ORDER_STAGE_LABELS[nextStatus] || nextStatus}.` });
+      setFeedback({
+        type: 'success',
+        text:
+          nextStatus === 'READY'
+            ? 'Pedido marcado como Listo para Envío (entrega en 2 días). Cliente notificado.'
+            : `Estado del pedido actualizado a: ${ORDER_STAGE_LABELS[nextStatus] || nextStatus}.`,
+      });
       await loadAllAdminData(authToken);
     } catch (err: any) {
       setFeedback({ type: 'error', text: err.message || 'No se pudo actualizar el estado del pedido.' });
@@ -249,30 +269,22 @@ export function useAdminProduction() {
       triggerSalesDatasetJsonDownload(dataset, 'amias_sales_dataset.json');
       setFeedback({ type: 'success', text: 'Archivo "amias_sales_dataset.json" exportado correctamente.' });
     } catch {
-      triggerSalesDatasetJsonDownload(
-        {
-          datasetName: 'amias_sales_dataset',
-          exportedAt: new Date().toISOString(),
-          records: queue,
-        },
-        'amias_sales_dataset.json',
-      );
+      triggerSalesDatasetJsonDownload({ datasetName: 'amias_sales_dataset', exportedAt: new Date().toISOString(), records: queue }, 'amias_sales_dataset.json');
     }
   };
 
   return {
-    router, activeTab, setActiveTab, stockRefreshTick, setStockRefreshTick,
-    events, products, queue, setQueue, pendingRequestsCount, setPendingRequestsCount,
-    loading, error, feedback, setFeedback, authToken, userRole, updatingOrderId,
-    showEventModal, setShowEventModal, showProductModal, setShowProductModal,
+    router, activeTab, setActiveTab, stockRefreshTick, setStockRefreshTick, events, products, queue, setQueue,
+    pendingRequestsCount, setPendingRequestsCount, loading, error, feedback, setFeedback, authToken, userRole,
+    updatingOrderId, showEventModal, setShowEventModal, showProductModal, setShowProductModal,
     showReplenishModal, setShowReplenishModal, prefilledBatchData, setPrefilledBatchData,
-    productToDelete, setProductToDelete, deletingProduct, eventToDelete, setEventToDelete,
-    deletingEvent, orderToCancel, setOrderToCancel, cancellingOrder,
-    selectedTechnicalItem, setSelectedTechnicalItem, selectedReceiptItem, setSelectedReceiptItem,
-    selectedArtItem, setSelectedArtItem,
+    productToDelete, setProductToDelete, deletingProduct, eventToDelete, setEventToDelete, deletingEvent,
+    orderToCancel, setOrderToCancel, cancellingOrder, orderToDelete, setOrderToDelete, deletingOrder,
+    showCleanupModal, setShowCleanupModal, selectedTechnicalItem, setSelectedTechnicalItem,
+    selectedReceiptItem, setSelectedReceiptItem, selectedArtItem, setSelectedArtItem,
     cancelledNotificationTarget, setCancelledNotificationTarget, loadAllAdminData,
     handleDeleteEvent, handleDeleteProduct, handleUpdateProductDiscount, updatingDiscountId,
-    handleCancelOrder, handleStartProductionWithStockDeduction, handleViewArtPresignedUrl,
+    handleCancelOrder, handleDeleteOrder, handleStartProductionWithStockDeduction, handleViewArtPresignedUrl,
     handleAdvanceStatus, exportSalesDatasetJSON,
   };
 }

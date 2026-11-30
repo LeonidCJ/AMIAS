@@ -2,6 +2,11 @@ import { Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { BrevoMailService } from '../../../../core/mail/brevo-mail.service';
+import {
+  computeEstimatedDeliveryAt,
+  formatLimaDate,
+  resolveOrderReadyAt,
+} from '../../domain/delivery-schedule.util';
 
 export interface CreateNotificationInput {
   userId: string;
@@ -51,7 +56,14 @@ export class PrismaNotificationRepository {
 
   async notifyOrderStatusInTx(
     tx: Prisma.TransactionClient,
-    order: { id: string; orderNumber: string; userId?: string | null; customerPhone: string },
+    order: {
+      id: string;
+      orderNumber: string;
+      userId?: string | null;
+      customerPhone: string;
+      readyAt?: Date | string | null;
+      updatedAt?: Date | string | null;
+    },
     status: string,
     reason?: string,
     options?: { isCatalogDirect?: boolean },
@@ -59,7 +71,7 @@ export class PrismaNotificationRepository {
     const targetUserId = await this.resolveUserIdForOrderInTx(tx, order);
     if (!targetUserId) return;
 
-    if (options?.isCatalogDirect && (status === 'IN_CUTTING' || status === 'READY')) {
+    if (options?.isCatalogDirect && (status === 'IN_CUTTING' || status === 'DTF_PRINTING')) {
       return;
     }
 
@@ -76,16 +88,24 @@ export class PrismaNotificationRepository {
         userId: targetUserId,
         orderId: order.id,
         type: 'ORDER_IN_PRODUCTION',
-        title: `Pago validado para ${order.orderNumber}`,
-        message: 'Tu comprobante fue aprobado y tu prenda pasó a mesa de corte.',
+        title: `Pago aprobado · Pedido ${order.orderNumber} en confección`,
+        message:
+          'Tu comprobante fue aprobado y tu prenda personalizada pasó a mesa de corte. Se entregará 2 días después de quedar listo para el envío.',
       });
     } else if (status === 'READY') {
+      const readyDate = resolveOrderReadyAt({ status, readyAt: order.readyAt, updatedAt: order.updatedAt }) || new Date();
+      const readyLabel = formatLimaDate(readyDate);
+      const estimatedLabel = formatLimaDate(computeEstimatedDeliveryAt(readyDate));
       await this.createInTx(tx, {
         userId: targetUserId,
         orderId: order.id,
         type: 'ORDER_READY',
-        title: `Tu pedido ${order.orderNumber} está listo en taller`,
-        message: 'Confección y estampado DTF finalizados. Pronto saldrá en camino para entrega o recojo.',
+        title: options?.isCatalogDirect
+          ? `Pedido ${order.orderNumber} aprobado · Listo para envío`
+          : `Tu pedido ${order.orderNumber} está listo para el envío`,
+        message: options?.isCatalogDirect
+          ? `Tu pago fue aprobado y tu pedido quedó listo para el envío el ${readyLabel}. Se entregará 2 días después (fecha estimada: ${estimatedLabel}).`
+          : `Confección y estampado DTF finalizados el ${readyLabel}. Tu pedido se entregará 2 días después de quedar listo para el envío (fecha estimada: ${estimatedLabel}).`,
       });
     } else if (status === 'COMPLETED') {
       await this.createInTx(tx, {
@@ -105,6 +125,8 @@ export class PrismaNotificationRepository {
       customerName?: string | null;
       customerPhone: string;
       userId?: string | null;
+      readyAt?: Date | string | null;
+      updatedAt?: Date | string | null;
       deliveryMode?: string | null;
       deliveryDistrict?: string | null;
       deliveryAddress?: string | null;
@@ -119,7 +141,7 @@ export class PrismaNotificationRepository {
     options?: { isCatalogDirect?: boolean },
   ): Promise<void> {
     if (!this.mailService) return;
-    if (options?.isCatalogDirect && (status === 'IN_CUTTING' || status === 'READY')) {
+    if (options?.isCatalogDirect && (status === 'IN_CUTTING' || status === 'DTF_PRINTING')) {
       return;
     }
 
@@ -151,6 +173,8 @@ export class PrismaNotificationRepository {
       orderNumber: order.orderNumber,
       status,
       reason,
+      isCatalogDirect: options?.isCatalogDirect,
+      readyAt: order.readyAt ?? (status === 'READY' ? order.updatedAt || new Date() : null),
       deliveryMode: order.deliveryMode || user.deliveryMode,
       deliveryDistrict: order.deliveryDistrict ?? user.deliveryDistrict,
       deliveryAddress: order.deliveryAddress ?? user.deliveryAddress,

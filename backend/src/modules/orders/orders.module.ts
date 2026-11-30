@@ -10,6 +10,7 @@ import { GetWorkshopQueueUseCase } from './application/use-cases/get-workshop-qu
 import { UpdateOrderStatusUseCase } from './application/use-cases/update-order-status.use-case';
 import { StartProductionUseCase } from './application/use-cases/start-production.use-case';
 import { GetArtPresignedUrlUseCase } from './application/use-cases/get-art-presigned-url.use-case';
+import { OrderCleanupUseCase } from './application/use-cases/order-cleanup.use-case';
 import { OrdersController } from './presentation/orders.controller';
 import { CuttingStateGuardMiddleware } from './infrastructure/middlewares/cutting-state-guard.middleware';
 import { PrismaNotificationRepository } from './infrastructure/persistence/prisma-notification.repository';
@@ -30,6 +31,7 @@ import { PrismaNotificationRepository } from './infrastructure/persistence/prism
     UpdateOrderStatusUseCase,
     StartProductionUseCase,
     GetArtPresignedUrlUseCase,
+    OrderCleanupUseCase,
     CuttingStateGuardMiddleware,
   ],
   exports: [ORDER_REPOSITORY],

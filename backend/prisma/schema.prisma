@@ -293,6 +293,7 @@ model Order {
   status              OrderStatus     @default(PENDING_PAYMENT)
   cancellationReason String?
   cancelledAt        DateTime?
+  readyAt            DateTime?
   userId             String?
   user               User?           @relation(fields: [userId], references: [id])
   createdAt          DateTime        @default(now())

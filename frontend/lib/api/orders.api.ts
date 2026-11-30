@@ -136,7 +136,7 @@ export const ordersApi = {
   },
 
   updateAccountCredentials(
-    payload: { currentPassword: string; newEmail?: string; newPassword?: string },
+    payload: { currentPassword: string; newEmail?: string; newPassword?: string; newPhone?: string },
     token: string,
   ) {
     return apiRequest<{ message: string; accessToken: string; user: any }>(
@@ -170,6 +170,48 @@ export const ordersApi = {
       method: 'PATCH',
       token,
       defaultErrorMessage: 'No se pudieron marcar las notificaciones como leídas.',
+    });
+  },
+
+  getWorkshopCleanupSummary(token: string) {
+    return apiRequest<{
+      completedCount: number;
+      cancelledCount: number;
+      releasableOrdersCount: number;
+      mediaRefsCount: number;
+    }>('/workshop/orders/cleanup-summary', {
+      token,
+      defaultErrorMessage: 'Error al consultar historial liberable.',
+    });
+  },
+
+  cleanupWorkshopHistory(
+    scope: 'COMPLETED' | 'CANCELLED' | 'ALL_HISTORY',
+    token: string,
+  ) {
+    return apiRequest<{
+      deletedCount: number;
+      cleanedMediaCount: number;
+      prunedProductsCount: number;
+      message: string;
+    }>(`/workshop/orders/cleanup/history?scope=${encodeURIComponent(scope)}`, {
+      method: 'DELETE',
+      token,
+      defaultErrorMessage: 'Error al limpiar el historial de pedidos.',
+    });
+  },
+
+  deleteWorkshopOrder(orderId: string, token: string) {
+    return apiRequest<{
+      orderNumber: string;
+      deletedCount: number;
+      cleanedMediaCount: number;
+      prunedProductsCount: number;
+      message: string;
+    }>(`/workshop/orders/${encodeURIComponent(orderId)}`, {
+      method: 'DELETE',
+      token,
+      defaultErrorMessage: 'Error al eliminar el pedido.',
     });
   },
 };

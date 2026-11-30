@@ -25,6 +25,7 @@ export const AdminTwoFactorModal: React.FC<AdminTwoFactorModalProps> = ({
   const [tab, setTab] = useState<SecurityModalTab>(initialTab);
   const [activeToken, setActiveToken] = useState(authToken);
   const [currentEmail, setCurrentEmail] = useState('');
+  const [currentPhone, setCurrentPhone] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
   const [localMsg, setLocalMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -39,12 +40,30 @@ export const AdminTwoFactorModal: React.FC<AdminTwoFactorModalProps> = ({
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setCurrentEmail(localStorage.getItem('user_email') || '');
+      setCurrentPhone(localStorage.getItem('user_phone') || '');
     }
-  }, []);
+    const token = authToken || (typeof window !== 'undefined' ? localStorage.getItem('access_token') || '' : '');
+    if (!token) return;
+    ordersApi
+      .getMyProfileAndPattern(token)
+      .then((res) => {
+        if (res?.profile?.email) {
+          setCurrentEmail(res.profile.email);
+          localStorage.setItem('user_email', res.profile.email);
+        }
+        if (res?.profile?.customerPhone !== undefined) {
+          const phone = res.profile.customerPhone || '';
+          setCurrentPhone(phone);
+          localStorage.setItem('user_phone', phone);
+        }
+      })
+      .catch(() => {});
+  }, [authToken]);
 
   const handleUpdateCredentials = async (payload: {
     currentPassword: string;
     newEmail?: string;
+    newPhone?: string;
     newPassword?: string;
   }): Promise<boolean> => {
     setLocalMsg(null);
@@ -59,6 +78,11 @@ export const AdminTwoFactorModal: React.FC<AdminTwoFactorModalProps> = ({
       if (res.user?.email) {
         localStorage.setItem('user_email', res.user.email);
         setCurrentEmail(res.user.email);
+      }
+      if (res.user?.customerPhone !== undefined) {
+        const savedPhone = res.user.customerPhone || '';
+        localStorage.setItem('user_phone', savedPhone);
+        setCurrentPhone(savedPhone);
       }
       window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
       setLocalMsg({ type: 'success', text: res.message || 'Credenciales actualizadas correctamente.' });
@@ -90,7 +114,7 @@ export const AdminTwoFactorModal: React.FC<AdminTwoFactorModalProps> = ({
               }`}
             >
               <KeyRound className="w-3.5 h-3.5 text-[#E6C987]" />
-              <span>Correo y Contraseña</span>
+              <span>Cuenta, Teléfono y Clave</span>
             </button>
             <button
               type="button"
@@ -135,6 +159,8 @@ export const AdminTwoFactorModal: React.FC<AdminTwoFactorModalProps> = ({
             )}
             <ProfileAccountSecurityCard
               currentEmail={currentEmail}
+              currentPhone={currentPhone}
+              showPhoneField
               isUpdating={isUpdating}
               onUpdateCredentials={handleUpdateCredentials}
             />

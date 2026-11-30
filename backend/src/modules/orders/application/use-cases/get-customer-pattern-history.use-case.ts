@@ -1,5 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
+import {
+  computeEstimatedDeliveryAt,
+  resolveOrderReadyAt,
+} from '../../domain/delivery-schedule.util';
 
 @Injectable()
 export class GetCustomerPatternHistoryUseCase {
@@ -79,13 +83,22 @@ export class GetCustomerPatternHistoryUseCase {
       totalOrdersCount: orders.length,
       preferredCuts: Array.from(cutFrequencyMap.values()).sort((a, b) => b.count - a.count),
       anatomicalMeasurements: Array.from(sizeHistoryMap.values()).sort((a, b) => b.count - a.count),
-      ordersHistory: orders.map((o) => ({
-        id: o.id,
-        orderNumber: o.orderNumber,
-        status: o.status,
-        totalAmount: o.totalAmount,
-        createdAt: o.createdAt,
-        items: o.items.map((i) => ({
+      ordersHistory: orders.map((o) => {
+        const readyAt = resolveOrderReadyAt({
+          status: o.status,
+          readyAt: o.readyAt,
+          updatedAt: o.updatedAt,
+        });
+        return {
+          id: o.id,
+          orderNumber: o.orderNumber,
+          status: o.status,
+          totalAmount: o.totalAmount,
+          readyAt,
+          estimatedDeliveryAt: computeEstimatedDeliveryAt(readyAt),
+          updatedAt: o.updatedAt,
+          createdAt: o.createdAt,
+          items: o.items.map((i) => ({
           id: i.id,
           productName: i.product?.name,
           concertEvent: i.product?.concertEvent?.name,
@@ -97,7 +110,8 @@ export class GetCustomerPatternHistoryUseCase {
           quantity: i.quantity,
           unitPrice: i.unitPrice,
         })),
-      })),
+        };
+      }),
     };
   }
 }

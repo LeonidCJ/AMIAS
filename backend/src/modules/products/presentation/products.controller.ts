@@ -115,7 +115,7 @@ export class ProductsController {
   @Get(':id')
   async findOne(@Param('id') id: string) {
     const product = await this.productRepository.findById(id);
-    if (!product) {
+    if (!product || !product.isActive) {
       throw new NotFoundException('Prenda no encontrada.');
     }
     return serializeProduct(product);
@@ -178,10 +178,14 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async delete(@Param('id') id: string) {
-    await this.productRepository.deleteById(id);
+    const result = await this.productRepository.deleteById(id);
 
     return {
-      message: 'Prenda eliminada exitosamente del catálogo.',
+      mode: result.mode,
+      message:
+        result.mode === 'archived'
+          ? `Prenda '${result.productName}' retirada del catálogo y tienda (respaldada internamente para conservar tu historial de entregas).`
+          : `Prenda '${result.productName}' eliminada definitivamente del catálogo.`,
     };
   }
 }

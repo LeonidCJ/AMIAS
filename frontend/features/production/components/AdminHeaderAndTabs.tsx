@@ -173,7 +173,7 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
                   {onOpenCredentials && (
                     <button type="button" onClick={() => { setMenuOpen(false); onOpenCredentials(); }} className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#121212] hover:bg-[#fafafa] flex items-center gap-2.5 transition cursor-pointer">
                       <KeyRound className="w-4 h-4 text-[#737373]" />
-                      <span>Correo y Contraseña</span>
+                      <span>Cuenta, Teléfono y Clave</span>
                     </button>
                   )}
 

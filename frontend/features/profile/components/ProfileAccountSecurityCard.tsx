@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { AlertCircle, KeyRound, Lock, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { PasswordField } from '../../../components/ui/PasswordField';
 import {
   getPasswordConfirmStatus,
@@ -8,20 +8,26 @@ import {
 
 export interface ProfileAccountSecurityCardProps {
   currentEmail: string;
+  currentPhone?: string;
+  showPhoneField?: boolean;
   isUpdating: boolean;
   onUpdateCredentials: (payload: {
     currentPassword: string;
     newEmail?: string;
+    newPhone?: string;
     newPassword?: string;
   }) => Promise<boolean>;
 }
 
 export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProps> = ({
   currentEmail,
+  currentPhone = '',
+  showPhoneField = false,
   isUpdating,
   onUpdateCredentials,
 }) => {
   const [newEmail, setNewEmail] = useState(currentEmail);
+  const [newPhone, setNewPhone] = useState(currentPhone);
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -31,6 +37,10 @@ export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProp
     setNewEmail(currentEmail);
   }, [currentEmail]);
 
+  useEffect(() => {
+    setNewPhone(currentPhone);
+  }, [currentPhone]);
+
   const confirmStatus = getPasswordConfirmStatus(newPassword, confirmNewPassword);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -38,21 +48,37 @@ export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProp
     setValidationError(null);
 
     const cleanedEmail = newEmail.trim();
+    const cleanedPhone = newPhone.trim();
     const emailChanged = cleanedEmail && cleanedEmail.toLowerCase() !== currentEmail.toLowerCase();
+    const phoneChanged = showPhoneField && cleanedPhone !== (currentPhone || '').trim();
     const passwordErr = validateConfirmedPassword(newPassword, confirmNewPassword, false);
     if (passwordErr) {
       setValidationError(passwordErr);
       return;
     }
 
-    if (!emailChanged && !newPassword.trim()) {
-      setValidationError('Modifica tu correo o ingresa una nueva contraseña para guardar cambios.');
+    if (phoneChanged) {
+      const digits = cleanedPhone.replace(/\D/g, '');
+      const localDigits = digits.startsWith('51') && digits.length === 11 ? digits.slice(2) : digits;
+      if (!/^\d{9,15}$/.test(localDigits)) {
+        setValidationError('Ingresa un número celular válido (entre 9 y 15 dígitos, ej. 987654321).');
+        return;
+      }
+    }
+
+    if (!emailChanged && !phoneChanged && !newPassword.trim()) {
+      setValidationError(
+        showPhoneField
+          ? 'Modifica tu correo, celular o ingresa una nueva contraseña para guardar cambios.'
+          : 'Modifica tu correo o ingresa una nueva contraseña para guardar cambios.',
+      );
       return;
     }
 
     const ok = await onUpdateCredentials({
       currentPassword,
       ...(emailChanged ? { newEmail: cleanedEmail } : {}),
+      ...(phoneChanged ? { newPhone: cleanedPhone } : {}),
       ...(newPassword.trim() ? { newPassword: newPassword.trim() } : {}),
     });
     if (ok) {
@@ -73,10 +99,11 @@ export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProp
           <span>PROTECCIÓN DE CUENTA</span>
         </span>
         <h2 className="font-display text-lg sm:text-xl font-semibold text-[#121212]">
-          Correo y Contraseña
+          {showPhoneField ? 'Correo, Teléfono y Contraseña' : 'Correo y Contraseña'}
         </h2>
         <p className="text-xs text-neutral-500">
-          Confirma tu contraseña actual para guardar cambios en tu correo o clave.
+          Confirma tu contraseña actual para guardar cambios en tu{' '}
+          {showPhoneField ? 'correo, número de contacto o clave.' : 'correo o clave.'}
         </p>
       </div>
 
@@ -105,6 +132,26 @@ export const ProfileAccountSecurityCard: React.FC<ProfileAccountSecurityCardProp
             className="w-full h-11 px-3.5 border border-[#cccccc] text-xs focus:outline-none focus:border-[#C9A45C] rounded-xl"
           />
         </div>
+
+        {showPhoneField && (
+          <div className="space-y-1.5">
+            <label className="text-[11px] uppercase tracking-wider font-semibold text-neutral-700 flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-[#9A7634]" />
+              <span>Teléfono / Celular</span>
+            </label>
+            <input
+              type="tel"
+              autoComplete="tel"
+              value={newPhone}
+              onChange={(e) => {
+                setNewPhone(e.target.value);
+                setValidationError(null);
+              }}
+              placeholder="Ej. 987654321"
+              className="w-full h-11 px-3.5 border border-[#cccccc] text-xs font-mono focus:outline-none focus:border-[#C9A45C] rounded-xl"
+            />
+          </div>
+        )}
 
         <PasswordField
           label="Contraseña Actual *"

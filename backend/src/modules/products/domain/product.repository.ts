@@ -42,5 +42,5 @@ export interface ProductRepository {
   findById(id: string): Promise<ProductEntity | null>;
   updateById(id: string, input: UpdateProductInput): Promise<ProductEntity>;
   updateDiscount(id: string, input: number | UpdateProductDiscountInput): Promise<ProductEntity>;
-  deleteById(id: string): Promise<void>;
+  deleteById(id: string): Promise<{ mode: 'deleted' | 'archived'; productName: string }>;
 }

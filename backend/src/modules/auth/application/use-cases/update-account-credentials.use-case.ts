@@ -20,9 +20,24 @@ export class UpdateAccountCredentialsUseCase {
   async execute(userId: string, dto: UpdateAccountCredentialsDto) {
     const cleanEmail = dto.newEmail?.trim().toLowerCase();
     const cleanNewPassword = dto.newPassword?.trim();
+    const cleanPhoneRaw = dto.newPhone !== undefined ? dto.newPhone.trim() : undefined;
 
-    if (!cleanEmail && !cleanNewPassword) {
-      throw new BadRequestException('Debes indicar un nuevo correo o una nueva contraseña.');
+    if (!cleanEmail && !cleanNewPassword && cleanPhoneRaw === undefined) {
+      throw new BadRequestException(
+        'Debes indicar un nuevo correo, número celular o una nueva contraseña.',
+      );
+    }
+
+    let normalizedPhone: string | undefined;
+    if (cleanPhoneRaw !== undefined) {
+      const digits = cleanPhoneRaw.replace(/\D/g, '');
+      const localDigits = digits.startsWith('51') && digits.length === 11 ? digits.slice(2) : digits;
+      if (!/^\d{9,15}$/.test(localDigits)) {
+        throw new BadRequestException(
+          'Ingresa un número celular válido (entre 9 y 15 dígitos, ej. 987654321).',
+        );
+      }
+      normalizedPhone = localDigits;
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
@@ -42,8 +57,9 @@ export class UpdateAccountCredentialsUseCase {
       }
     }
 
-    const updatedData: { email?: string; passwordHash?: string } = {};
+    const updatedData: { email?: string; passwordHash?: string; customerPhone?: string } = {};
     if (cleanEmail) updatedData.email = cleanEmail;
+    if (normalizedPhone !== undefined) updatedData.customerPhone = normalizedPhone;
     if (cleanNewPassword) updatedData.passwordHash = await argon2.hash(cleanNewPassword);
 
     const updated = await this.prisma.user.update({

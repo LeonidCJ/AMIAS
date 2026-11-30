@@ -23,6 +23,9 @@ export interface OrderHistoryItem {
   orderNumber: string;
   status: string;
   totalAmount: number;
+  readyAt?: string | null;
+  estimatedDeliveryAt?: string | null;
+  updatedAt?: string | null;
   createdAt: string;
   items: {
     id?: string;
@@ -63,7 +66,11 @@ export const CustomerPatternResults: React.FC<CustomerPatternResultsProps> = ({ 
           <OrderTracker
             currentStatus={data.ordersHistory[0].status}
             orderNumber={data.ordersHistory[0].orderNumber}
-            updatedAt={data.ordersHistory[0].createdAt}
+            updatedAt={
+              data.ordersHistory[0].readyAt ||
+              data.ordersHistory[0].updatedAt ||
+              data.ordersHistory[0].createdAt
+            }
           />
         </section>
       )}

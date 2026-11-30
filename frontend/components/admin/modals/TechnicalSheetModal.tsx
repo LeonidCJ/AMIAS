@@ -2,6 +2,10 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, Scissors, Ruler, ShieldCheck } from 'lucide-react';
 import { QueueItem } from '../ProductionQueueTable';
+import {
+  formatLimaDate,
+  resolveReadyAndEstimatedDates,
+} from '../../../lib/delivery/delivery-schedule';
 import { TechnicalSheetThermalSection } from '../../../features/production/components/TechnicalSheetThermalSection';
 
 export interface TechnicalSheetModalProps {
@@ -43,6 +47,12 @@ export const TechnicalSheetModal: React.FC<TechnicalSheetModalProps> = ({
       : item.orderStatus === 'DTF_PRINTING'
       ? '3. Estampado Térmico DTF'
       : '4. Listo para Despacho';
+  const { readyLabel, estimatedDeliveryLabel } = resolveReadyAndEstimatedDates({
+    status: item.orderStatus,
+    readyAt: item.readyAt,
+    estimatedDeliveryAt: item.estimatedDeliveryAt,
+    updatedAt: item.orderUpdatedAt || item.orderCreatedAt,
+  });
 
   if (typeof document === 'undefined') return null;
 
@@ -89,10 +99,19 @@ export const TechnicalSheetModal: React.FC<TechnicalSheetModalProps> = ({
               {stageLabel}
             </span>
             <div className="text-[11px] font-mono text-neutral-500">
-              {item.eventDate ? 'Fecha Show:' : 'Colección:'}{' '}
-              <strong className="text-[#121212]">
-                {item.eventDate ? new Date(item.eventDate).toLocaleDateString('es-PE') : 'Stock permanente'}
-              </strong>
+              {(item.orderStatus === 'READY' || item.orderStatus === 'COMPLETED') && readyLabel ? (
+                <>
+                  Listo Envío: <strong className="text-[#121212]">{readyLabel}</strong>
+                  {estimatedDeliveryLabel ? ` · Entrega: ${estimatedDeliveryLabel}` : ''}
+                </>
+              ) : (
+                <>
+                  {item.eventDate ? 'Fecha Show:' : 'Colección:'}{' '}
+                  <strong className="text-[#121212]">
+                    {item.eventDate ? formatLimaDate(item.eventDate) : 'Stock permanente'}
+                  </strong>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -59,7 +59,7 @@ describe('BrevoMailService', () => {
     expect(payload.htmlContent).not.toContain('Ana <VIP>');
   });
 
-  it('sends READY and COMPLETED dispatch notification emails cleanly', async () => {
+  it('sends IN_CUTTING, READY and COMPLETED dispatch notification emails with +2 day schedule', async () => {
     process.env.BREVO_API_KEY = 'xkeysib-test-key';
     process.env.MAIL_FROM_EMAIL = 'tienda@amias.com';
     (global.fetch as jest.Mock).mockResolvedValue({
@@ -70,11 +70,21 @@ describe('BrevoMailService', () => {
 
     const service = new BrevoMailService();
 
+    const approvedCustomSent = await service.sendOrderStatusEmail({
+      to: 'custom@gmail.com',
+      customerName: 'Lucía',
+      orderNumber: '#ORD-0041',
+      status: 'IN_CUTTING',
+    });
+    expect(approvedCustomSent).toBe(true);
+
     const readySent = await service.sendOrderStatusEmail({
       to: 'cliente@gmail.com',
       customerName: 'Carlos',
       orderNumber: '#ORD-0042',
       status: 'READY',
+      isCatalogDirect: true,
+      readyAt: '2026-11-30T04:53:00.000Z',
     });
     expect(readySent).toBe(true);
 
@@ -88,20 +98,28 @@ describe('BrevoMailService', () => {
     });
     expect(dispatchedSent).toBe(true);
 
-    const [, firstOpts] = (global.fetch as jest.Mock).mock.calls[0];
-    const firstPayload = JSON.parse(firstOpts.body);
-    expect(firstPayload.htmlContent).toContain('Lunes a Sábado de 9am a 7pm.');
-    expect(firstPayload.htmlContent).not.toContain('domingos no trabajamos');
+    const [, customOpts] = (global.fetch as jest.Mock).mock.calls[0];
+    const customPayload = JSON.parse(customOpts.body);
+    expect(customPayload.htmlContent).toContain('2 días después');
 
-    const [, secondOpts] = (global.fetch as jest.Mock).mock.calls[1];
-    const secondPayload = JSON.parse(secondOpts.body);
-    expect(secondPayload.subject).toContain('En camino');
-    expect(secondPayload.subject).toContain('#ORD-0042');
-    expect(secondPayload.htmlContent).toContain('Av. Larco 450');
-    expect(secondPayload.htmlContent).toContain('Miraflores');
-    expect(secondPayload.htmlContent).toContain('Lunes a Sábado de 9am a 7pm.');
-    expect(secondPayload.htmlContent).not.toContain('domingos no trabajamos');
-    expect(secondPayload.textContent).toContain('Lunes a Sábado de 9am a 7pm.');
+    const [, readyOpts] = (global.fetch as jest.Mock).mock.calls[1];
+    const readyPayload = JSON.parse(readyOpts.body);
+    expect(readyPayload.subject).toContain('Listo para el envío');
+    expect(readyPayload.htmlContent).toContain('29/11/2026');
+    expect(readyPayload.htmlContent).toContain('01/12/2026');
+    expect(readyPayload.htmlContent).toContain('2 días después');
+    expect(readyPayload.htmlContent).toContain('Lunes a Sábado de 9am a 7pm.');
+    expect(readyPayload.htmlContent).not.toContain('domingos no trabajamos');
+
+    const [, dispatchedOpts] = (global.fetch as jest.Mock).mock.calls[2];
+    const dispatchedPayload = JSON.parse(dispatchedOpts.body);
+    expect(dispatchedPayload.subject).toContain('En camino');
+    expect(dispatchedPayload.subject).toContain('#ORD-0042');
+    expect(dispatchedPayload.htmlContent).toContain('Av. Larco 450');
+    expect(dispatchedPayload.htmlContent).toContain('Miraflores');
+    expect(dispatchedPayload.htmlContent).toContain('Lunes a Sábado de 9am a 7pm.');
+    expect(dispatchedPayload.htmlContent).not.toContain('domingos no trabajamos');
+    expect(dispatchedPayload.textContent).toContain('Lunes a Sábado de 9am a 7pm.');
   });
 
   it('returns false without throwing when Brevo rejects or network fails', async () => {

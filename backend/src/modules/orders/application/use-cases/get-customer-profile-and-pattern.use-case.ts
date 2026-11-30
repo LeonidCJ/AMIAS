@@ -1,5 +1,9 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ORDER_REPOSITORY, OrderRepository } from '../../domain/order.repository';
+import {
+  computeEstimatedDeliveryAt,
+  resolveOrderReadyAt,
+} from '../../domain/delivery-schedule.util';
 
 @Injectable()
 export class GetCustomerProfileAndPatternUseCase {
@@ -27,36 +31,47 @@ export class GetCustomerProfileAndPatternUseCase {
     const completedOrders = orders.filter((o) => o.status === 'COMPLETED');
     const cancelledOrdersRaw = orders.filter((o) => o.status === 'CANCELLED');
 
-    const mapOrderToDto = (order: (typeof orders)[number]) => ({
-      id: order.id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-      hasCustomDtf: (order.items || []).some((i: any) =>
-        Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson),
-      ),
-      totalAmount: order.totalAmount,
-      shippingCost: order.shippingCost ?? 0,
-      deliveryMode: order.deliveryMode || 'LIMA_COURIER',
-      deliveryDistrict: order.deliveryDistrict || '',
-      deliveryAddress: order.deliveryAddress || '',
-      shalomAgencyAddress: order.shalomAgencyAddress || '',
-      customerPhone: order.customerPhone,
-      cancellationReason: order.cancellationReason || null,
-      cancelledAt: order.cancelledAt || null,
-      createdAt: order.createdAt,
-      items: (order.items || []).map((i: any) => ({
-        productName: i.product?.name,
-        concertEventName: i.product?.concertEvent?.name,
-        eventVenue: i.product?.concertEvent?.venue,
-        eventDate: i.product?.concertEvent?.eventDate,
-        cutName: i.cut?.name || i.product?.cut?.name,
-        grammageGsm: i.cut?.grammageGsm || i.product?.cut?.grammageGsm,
-        colorName: i.color?.name || i.product?.color?.name || null,
-        sizeLabel: i.size?.label,
-        quantity: i.quantity,
-        unitPrice: i.unitPrice,
-      })),
-    });
+    const mapOrderToDto = (order: (typeof orders)[number]) => {
+      const readyAt = resolveOrderReadyAt({
+        status: order.status,
+        readyAt: order.readyAt,
+        updatedAt: order.updatedAt,
+      });
+      const estimatedDeliveryAt = computeEstimatedDeliveryAt(readyAt);
+      return {
+        id: order.id,
+        orderNumber: order.orderNumber,
+        status: order.status,
+        hasCustomDtf: (order.items || []).some((i: any) =>
+          Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson),
+        ),
+        totalAmount: order.totalAmount,
+        shippingCost: order.shippingCost ?? 0,
+        deliveryMode: order.deliveryMode || 'LIMA_COURIER',
+        deliveryDistrict: order.deliveryDistrict || '',
+        deliveryAddress: order.deliveryAddress || '',
+        shalomAgencyAddress: order.shalomAgencyAddress || '',
+        customerPhone: order.customerPhone,
+        cancellationReason: order.cancellationReason || null,
+        cancelledAt: order.cancelledAt || null,
+        readyAt,
+        estimatedDeliveryAt,
+        updatedAt: order.updatedAt,
+        createdAt: order.createdAt,
+        items: (order.items || []).map((i: any) => ({
+          productName: i.product?.name,
+          concertEventName: i.product?.concertEvent?.name || null,
+          eventVenue: i.product?.concertEvent?.venue || null,
+          eventDate: i.product?.concertEvent?.eventDate || null,
+          cutName: i.cut?.name || i.product?.cut?.name,
+          grammageGsm: i.cut?.grammageGsm || i.product?.cut?.grammageGsm,
+          colorName: i.color?.name || i.product?.color?.name || null,
+          sizeLabel: i.size?.label,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+        })),
+      };
+    };
 
     const activeOrders = activeOrdersRaw.map(mapOrderToDto);
     const activeOrder = activeOrders[0] || null;

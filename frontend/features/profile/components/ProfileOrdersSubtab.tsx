@@ -2,6 +2,7 @@ import React from 'react';
 import { Shirt, Printer, Calendar, MessageCircle } from 'lucide-react';
 import { OrderTracker } from '../../../components/tracker/OrderTracker';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
+import { resolveReadyAndEstimatedDates } from '../../../lib/delivery/delivery-schedule';
 import { generateClientSupportWhatsAppLink } from '../../../lib/utils/whatsapp-link';
 import { ActiveOrderData } from '../types/profile.types';
 
@@ -27,7 +28,18 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
   return (
     <div className="space-y-6">
       {activeOrders.length > 0 ? (
-        activeOrders.map((activeOrder) => (
+        activeOrders.map((activeOrder) => {
+          const isCustomOrder = activeOrder.hasCustomDtf !== false;
+          const { readyLabel, estimatedDeliveryLabel } = resolveReadyAndEstimatedDates({
+            status: activeOrder.status,
+            readyAt: activeOrder.readyAt,
+            estimatedDeliveryAt: activeOrder.estimatedDeliveryAt,
+            updatedAt: activeOrder.updatedAt || activeOrder.createdAt,
+          });
+          const itemEventName = activeOrder.items[0]?.concertEventName?.trim();
+          const itemProductName = activeOrder.items[0]?.productName?.trim();
+
+          return (
           <div
             key={activeOrder.id}
             className="border border-[#e8e8e8] rounded-3xl p-6 lg:p-8 bg-white space-y-6 shadow-sm"
@@ -41,9 +53,9 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                   <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
                     {activeOrder.status === 'PENDING_PAYMENT'
                       ? 'Pendiente de Comprobante'
-                      : activeOrder.hasCustomDtf === false
+                      : !isCustomOrder
                       ? activeOrder.status === 'CONFIRMED'
-                        ? 'Pago Validado · En Preparación'
+                        ? 'Pago Registrado · Por Aprobar'
                         : 'Listo para Envío'
                       : activeOrder.status === 'CONFIRMED'
                       ? 'Confirmado'
@@ -55,10 +67,12 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-neutral-500 mt-1">
-                  Concierto:{' '}
+                  {itemEventName ? 'Evento / Línea: ' : isCustomOrder ? 'Confección: ' : 'Prenda: '}
                   <strong>
-                    {activeOrder.items[0]?.concertEventName ||
-                      'Coldplay Music of the Spheres (Estadio Nacional)'}
+                    {itemEventName ||
+                      (isCustomOrder
+                        ? itemProductName || 'Personalizado DTF AMIAS'
+                        : itemProductName || 'Colección AMIAS')}
                   </strong>
                 </p>
               </div>
@@ -67,17 +81,21 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
               </span>
             </div>
 
-            {activeOrder.hasCustomDtf === false ? (
+            {!isCustomOrder ? (
               <div className="rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-4 py-3.5 text-xs text-neutral-600 leading-relaxed">
                 {activeOrder.status === 'READY' ? (
                   <p>
-                    <strong className="text-[#121212]">Pedido listo para despacho:</strong>{' '}
-                    Tu prenda de catálogo fue separada de almacén y está lista para envío. Recibirás una notificación y correo apenas sea entregada al motorizado o agencia Shalom.
+                    <strong className="text-[#121212]">
+                      Pedido aprobado · Listo para el envío{readyLabel ? ` (${readyLabel})` : ''}:
+                    </strong>{' '}
+                    Tu prenda de catálogo fue separada y está lista para envío. Se entregará{' '}
+                    <strong className="text-[#121212]">2 días después</strong> de quedar lista para envío
+                    {estimatedDeliveryLabel ? ` (fecha estimada de entrega: ${estimatedDeliveryLabel}).` : '.'}
                   </p>
                 ) : activeOrder.status === 'CONFIRMED' ? (
                   <p>
-                    <strong className="text-[#121212]">Pago confirmado · Catálogo directo:</strong>{' '}
-                    Tu pedido corresponde a una prenda de stock directo y no pasa por etapas de confección DTF. Te avisaremos únicamente cuando entre en ruta de envío.
+                    <strong className="text-[#121212]">Pago registrado · En validación del taller:</strong>{' '}
+                    Revisaremos tu comprobante para aprobar tu pedido y dejarlo listo para el envío (la entrega se realiza 2 días después de quedar listo para envío).
                   </p>
                 ) : (
                   <p>
@@ -87,11 +105,38 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                 )}
               </div>
             ) : (
-              <OrderTracker
-                currentStatus={activeOrder.status}
-                orderNumber={activeOrder.orderNumber}
-                updatedAt={activeOrder.createdAt}
-              />
+              <div className="space-y-3">
+                <OrderTracker
+                  currentStatus={activeOrder.status}
+                  orderNumber={activeOrder.orderNumber}
+                  updatedAt={activeOrder.readyAt || activeOrder.updatedAt || activeOrder.createdAt}
+                />
+                {activeOrder.status !== 'PENDING_PAYMENT' && (
+                  <div className="rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-4 py-3 text-xs text-neutral-600 leading-relaxed">
+                    {activeOrder.status === 'READY' ? (
+                      <p>
+                        <strong className="text-[#121212]">
+                          Listo para el envío{readyLabel ? ` (${readyLabel})` : ''}:
+                        </strong>{' '}
+                        Tu prenda personalizada terminó confección y control de calidad. Se entregará{' '}
+                        <strong className="text-[#121212]">2 días después</strong>
+                        {estimatedDeliveryLabel ? ` (fecha estimada de entrega: ${estimatedDeliveryLabel}).` : '.'}
+                      </p>
+                    ) : activeOrder.status === 'IN_CUTTING' || activeOrder.status === 'DTF_PRINTING' ? (
+                      <p>
+                        <strong className="text-[#121212]">Pedido aprobado · En confección personalizada:</strong>{' '}
+                        Aprobamos tu comprobante. Una vez que tu pedido figure como{' '}
+                        <strong className="text-[#121212]">Listo para el envío</strong>, se entregará 2 días después.
+                      </p>
+                    ) : (
+                      <p>
+                        <strong className="text-[#121212]">Pago registrado · Por aprobar en taller:</strong>{' '}
+                        En breve validaremos tu comprobante. Una vez listo para el envío, se entregará 2 días después.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs font-sans">
@@ -108,7 +153,7 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                 </span>
               </div>
 
-              {activeOrder.hasCustomDtf === false ? (
+              {!isCustomOrder ? (
                 <div className="p-4 bg-[#fbfbfb] border border-[#e8e8e8] rounded-2xl space-y-1">
                   <span className="text-neutral-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
                     <Printer className="w-3.5 h-3.5" /> Modalidad de Compra
@@ -128,24 +173,31 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
 
               <div className="p-4 bg-[#fbfbfb] border border-[#e8e8e8] rounded-2xl space-y-1">
                 <span className="text-neutral-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> Despacho Estimado
+                  <Calendar className="w-3.5 h-3.5" />{' '}
+                  {activeOrder.status === 'READY' && readyLabel ? 'Listo para Envío' : 'Entrega Estimada'}
                 </span>
                 <strong className="text-neutral-900 block">
-                  {activeOrder.items[0]?.eventDate
-                    ? new Date(activeOrder.items[0].eventDate).toLocaleDateString('es-PE')
-                    : 'Envío 24–48 h'}
+                  {activeOrder.status === 'READY' && readyLabel
+                    ? readyLabel
+                    : '2 días después de Listo para Envío'}
                 </strong>
-                <span className="text-neutral-500">
+                {activeOrder.status === 'READY' && estimatedDeliveryLabel && (
+                  <span className="text-[#9A7634] font-semibold block">
+                    Entrega: {estimatedDeliveryLabel} (+2 días)
+                  </span>
+                )}
+                <span className="text-neutral-500 block">
                   {activeOrder.deliveryMode === 'SHALOM' && activeOrder.shalomAgencyAddress
-                    ? `Shalom: ${activeOrder.shalomAgencyAddress} · Lun–Sáb`
+                    ? `Shalom: ${activeOrder.shalomAgencyAddress} · Lun–Sáb (9am–7pm)`
                     : activeOrder.deliveryDistrict
-                    ? `Motorizado ${activeOrder.deliveryDistrict} · Lun–Sáb`
-                    : 'Entregas Lunes a Sábado'}
+                    ? `Motorizado ${activeOrder.deliveryDistrict} · Lun–Sáb (9am–7pm)`
+                    : 'Entregas Lunes a Sábado de 9am a 7pm'}
                 </span>
               </div>
             </div>
           </div>
-        ))
+          );
+        })
       ) : (
         <div className="p-8 border border-dashed border-neutral-300 rounded-3xl text-center text-xs text-neutral-500">
           No tienes ningún pedido activo en confección en este momento.

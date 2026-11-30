@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, AlertCircle, MessageCircle, X } from 'lucide-react';
 import { BrandFullScreenLoader, ConnectionFallbackCard } from '../../../components/ui/BrandStateViews';
-import { generateRejectionWhatsAppLink } from '../../../lib/utils/whatsapp-link';
 import { AdminTwoFactorModal, SecurityModalTab } from '../../../components/admin/modals/AdminTwoFactorModal';
 import { EventsTab, ConcertEventItem } from '../../../components/admin/EventsTab';
 import { CatalogTab, ProductItem } from '../../../components/admin/CatalogTab';
@@ -14,6 +12,7 @@ import { ProductRequestsTab } from '../../../features/requests/components/Produc
 import { AdminHeaderAndTabs } from '../../../features/production/components/AdminHeaderAndTabs';
 import { AdminStockTabContent, AdminAttributesTabContent } from '../../../features/production/components/AdminStockAndAttributesSections';
 import { AdminModalsManager } from '../../../features/production/components/AdminModalsManager';
+import { AdminFeedbackToast } from '../../../features/production/components/AdminFeedbackToast';
 import { useAdminProduction } from '../../../features/production/hooks/useAdminProduction';
 import { logout } from '../../../lib/auth/session';
 import { API_BASE } from '../../../lib/api';
@@ -55,6 +54,11 @@ export default function AdminProductionPage() {
     orderToCancel,
     setOrderToCancel,
     cancellingOrder,
+    orderToDelete,
+    setOrderToDelete,
+    deletingOrder,
+    showCleanupModal,
+    setShowCleanupModal,
     selectedTechnicalItem,
     setSelectedTechnicalItem,
     selectedReceiptItem,
@@ -69,6 +73,7 @@ export default function AdminProductionPage() {
     handleUpdateProductDiscount,
     updatingDiscountId,
     handleCancelOrder,
+    handleDeleteOrder,
     handleStartProductionWithStockDeduction,
     handleViewArtPresignedUrl,
     handleAdvanceStatus,
@@ -161,6 +166,8 @@ export default function AdminProductionPage() {
                 onAdvanceStatus={handleAdvanceStatus}
                 onStartProductionWithStockDeduction={handleStartProductionWithStockDeduction}
                 onSelectCancelOrder={(ord) => setOrderToCancel(ord)}
+                onSelectDeleteOrder={userRole === 'ADMIN' ? (ord) => setOrderToDelete(ord) : undefined}
+                onOpenCleanupModal={userRole === 'ADMIN' ? () => setShowCleanupModal(true) : undefined}
                 onViewArtPresignedUrl={handleViewArtPresignedUrl}
                 onOpenTechnicalSheet={(item) => setSelectedTechnicalItem(item)}
                 onOpenReceiptViewer={(item) => setSelectedReceiptItem(item)}
@@ -200,6 +207,9 @@ export default function AdminProductionPage() {
         selectedArtItem={selectedArtItem}
         orderToCancel={orderToCancel}
         cancellingOrder={cancellingOrder}
+        orderToDelete={orderToDelete}
+        deletingOrder={deletingOrder}
+        showCleanupModal={showCleanupModal}
         showReplenishModal={showReplenishModal}
         prefilledBatchData={prefilledBatchData}
         productToDelete={productToDelete}
@@ -214,6 +224,8 @@ export default function AdminProductionPage() {
         onCloseReceiptItem={() => setSelectedReceiptItem(null)}
         onCloseArtItem={() => setSelectedArtItem(null)}
         onCloseCancelOrder={() => setOrderToCancel(null)}
+        onCloseDeleteOrder={() => setOrderToDelete(null)}
+        onCloseCleanupModal={() => setShowCleanupModal(false)}
         onCloseReplenishModal={() => { setShowReplenishModal(false); setPrefilledBatchData(null); }}
         onCloseDeleteProduct={() => setProductToDelete(null)}
         onCloseDeleteEvent={() => setEventToDelete(null)}
@@ -226,6 +238,12 @@ export default function AdminProductionPage() {
           setSelectedReceiptItem((prev) => (prev ? { ...prev, receiptUrl: newDataUrl } : null));
         }}
         onConfirmCancelOrder={handleCancelOrder}
+        onConfirmDeleteOrder={handleDeleteOrder}
+        onCleanupOrdersSuccess={(msg) => {
+          setShowCleanupModal(false);
+          setFeedback({ type: 'success', text: msg });
+          loadAllAdminData(authToken);
+        }}
         onConfirmDeleteProduct={handleDeleteProduct}
         onConfirmDeleteEvent={handleDeleteEvent}
         onReplenishSuccess={(message) => { setFeedback({ type: 'success', text: message }); setPrefilledBatchData(null); setStockRefreshTick((prev) => prev + 1); }}
@@ -247,44 +265,11 @@ export default function AdminProductionPage() {
       )}
 
       {feedback && (
-        <div
-          role="status"
-          className={`fixed bottom-6 right-6 z-50 max-w-md w-[calc(100vw-3rem)] p-4 border text-xs font-semibold flex flex-col gap-3 rounded-2xl shadow-xl ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-              : 'bg-red-50 border-red-300 text-red-900'
-          }`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              {feedback.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              )}
-              <span className="leading-relaxed">{feedback.text}</span>
-            </div>
-            <button
-              type="button"
-              onClick={dismissFeedback}
-              aria-label="Cerrar notificación"
-              className="p-1 rounded-full text-neutral-500 hover:text-neutral-900 hover:bg-black/5 transition shrink-0 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          {cancelledNotificationTarget && feedback.type === 'success' && (
-            <a
-              href={generateRejectionWhatsAppLink(cancelledNotificationTarget)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-9 px-4 rounded-full bg-[#121212] hover:bg-[#262626] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition self-start"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-[#E6C987]" />
-              <span>Avisar por WhatsApp ({cancelledNotificationTarget.customerPhone})</span>
-            </a>
-          )}
-        </div>
+        <AdminFeedbackToast
+          feedback={feedback}
+          cancelledTarget={cancelledNotificationTarget}
+          onDismiss={dismissFeedback}
+        />
       )}
 
       <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-8 text-center text-[11px] text-neutral-400 font-sans">

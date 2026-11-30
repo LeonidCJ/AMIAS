@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateAccountCredentialsDto {
   @IsString({ message: 'Debes ingresar tu contraseña actual para confirmar los cambios.' })
@@ -8,6 +8,11 @@ export class UpdateAccountCredentialsDto {
   @IsOptional()
   @IsEmail({}, { message: 'Ingresa un correo electrónico válido.' })
   newEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20, { message: 'El número celular no puede superar los 20 caracteres.' })
+  newPhone?: string;
 
   @IsOptional()
   @IsString()

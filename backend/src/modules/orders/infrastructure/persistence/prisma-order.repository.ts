@@ -199,9 +199,8 @@ export class PrismaOrderRepository implements OrderRepository {
         where: { id: orderId },
         data: {
           status: status as PrismaOrderStatus,
-          ...(status === OrderStatus.CANCELLED
-            ? { cancellationReason: cleanReason, cancelledAt: new Date() }
-            : {}),
+          ...(status === OrderStatus.READY ? { readyAt: existing.readyAt ?? new Date() } : {}),
+          ...(status === OrderStatus.CANCELLED ? { cancellationReason: cleanReason, cancelledAt: new Date() } : {}),
         },
         include: { items: { include: { product: true, size: true } } },
       });
@@ -254,7 +253,7 @@ export class PrismaOrderRepository implements OrderRepository {
 
       const saved = await tx.order.update({
         where: { id: orderId },
-        data: { status: targetStatus as PrismaOrderStatus },
+        data: { status: targetStatus as PrismaOrderStatus, ...(targetStatus === OrderStatus.READY ? { readyAt: order.readyAt ?? new Date() } : {}) },
         include: { items: { include: { product: true, size: true } } },
       });
 

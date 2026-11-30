@@ -198,22 +198,41 @@ export class PrismaProductRepository implements ProductRepository {
     return mapProductRecordToDomain(updated);
   }
 
-  async deleteById(id: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+  async deleteById(id: string): Promise<{ mode: 'deleted' | 'archived'; productName: string }> {
+    return this.prisma.$transaction(async (tx) => {
       const existing = await tx.product.findUnique({ where: { id }, select: { id: true, name: true } });
       if (!existing) throw new NotFoundException('La prenda no fue encontrada.');
 
-      const orderItemsCount = await tx.orderItem.count({ where: { productId: id } });
-      if (orderItemsCount > 0) {
+      const activeOrderItemsCount = await tx.orderItem.count({
+        where: {
+          productId: id,
+          order: {
+            status: {
+              notIn: [PrismaOrderStatus.COMPLETED, PrismaOrderStatus.CANCELLED],
+            },
+          },
+        },
+      });
+      if (activeOrderItemsCount > 0) {
         throw new ConflictException(
-          `No se puede eliminar '${existing.name}' porque tiene pedidos registrados. Puedes desactivarla desde edición.`,
+          `No se puede quitar '${existing.name}' porque tiene ${activeOrderItemsCount} pedido(s) activo(s) o en producción. Finaliza esos pedidos primero.`,
         );
+      }
+
+      const totalOrderItemsCount = await tx.orderItem.count({ where: { productId: id } });
+      if (totalOrderItemsCount > 0) {
+        await tx.product.update({
+          where: { id },
+          data: { isActive: false },
+        });
+        return { mode: 'archived', productName: existing.name };
       }
 
       await tx.productSize.deleteMany({ where: { productId: id } });
       await tx.productCut.deleteMany({ where: { productId: id } });
       await tx.productColorVariant.deleteMany({ where: { productId: id } });
       await tx.product.delete({ where: { id } });
+      return { mode: 'deleted', productName: existing.name };
     });
   }
 }

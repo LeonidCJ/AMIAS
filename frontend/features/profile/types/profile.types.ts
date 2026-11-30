@@ -29,12 +29,15 @@ export interface ActiveOrderData {
   customerPhone?: string;
   cancellationReason?: string | null;
   cancelledAt?: string | null;
+  readyAt?: string | null;
+  estimatedDeliveryAt?: string | null;
+  updatedAt?: string | null;
   createdAt: string;
   items: {
     productName: string;
-    concertEventName: string;
-    eventVenue: string;
-    eventDate: string;
+    concertEventName?: string | null;
+    eventVenue?: string | null;
+    eventDate?: string | null;
     cutName: string;
     grammageGsm: number;
     colorName?: string | null;

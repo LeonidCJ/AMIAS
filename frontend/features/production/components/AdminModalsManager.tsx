@@ -12,6 +12,7 @@ import { RegisterBatchModal } from '../../../components/admin/modals/RegisterBat
 import { TechnicalSheetModal } from '../../../components/admin/modals/TechnicalSheetModal';
 import { ReceiptViewerModal } from '../../../components/admin/modals/ReceiptViewerModal';
 import { DtfArtworkViewerModal, DtfArtworkModalData } from '../../../components/admin/modals/DtfArtworkViewerModal';
+import { OrderCleanupModal } from '../../../components/admin/modals/OrderCleanupModal';
 import { PrefilledBatchData } from '../../inventory/types/batch.types';
 
 export interface AdminModalsManagerProps {
@@ -23,6 +24,9 @@ export interface AdminModalsManagerProps {
   selectedArtItem?: DtfArtworkModalData | null;
   orderToCancel: { orderId: string; orderNumber: string } | null;
   cancellingOrder: boolean;
+  orderToDelete?: { orderId: string; orderNumber: string } | null;
+  deletingOrder?: boolean;
+  showCleanupModal?: boolean;
   showReplenishModal: boolean;
   prefilledBatchData?: PrefilledBatchData | null;
   productToDelete: ProductItem | null;
@@ -37,6 +41,8 @@ export interface AdminModalsManagerProps {
   onCloseReceiptItem: () => void;
   onCloseArtItem?: () => void;
   onCloseCancelOrder: () => void;
+  onCloseDeleteOrder?: () => void;
+  onCloseCleanupModal?: () => void;
   onCloseReplenishModal: () => void;
   onCloseDeleteProduct: () => void;
   onCloseDeleteEvent: () => void;
@@ -46,6 +52,8 @@ export interface AdminModalsManagerProps {
   onSelectCancelOrder: (ord: { orderId: string; orderNumber: string }) => void;
   onReceiptImageUpdated: (orderId: string, newDataUrl: string) => void;
   onConfirmCancelOrder: (reason: string) => void;
+  onConfirmDeleteOrder?: () => void;
+  onCleanupOrdersSuccess?: (message: string) => void;
   onConfirmDeleteProduct: () => void;
   onConfirmDeleteEvent: () => void;
   onReplenishSuccess: (message: string) => void;
@@ -62,6 +70,9 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
   selectedArtItem,
   orderToCancel,
   cancellingOrder,
+  orderToDelete,
+  deletingOrder = false,
+  showCleanupModal = false,
   showReplenishModal,
   prefilledBatchData,
   productToDelete,
@@ -76,6 +87,8 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
   onCloseReceiptItem,
   onCloseArtItem,
   onCloseCancelOrder,
+  onCloseDeleteOrder,
+  onCloseCleanupModal,
   onCloseReplenishModal,
   onCloseDeleteProduct,
   onCloseDeleteEvent,
@@ -85,6 +98,8 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
   onSelectCancelOrder,
   onReceiptImageUpdated,
   onConfirmCancelOrder,
+  onConfirmDeleteOrder,
+  onCleanupOrdersSuccess,
   onConfirmDeleteProduct,
   onConfirmDeleteEvent,
   onReplenishSuccess,
@@ -117,6 +132,24 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
           isCancelling={cancellingOrder}
           onConfirm={onConfirmCancelOrder}
           onClose={onCloseCancelOrder}
+        />
+      )}
+      {orderToDelete && onConfirmDeleteOrder && onCloseDeleteOrder && (
+        <ConfirmDeleteModal
+          title="¿Eliminar Pedido Entregado?"
+          itemName={orderToDelete.orderNumber}
+          description="¿Deseas eliminar permanentemente del historial el pedido"
+          confirmButtonText="Sí, Eliminar Pedido"
+          isDeleting={deletingOrder}
+          onConfirm={onConfirmDeleteOrder}
+          onCancel={onCloseDeleteOrder}
+        />
+      )}
+      {showCleanupModal && onCloseCleanupModal && onCleanupOrdersSuccess && (
+        <OrderCleanupModal
+          authToken={authToken}
+          onSuccess={onCleanupOrdersSuccess}
+          onClose={onCloseCleanupModal}
         />
       )}
       {showReplenishModal && (

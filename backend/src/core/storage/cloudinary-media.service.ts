@@ -207,4 +207,35 @@ export class CloudinaryMediaService {
       format: ext,
     });
   }
+
+  async destroyPrivateAssets(storedRefs: (string | null | undefined)[]): Promise<number> {
+    if (!this.configured) return 0;
+    const uniqueRefs = Array.from(
+      new Set(storedRefs.filter((r): r is string => Boolean(r && r.startsWith('cld-private://')))),
+    );
+    let destroyed = 0;
+
+    for (const ref of uniqueRefs) {
+      const rawBody = ref.slice('cld-private://'.length);
+      const [pathPart] = rawBody.split('|');
+      const slashIdx = pathPart.indexOf('/');
+      if (slashIdx === -1) continue;
+      const resourceType = pathPart.slice(0, slashIdx) === 'raw' ? 'raw' : 'image';
+      const publicId = pathPart.slice(slashIdx + 1);
+      if (!publicId) continue;
+
+      try {
+        await cloudinary.uploader.destroy(publicId, {
+          resource_type: resourceType,
+          type: 'private',
+          invalidate: true,
+        });
+        destroyed += 1;
+      } catch (err: any) {
+        this.logger.warn(`No se pudo eliminar asset privado '${publicId}': ${err?.message || err}`);
+      }
+    }
+
+    return destroyed;
+  }
 }

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -24,6 +25,10 @@ import { GetWorkshopQueueUseCase } from '../application/use-cases/get-workshop-q
 import { UpdateOrderStatusUseCase } from '../application/use-cases/update-order-status.use-case';
 import { StartProductionUseCase } from '../application/use-cases/start-production.use-case';
 import { GetArtPresignedUrlUseCase } from '../application/use-cases/get-art-presigned-url.use-case';
+import {
+  OrderCleanupScope,
+  OrderCleanupUseCase,
+} from '../application/use-cases/order-cleanup.use-case';
 import { JwtAuthGuard } from '../../auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/infrastructure/guards/roles.guard';
 import { Roles } from '../../auth/infrastructure/decorators/roles.decorator';
@@ -41,6 +46,7 @@ export class OrdersController {
     private readonly updateOrderStatusUseCase: UpdateOrderStatusUseCase,
     private readonly startProductionUseCase: StartProductionUseCase,
     private readonly getArtPresignedUrlUseCase: GetArtPresignedUrlUseCase,
+    private readonly orderCleanupUseCase: OrderCleanupUseCase,
     private readonly notificationRepo: PrismaNotificationRepository,
     private readonly jwtService: JwtService,
   ) {}
@@ -194,6 +200,27 @@ export class OrdersController {
       message: 'Order status updated successfully',
       order,
     };
+  }
+
+  @Get('workshop/orders/cleanup-summary')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async getCleanupSummary() {
+    return this.orderCleanupUseCase.getCleanupSummary();
+  }
+
+  @Delete('workshop/orders/cleanup/history')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async cleanupOrderHistory(@Query('scope') scope?: OrderCleanupScope) {
+    return this.orderCleanupUseCase.cleanupHistory(scope || 'ALL_HISTORY');
+  }
+
+  @Delete('workshop/orders/:orderId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async deleteWorkshopOrder(@Param('orderId') orderId: string) {
+    return this.orderCleanupUseCase.deleteOrderById(orderId);
   }
 
   // Client notifications (JWT scoped to authenticated owner)
