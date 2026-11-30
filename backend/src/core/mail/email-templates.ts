@@ -9,8 +9,14 @@ export interface OrderEmailTemplateInput {
   orderNumber: string;
   status: string;
   reason?: string;
+  deliveryMode?: string | null;
   deliveryDistrict?: string | null;
   deliveryAddress?: string | null;
+  deliveryReference?: string | null;
+  recipientDni?: string | null;
+  recipientFullName?: string | null;
+  recipientPhone?: string | null;
+  shalomAgencyAddress?: string | null;
   siteUrl: string;
 }
 
@@ -98,11 +104,27 @@ export function buildOrderStatusEmailTemplate(
   const safeName = escapeHtml(input.customerName);
   const safeOrder = escapeHtml(input.orderNumber);
   const profileUrl = `${input.siteUrl.replace(/\/$/, '')}/profile`;
-  const addressParts = [input.deliveryAddress?.trim(), input.deliveryDistrict?.trim()].filter(Boolean);
-  const deliveryLine =
-    addressParts.length > 0
-      ? `<p style="margin:12px 0 0 0;padding:12px;background-color:#f8f6f0;border:1px solid #e6d7b3;border-radius:8px;"><strong>Referencia de entrega / recojo:</strong> ${escapeHtml(addressParts.join(' — '))}</p>`
-      : '';
+  const isShalom = input.deliveryMode === 'SHALOM' || Boolean(input.shalomAgencyAddress?.trim());
+  const scheduleHtml =
+    '<p style="margin:12px 0 0 0;font-size:12px;color:#525252;"><strong>Horario de entregas:</strong> Lunes a Sábado (domingos no trabajamos).</p>';
+
+  let deliveryLine = '';
+  if (isShalom && input.shalomAgencyAddress?.trim()) {
+    const recipientParts = [
+      input.recipientFullName?.trim(),
+      input.recipientDni ? `DNI ${input.recipientDni.trim()}` : null,
+      input.recipientPhone?.trim() ? `Cel. ${input.recipientPhone.trim()}` : null,
+    ].filter(Boolean);
+    deliveryLine = `<p style="margin:12px 0 0 0;padding:12px;background-color:#f8f6f0;border:1px solid #e6d7b3;border-radius:8px;"><strong>Envío por Shalom (pago en destino):</strong> ${escapeHtml(input.shalomAgencyAddress.trim())}${recipientParts.length ? `<br/><span>Destinatario: ${escapeHtml(recipientParts.join(' · '))}</span>` : ''}</p>`;
+  } else {
+    const addressParts = [input.deliveryAddress?.trim(), input.deliveryDistrict?.trim()].filter(Boolean);
+    if (addressParts.length > 0) {
+      const refText = input.deliveryReference?.trim()
+        ? `<br/><span>Ref.: ${escapeHtml(input.deliveryReference.trim())}</span>`
+        : '';
+      deliveryLine = `<p style="margin:12px 0 0 0;padding:12px;background-color:#f8f6f0;border:1px solid #e6d7b3;border-radius:8px;"><strong>Delivery Motorizado Lima:</strong> ${escapeHtml(addressParts.join(' — '))}${refText}</p>`;
+    }
+  }
 
   if (input.status === 'IN_CUTTING') {
     return {
@@ -127,6 +149,8 @@ export function buildOrderStatusEmailTemplate(
         bodyHtml: `
           <p style="margin:0 0 12px 0;">Hola ${safeName}, tu prenda del pedido <strong>${safeOrder}</strong> terminó confección, estampado térmico DTF y control de calidad.</p>
           <p style="margin:0;">En breve nuestro equipo coordinará el despacho o te notificará cuando salga en camino para entrega o recojo.</p>
+          ${deliveryLine}
+          ${scheduleHtml}
         `,
         ctaLabel: 'Ver Estado del Pedido',
         ctaUrl: profileUrl,
@@ -144,6 +168,7 @@ export function buildOrderStatusEmailTemplate(
         bodyHtml: `
           <p style="margin:0;">Hola ${safeName}, tu pedido <strong>${safeOrder}</strong> ya salió de nuestro taller y está en camino / disponible para que lo recibas o recojas según lo coordinado.</p>
           ${deliveryLine}
+          ${scheduleHtml}
         `,
         ctaLabel: 'Ver Mis Pedidos',
         ctaUrl: profileUrl,

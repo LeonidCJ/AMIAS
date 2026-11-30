@@ -1,3 +1,5 @@
+import { DeliveryMode } from '../../../lib/delivery/delivery-policy';
+
 export interface CartItem {
   productId: string;
   productName: string;
@@ -22,6 +24,9 @@ export interface ConfirmedOrderSummary {
   customerPhone: string;
   operationCode: string;
   totalAmount: number;
+  shippingCost?: number;
+  deliveryMode?: DeliveryMode;
+  deliveryDestination?: string;
   items: CartItem[];
   waLink: string;
 }

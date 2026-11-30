@@ -12,6 +12,10 @@ import { PrismaService } from '../../../../prisma/prisma.service';
 import { OrderPrismaMapper } from './order-prisma.mapper';
 import { PrismaNotificationRepository } from './prisma-notification.repository';
 import { enrichOrderItemsForCalculation } from './custom-dtf-product.helper';
+import {
+  findCustomerProfileAndOrdersQuery,
+  updateCustomerPreferencesQuery,
+} from './customer-preferences.helper';
 
 @Injectable()
 export class PrismaOrderRepository implements OrderRepository {
@@ -24,6 +28,15 @@ export class PrismaOrderRepository implements OrderRepository {
     customerName: string;
     customerPhone: string;
     totalAmount: number;
+    shippingCost?: number;
+    deliveryMode?: 'LIMA_COURIER' | 'SHALOM';
+    deliveryDistrict?: string | null;
+    deliveryAddress?: string | null;
+    deliveryReference?: string | null;
+    recipientDni?: string | null;
+    recipientFullName?: string | null;
+    recipientPhone?: string | null;
+    shalomAgencyAddress?: string | null;
     userId?: string;
     items: ResolvedOrderItemData[];
   }): Promise<OrderEntity> {
@@ -44,6 +57,15 @@ export class PrismaOrderRepository implements OrderRepository {
           customerName: orderData.customerName,
           customerPhone: orderData.customerPhone,
           totalAmount: orderData.totalAmount,
+          shippingCost: orderData.shippingCost ?? 0,
+          deliveryMode: orderData.deliveryMode || 'LIMA_COURIER',
+          deliveryDistrict: orderData.deliveryDistrict ?? null,
+          deliveryAddress: orderData.deliveryAddress ?? null,
+          deliveryReference: orderData.deliveryReference ?? null,
+          recipientDni: orderData.recipientDni ?? null,
+          recipientFullName: orderData.recipientFullName ?? null,
+          recipientPhone: orderData.recipientPhone ?? null,
+          shalomAgencyAddress: orderData.shalomAgencyAddress ?? null,
           ...(orderData.userId ? { userId: orderData.userId } : {}),
           status: PrismaOrderStatus.PENDING_PAYMENT,
           items: {
@@ -230,66 +252,13 @@ export class PrismaOrderRepository implements OrderRepository {
     orders: any[];
     phoneFilter: string;
   }> {
-    const cleanId = identifier.trim();
-    const user = await this.prisma.user.findFirst({
-      where: { OR: [{ id: cleanId }, { customerPhone: cleanId }, { email: cleanId }] },
-      include: { preferredCut: true, preferredSize: true },
-    });
-
-    const phoneFilter = user?.customerPhone || cleanId;
-    const userIdFilter = user?.id;
-
-    // Aislamiento estricto por usuario: nunca mezclar órdenes de otro userId ni por teléfono compartido
-    const orders = await this.prisma.order.findMany({
-      where: userIdFilter
-        ? { userId: userIdFilter }
-        : { customerPhone: phoneFilter, userId: null },
-      include: {
-        items: {
-          include: {
-            product: { include: { concertEvent: true, cut: true, color: true } },
-            size: true,
-            color: true,
-          },
-        },
-        paymentReceipt: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    return { user, orders, phoneFilter };
+    return findCustomerProfileAndOrdersQuery(this.prisma, identifier);
   }
 
   async updateCustomerPreferences(
     identifier: string,
     dto: CustomerPreferencesUpdateInput,
   ): Promise<any | null> {
-    const cleanId = identifier.trim();
-    const user = await this.prisma.user.findFirst({
-      where: { OR: [{ id: cleanId }, { customerPhone: cleanId }, { email: cleanId }] },
-    });
-
-    if (!user) return null;
-
-    return this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        ...(dto.customerName !== undefined && dto.customerName.trim()
-          ? { customerName: dto.customerName.trim() }
-          : {}),
-        ...(dto.alias !== undefined
-          ? { alias: dto.alias.trim().slice(0, 16) || null }
-          : {}),
-        ...(dto.customerPhone !== undefined
-          ? { customerPhone: dto.customerPhone.trim() }
-          : {}),
-        ...(dto.preferredCutId ? { preferredCutId: dto.preferredCutId } : {}),
-        ...(dto.preferredSizeId ? { preferredSizeId: dto.preferredSizeId } : {}),
-        ...(dto.deliveryAddress !== undefined ? { deliveryAddress: dto.deliveryAddress.trim() } : {}),
-        ...(dto.deliveryDistrict !== undefined ? { deliveryDistrict: dto.deliveryDistrict.trim() } : {}),
-        ...(dto.deliveryReference !== undefined ? { deliveryReference: dto.deliveryReference.trim() } : {}),
-      },
-      include: { preferredCut: true, preferredSize: true },
-    });
+    return updateCustomerPreferencesQuery(this.prisma, identifier, dto);
   }
 }

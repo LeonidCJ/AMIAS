@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ORDER_REPOSITORY, OrderRepository } from '../../domain/order.repository';
 import { OrderEntity } from '../../domain/order.entity';
+import { resolveOrderDelivery } from '../../domain/delivery-policy';
 import { CreateOrderDto } from '../dtos/create-order.dto';
 import { CloudinaryMediaService } from '../../../../core/storage/cloudinary-media.service';
 
@@ -14,7 +15,8 @@ export class CreateOrderUseCase {
   ) {}
 
   async execute(dto: CreateOrderDto, userId?: string): Promise<OrderEntity> {
-    const { totalAmount, itemsData } =
+    const resolvedDelivery = resolveOrderDelivery(dto);
+    const { totalAmount: itemsSubtotal, itemsData } =
       await this.orderRepository.resolveOrderItemsAndCalculateTotal(dto.items);
 
     const persistedItems = await Promise.all(
@@ -37,10 +39,21 @@ export class CreateOrderUseCase {
       }),
     );
 
+    const finalTotal = Number((itemsSubtotal + resolvedDelivery.shippingCost).toFixed(2));
+
     return this.orderRepository.save({
       customerName: dto.customerName.trim(),
       customerPhone: dto.customerPhone.trim(),
-      totalAmount,
+      totalAmount: finalTotal,
+      shippingCost: resolvedDelivery.shippingCost,
+      deliveryMode: resolvedDelivery.deliveryMode,
+      deliveryDistrict: resolvedDelivery.deliveryDistrict,
+      deliveryAddress: resolvedDelivery.deliveryAddress,
+      deliveryReference: resolvedDelivery.deliveryReference,
+      recipientDni: resolvedDelivery.recipientDni,
+      recipientFullName: resolvedDelivery.recipientFullName,
+      recipientPhone: resolvedDelivery.recipientPhone,
+      shalomAgencyAddress: resolvedDelivery.shalomAgencyAddress,
       userId,
       items: persistedItems,
     });

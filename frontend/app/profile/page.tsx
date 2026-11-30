@@ -14,6 +14,12 @@ import {
 import { ProfileOrdersSubtab } from '../../features/profile/components/ProfileOrdersSubtab';
 import { ProfilePreferencesSubtabs } from '../../features/profile/components/ProfilePreferencesSubtabs';
 import { ProfileSidebarNav } from '../../features/profile/components/ProfileSidebarNav';
+import {
+  DeliveryFormValues,
+  EMPTY_DELIVERY_VALUES,
+  profileToDeliveryValues,
+  validateDeliveryValues,
+} from '../../lib/delivery/delivery-policy';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -46,9 +52,7 @@ export default function ProfilePage() {
   const [formName, setFormName] = useState('');
   const [formAlias, setFormAlias] = useState('');
   const [formPhone, setFormPhone] = useState('');
-  const [formAddress, setFormAddress] = useState('');
-  const [formDistrict, setFormDistrict] = useState('');
-  const [formReference, setFormReference] = useState('');
+  const [deliveryForm, setDeliveryForm] = useState<DeliveryFormValues>(EMPTY_DELIVERY_VALUES);
   const [isUpdatingSecurity, setIsUpdatingSecurity] = useState(false);
 
   const [feedback, setServerFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -87,9 +91,7 @@ export default function ProfilePage() {
           ? [pData.activeOrder]
           : [];
         setActiveOrders(
-          rawActive.filter(
-            (o) => o.status !== 'READY' && o.status !== 'COMPLETED' && o.status !== 'CANCELLED',
-          ),
+          rawActive.filter((o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED'),
         );
         setCompletedOrders(pData.completedOrdersHistory || []);
         setCancelledOrders(pData.cancelledOrders || []);
@@ -100,9 +102,7 @@ export default function ProfilePage() {
         if (pData.profile.alias !== undefined) localStorage.setItem('user_alias', pData.profile.alias || '');
         if (pData.profile.customerName) localStorage.setItem('user_name', pData.profile.customerName);
         window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
-        setFormAddress(pData.profile.deliveryAddress || '');
-        setFormDistrict(pData.profile.deliveryDistrict || '');
-        setFormReference(pData.profile.deliveryReference || '');
+        setDeliveryForm(profileToDeliveryValues(pData.profile));
 
         if (pData.profile.preferredCut) setSelectedCutId(pData.profile.preferredCut.id);
         if (pData.profile.preferredSize) setSelectedSizeId(pData.profile.preferredSize.id);
@@ -127,11 +127,12 @@ export default function ProfilePage() {
           customerPhone: formPhone,
         };
       } else if (type === 'address') {
-        bodyPayload = {
-          deliveryAddress: formAddress,
-          deliveryDistrict: formDistrict,
-          deliveryReference: formReference,
-        };
+        const validationErr = validateDeliveryValues(deliveryForm, false);
+        if (validationErr) {
+          setServerFeedback({ type: 'error', text: validationErr });
+          return;
+        }
+        bodyPayload = { ...deliveryForm };
       }
 
       await ordersApi.updateMyPreferences(bodyPayload, token);
@@ -254,15 +255,13 @@ export default function ProfilePage() {
                 formName={formName}
                 formAlias={formAlias}
                 formPhone={formPhone}
-                formAddress={formAddress}
-                formReference={formReference}
+                deliveryForm={deliveryForm}
                 onChangeCutId={setSelectedCutId}
                 onChangeSizeId={setSelectedSizeId}
                 onChangeName={setFormName}
                 onChangeAlias={setFormAlias}
                 onChangePhone={setFormPhone}
-                onChangeAddress={setFormAddress}
-                onChangeReference={setFormReference}
+                onChangeDeliveryForm={setDeliveryForm}
                 onSavePreferences={handleSavePreferences}
                 onUpdateCredentials={handleUpdateCredentials}
               />

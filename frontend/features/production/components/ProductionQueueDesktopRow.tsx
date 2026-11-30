@@ -106,6 +106,15 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
         <span className="text-[10px] text-neutral-400 font-mono block whitespace-nowrap">
           {item.customerPhone}
         </span>
+        {item.deliveryMode === 'SHALOM' && item.shalomAgencyAddress ? (
+          <span className="text-[10px] text-[#9A7634] font-medium block truncate max-w-[200px]" title={item.shalomAgencyAddress}>
+            Shalom · {item.shalomAgencyAddress}
+          </span>
+        ) : item.deliveryDistrict ? (
+          <span className="text-[10px] text-neutral-500 font-medium block truncate max-w-[200px]" title={item.deliveryAddress || item.deliveryDistrict}>
+            Lima · {item.deliveryDistrict}
+          </span>
+        ) : null}
       </td>
 
       {/* Product & Cut */}

@@ -3,6 +3,8 @@ import { Save } from 'lucide-react';
 import { ProfileTabKey } from '../types/profile.types';
 import { ProfileAccountSecurityCard } from './ProfileAccountSecurityCard';
 import { TwoFactorSetupCard } from '../../auth/components/TwoFactorSetupCard';
+import { DeliverySelectorSection } from '../../../components/delivery/DeliverySelectorSection';
+import { DeliveryFormValues } from '../../../lib/delivery/delivery-policy';
 
 interface ProfilePreferencesSubtabsProps {
   activeTab: ProfileTabKey;
@@ -22,15 +24,13 @@ interface ProfilePreferencesSubtabsProps {
   formName: string;
   formAlias: string;
   formPhone: string;
-  formAddress: string;
-  formReference: string;
+  deliveryForm: DeliveryFormValues;
   onChangeCutId: (val: string) => void;
   onChangeSizeId: (val: string) => void;
   onChangeName: (val: string) => void;
   onChangeAlias: (val: string) => void;
   onChangePhone: (val: string) => void;
-  onChangeAddress: (val: string) => void;
-  onChangeReference: (val: string) => void;
+  onChangeDeliveryForm: (next: DeliveryFormValues) => void;
   onSavePreferences: (type: 'sizing' | 'personal' | 'address') => void;
   onUpdateCredentials: (payload: {
     currentPassword: string;
@@ -51,15 +51,13 @@ export const ProfilePreferencesSubtabs: React.FC<ProfilePreferencesSubtabsProps>
   formName,
   formAlias,
   formPhone,
-  formAddress,
-  formReference,
+  deliveryForm,
   onChangeCutId,
   onChangeSizeId,
   onChangeName,
   onChangeAlias,
   onChangePhone,
-  onChangeAddress,
-  onChangeReference,
+  onChangeDeliveryForm,
   onSavePreferences,
   onUpdateCredentials,
 }) => {
@@ -230,33 +228,16 @@ export const ProfilePreferencesSubtabs: React.FC<ProfilePreferencesSubtabsProps>
   if (activeTab === 'address') {
     return (
       <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
-        <h2 className="text-xl font-bold uppercase text-[#121212]">Dirección de Entrega</h2>
-        <div className="space-y-4 text-xs font-sans">
-          <div className="space-y-1">
-            <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">
-              Dirección y Distrito en Lima
-            </label>
-            <input
-              type="text"
-              value={formAddress}
-              onChange={(e) => onChangeAddress(e.target.value)}
-              placeholder="Av. Petit Thouars 1850, Dpto 402 - Lince"
-              className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">
-              Referencia de Despacho
-            </label>
-            <input
-              type="text"
-              value={formReference}
-              onChange={(e) => onChangeReference(e.target.value)}
-              placeholder="Frente al parque, portón negro"
-              className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] rounded-xl"
-            />
-          </div>
+        <div className="space-y-1">
+          <h2 className="text-xl font-bold uppercase text-[#121212]">
+            Dirección y Modalidad de Entrega
+          </h2>
+          <p className="text-xs text-neutral-500">
+            Elige envío en Lima por motorizado (S/ 12) o envío a provincia / otros distritos por agencia Shalom.
+          </p>
         </div>
+
+        <DeliverySelectorSection values={deliveryForm} onChange={onChangeDeliveryForm} />
 
         <button
           onClick={() => onSavePreferences('address')}

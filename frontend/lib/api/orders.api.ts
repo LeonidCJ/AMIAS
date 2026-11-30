@@ -1,6 +1,17 @@
 import { apiRequest } from './http-client';
 
-export interface CreateCheckoutOrderPayload {
+export interface DeliveryPreferencesPayload {
+  deliveryMode?: 'LIMA_COURIER' | 'SHALOM';
+  deliveryAddress?: string;
+  deliveryDistrict?: string;
+  deliveryReference?: string;
+  recipientDni?: string;
+  recipientFullName?: string;
+  recipientPhone?: string;
+  shalomAgencyAddress?: string;
+}
+
+export interface CreateCheckoutOrderPayload extends DeliveryPreferencesPayload {
   customerName: string;
   customerPhone: string;
   items: {
@@ -26,6 +37,10 @@ export const ordersApi = {
         customerName: string;
         customerPhone: string;
         totalAmount: number;
+        shippingCost?: number;
+        deliveryMode?: 'LIMA_COURIER' | 'SHALOM';
+        deliveryDistrict?: string | null;
+        shalomAgencyAddress?: string | null;
         status: string;
       };
     }>('/orders/checkout', {
@@ -84,14 +99,12 @@ export const ordersApi = {
   },
 
   updateMyPreferences(
-    payload: {
+    payload: DeliveryPreferencesPayload & {
       customerName?: string;
+      alias?: string;
       customerPhone?: string;
       preferredCutId?: string;
       preferredSizeId?: string;
-      deliveryAddress?: string;
-      deliveryDistrict?: string;
-      deliveryReference?: string;
     },
     token: string,
   ) {
@@ -105,14 +118,12 @@ export const ordersApi = {
 
   updateCustomerPreferences(
     identifier: string,
-    payload: {
+    payload: DeliveryPreferencesPayload & {
       customerName?: string;
+      alias?: string;
       customerPhone?: string;
       preferredCutId?: string;
       preferredSizeId?: string;
-      deliveryAddress?: string;
-      deliveryDistrict?: string;
-      deliveryReference?: string;
     },
     token?: string,
   ) {

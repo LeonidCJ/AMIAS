@@ -192,6 +192,25 @@ export const TechnicalSheetModal: React.FC<TechnicalSheetModalProps> = ({
           pressureSpec={pressureSpec}
         />
 
+        {(item.deliveryDistrict || item.shalomAgencyAddress) && (
+          <div className="p-3 border border-[#e5e5e5] bg-[#fafafa] rounded-xl text-xs space-y-1">
+            <span className="text-[10px] font-mono uppercase tracking-widest font-bold text-[#9A7634] block">
+              DESPACHO (LUNES A SÁBADO)
+            </span>
+            {item.deliveryMode === 'SHALOM' ? (
+              <p className="text-neutral-800">
+                <strong>Agencia Shalom (pago en destino):</strong> {item.shalomAgencyAddress} — Destinatario:{' '}
+                {item.recipientFullName} · DNI {item.recipientDni} · Cel. {item.recipientPhone}
+              </p>
+            ) : (
+              <p className="text-neutral-800">
+                <strong>Motorizado Lima (S/ 12):</strong> {item.deliveryDistrict} — {item.deliveryAddress}
+                {item.deliveryReference ? ` (Ref.: ${item.deliveryReference})` : ''}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Modal Action Footer */}
         <div className="no-print pt-2 border-t border-[#e8e8e8] flex flex-col sm:flex-row items-center justify-between gap-3">
           <span className="text-[11px] text-neutral-500 flex items-center gap-1.5">

@@ -6,9 +6,14 @@ export interface UserProfileData {
   email: string;
   preferredCut: { id: string; name: string; grammageGsm: number } | null;
   preferredSize: { id: string; label: string; chestCm: number; lengthCm: number; shoulderCm: number } | null;
+  deliveryMode?: 'LIMA_COURIER' | 'SHALOM';
   deliveryAddress: string;
   deliveryDistrict: string;
   deliveryReference: string;
+  recipientDni?: string;
+  recipientFullName?: string;
+  recipientPhone?: string;
+  shalomAgencyAddress?: string;
 }
 
 export interface ActiveOrderData {
@@ -16,6 +21,11 @@ export interface ActiveOrderData {
   orderNumber: string;
   status: string;
   totalAmount: number;
+  shippingCost?: number;
+  deliveryMode?: string;
+  deliveryDistrict?: string;
+  deliveryAddress?: string;
+  shalomAgencyAddress?: string;
   customerPhone?: string;
   cancellationReason?: string | null;
   cancelledAt?: string | null;

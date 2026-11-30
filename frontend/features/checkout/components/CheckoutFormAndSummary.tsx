@@ -3,6 +3,8 @@
 import React from 'react';
 import { Upload, AlertCircle, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { CartItem } from '../types/checkout.types';
+import { DeliverySelectorSection } from '../../../components/delivery/DeliverySelectorSection';
+import { DeliveryFormValues } from '../../../lib/delivery/delivery-policy';
 import { CheckoutPaymentMethodsBox } from './CheckoutPaymentMethodsBox';
 import { CheckoutOrderSummaryCard } from './CheckoutOrderSummaryCard';
 
@@ -10,9 +12,12 @@ export interface CheckoutFormAndSummaryProps {
   cartItems: CartItem[];
   loadingItems: boolean;
   isCartMode?: boolean;
+  subtotalAmount: number;
+  shippingCost: number;
   totalAmount: number;
   customerName: string;
   customerPhone: string;
+  deliveryForm: DeliveryFormValues;
   autofilledFromAccount?: boolean;
   operationCode: string;
   voucherFile: File | null;
@@ -21,6 +26,7 @@ export interface CheckoutFormAndSummaryProps {
   errorMessage: string | null;
   onChangeCustomerName: (val: string) => void;
   onChangeCustomerPhone: (val: string) => void;
+  onChangeDeliveryForm: (next: DeliveryFormValues) => void;
   onChangeOperationCode: (val: string) => void;
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onUpdateItemQuantity?: (index: number, nextQuantity: number) => void;
@@ -32,9 +38,12 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
   cartItems,
   loadingItems,
   isCartMode = false,
+  subtotalAmount,
+  shippingCost,
   totalAmount,
   customerName,
   customerPhone,
+  deliveryForm,
   autofilledFromAccount = false,
   operationCode,
   voucherFile,
@@ -43,6 +52,7 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
   errorMessage,
   onChangeCustomerName,
   onChangeCustomerPhone,
+  onChangeDeliveryForm,
   onChangeOperationCode,
   onFileChange,
   onUpdateItemQuantity,
@@ -121,7 +131,23 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="pt-2 border-t border-[#efefef] space-y-3">
+            <div>
+              <span className="text-[10px] uppercase tracking-[0.18em] font-bold text-[#9A7634] block">
+                Modalidad y Dirección de Entrega
+              </span>
+              <h3 className="text-sm font-bold text-[#121212] mt-0.5">
+                Lima (Motorizado S/ 12) o Provincia (Shalom)
+              </h3>
+            </div>
+            <DeliverySelectorSection
+              values={deliveryForm}
+              onChange={onChangeDeliveryForm}
+              requireForCheckout
+            />
+          </div>
+
+          <div className="space-y-1 pt-2 border-t border-[#efefef]">
             <label className="text-xs uppercase font-bold text-neutral-700 block">
               Número de Operación del Voucher * (Yape / Plin / Banco)
             </label>
@@ -201,6 +227,9 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
         cartItems={cartItems}
         loadingItems={loadingItems}
         isCartMode={isCartMode}
+        subtotalAmount={subtotalAmount}
+        shippingCost={shippingCost}
+        deliveryMode={deliveryForm.deliveryMode}
         totalAmount={totalAmount}
         onUpdateItemQuantity={onUpdateItemQuantity}
         onRemoveItem={onRemoveItem}

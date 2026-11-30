@@ -2,6 +2,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsObject,
@@ -70,4 +71,45 @@ export class CreateOrderDto {
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items!: CreateOrderItemDto[];
+
+  @IsOptional()
+  @IsIn(['LIMA_COURIER', 'SHALOM'], {
+    message: 'Modalidad de envío inválida (usa LIMA_COURIER o SHALOM).',
+  })
+  deliveryMode?: 'LIMA_COURIER' | 'SHALOM';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  deliveryDistrict?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  deliveryAddress?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  deliveryReference?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  recipientDni?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  recipientFullName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  recipientPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(220)
+  shalomAgencyAddress?: string;
 }

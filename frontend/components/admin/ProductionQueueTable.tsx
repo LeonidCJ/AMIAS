@@ -10,6 +10,15 @@ export interface QueueItem {
   customerName: string;
   customerPhone: string;
   orderStatus: 'CONFIRMED' | 'IN_CUTTING' | 'DTF_PRINTING' | 'READY' | 'COMPLETED' | 'CANCELLED' | string;
+  shippingCost?: number;
+  deliveryMode?: 'LIMA_COURIER' | 'SHALOM' | string;
+  deliveryDistrict?: string | null;
+  deliveryAddress?: string | null;
+  deliveryReference?: string | null;
+  recipientDni?: string | null;
+  recipientFullName?: string | null;
+  recipientPhone?: string | null;
+  shalomAgencyAddress?: string | null;
   itemId: string;
   productId: string;
   productName: string;

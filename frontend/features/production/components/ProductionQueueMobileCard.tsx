@@ -119,6 +119,15 @@ export const ProductionQueueMobileCard: React.FC<ProductionQueueMobileCardProps>
         <span className="text-[11px] text-neutral-600 block">
           {item.productName} — {item.cutName} ({item.grammageGsm}g)
         </span>
+        {item.deliveryMode === 'SHALOM' && item.shalomAgencyAddress ? (
+          <span className="text-[11px] text-[#9A7634] font-medium block">
+            Shalom: {item.shalomAgencyAddress} ({item.recipientFullName} · DNI {item.recipientDni})
+          </span>
+        ) : item.deliveryDistrict ? (
+          <span className="text-[11px] text-neutral-500 block">
+            Motorizado Lima: {item.deliveryDistrict}{item.deliveryAddress ? ` — ${item.deliveryAddress}` : ''}
+          </span>
+        ) : null}
       </div>
 
       {/* Size & Price */}

@@ -37,6 +37,15 @@ export class OrderEntity {
     public readonly items: OrderItemEntity[],
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
+    public readonly shippingCost = 0,
+    public readonly deliveryMode: 'LIMA_COURIER' | 'SHALOM' = 'LIMA_COURIER',
+    public readonly deliveryDistrict?: string | null,
+    public readonly deliveryAddress?: string | null,
+    public readonly deliveryReference?: string | null,
+    public readonly recipientDni?: string | null,
+    public readonly recipientFullName?: string | null,
+    public readonly recipientPhone?: string | null,
+    public readonly shalomAgencyAddress?: string | null,
   ) {
     if (!customerName || customerName.trim() === '') {
       throw new DomainException('El nombre del cliente es obligatorio.');

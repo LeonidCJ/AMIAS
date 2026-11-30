@@ -50,6 +50,15 @@ export class OrderPrismaMapper {
       items,
       record.createdAt,
       record.updatedAt,
+      record.shippingCost ?? 0,
+      (record.deliveryMode as 'LIMA_COURIER' | 'SHALOM') || 'LIMA_COURIER',
+      record.deliveryDistrict ?? null,
+      record.deliveryAddress ?? null,
+      record.deliveryReference ?? null,
+      record.recipientDni ?? null,
+      record.recipientFullName ?? null,
+      record.recipientPhone ?? null,
+      record.shalomAgencyAddress ?? null,
     );
   }
 

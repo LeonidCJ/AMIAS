@@ -100,7 +100,13 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                     ? new Date(activeOrder.items[0].eventDate).toLocaleDateString('es-PE')
                     : '24/10/2026'}
                 </strong>
-                <span className="text-neutral-500">Pre-show garantizado</span>
+                <span className="text-neutral-500">
+                  {activeOrder.deliveryMode === 'SHALOM' && activeOrder.shalomAgencyAddress
+                    ? `Shalom: ${activeOrder.shalomAgencyAddress} · Lun–Sáb`
+                    : activeOrder.deliveryDistrict
+                    ? `Motorizado ${activeOrder.deliveryDistrict} · Lun–Sáb`
+                    : 'Entregas Lunes a Sábado'}
+                </span>
               </div>
             </div>
           </div>

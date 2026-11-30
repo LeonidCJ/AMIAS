@@ -100,6 +100,14 @@ export class PrismaNotificationRepository {
       customerName?: string | null;
       customerPhone: string;
       userId?: string | null;
+      deliveryMode?: string | null;
+      deliveryDistrict?: string | null;
+      deliveryAddress?: string | null;
+      deliveryReference?: string | null;
+      recipientDni?: string | null;
+      recipientFullName?: string | null;
+      recipientPhone?: string | null;
+      shalomAgencyAddress?: string | null;
     },
     status: string,
     reason?: string,
@@ -107,26 +115,23 @@ export class PrismaNotificationRepository {
     if (!this.mailService) return;
 
     const cleanPhone = order.customerPhone?.trim();
+    const userSelect = {
+      email: true,
+      customerName: true,
+      deliveryMode: true,
+      deliveryDistrict: true,
+      deliveryAddress: true,
+      deliveryReference: true,
+      recipientDni: true,
+      recipientFullName: true,
+      recipientPhone: true,
+      shalomAgencyAddress: true,
+    } as const;
+
     const user = order.userId
-      ? await this.prisma.user.findUnique({
-          where: { id: order.userId },
-          select: {
-            email: true,
-            customerName: true,
-            deliveryDistrict: true,
-            deliveryAddress: true,
-          },
-        })
+      ? await this.prisma.user.findUnique({ where: { id: order.userId }, select: userSelect })
       : cleanPhone
-        ? await this.prisma.user.findFirst({
-            where: { customerPhone: cleanPhone },
-            select: {
-              email: true,
-              customerName: true,
-              deliveryDistrict: true,
-              deliveryAddress: true,
-            },
-          })
+        ? await this.prisma.user.findFirst({ where: { customerPhone: cleanPhone }, select: userSelect })
         : null;
 
     if (!user?.email) return;
@@ -137,8 +142,14 @@ export class PrismaNotificationRepository {
       orderNumber: order.orderNumber,
       status,
       reason,
-      deliveryDistrict: user.deliveryDistrict,
-      deliveryAddress: user.deliveryAddress,
+      deliveryMode: order.deliveryMode || user.deliveryMode,
+      deliveryDistrict: order.deliveryDistrict ?? user.deliveryDistrict,
+      deliveryAddress: order.deliveryAddress ?? user.deliveryAddress,
+      deliveryReference: order.deliveryReference ?? user.deliveryReference,
+      recipientDni: order.recipientDni ?? user.recipientDni,
+      recipientFullName: order.recipientFullName ?? user.recipientFullName,
+      recipientPhone: order.recipientPhone ?? user.recipientPhone,
+      shalomAgencyAddress: order.shalomAgencyAddress ?? user.shalomAgencyAddress,
     });
   }
 

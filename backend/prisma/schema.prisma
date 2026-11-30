@@ -35,9 +35,14 @@ model User {
   preferredCut      TextileCut?  @relation(fields: [preferredCutId], references: [id])
   preferredSizeId   String?
   preferredSize     TextileSize? @relation(fields: [preferredSizeId], references: [id])
-  deliveryAddress        String?
-  deliveryDistrict       String?
-  deliveryReference      String?
+  deliveryMode        String  @default("LIMA_COURIER")
+  deliveryAddress     String?
+  deliveryDistrict    String?
+  deliveryReference   String?
+  recipientDni        String?
+  recipientFullName   String?
+  recipientPhone      String?
+  shalomAgencyAddress String?
   twoFactorEnabled       Boolean        @default(false)
   twoFactorSecret        String?
   twoFactorPendingSecret String?
@@ -232,8 +237,17 @@ model Order {
   orderNumber        String          @unique
   customerName       String
   customerPhone      String
-  totalAmount        Float
-  status             OrderStatus     @default(PENDING_PAYMENT)
+  totalAmount         Float
+  shippingCost        Float           @default(0)
+  deliveryMode        String          @default("LIMA_COURIER")
+  deliveryDistrict    String?
+  deliveryAddress     String?
+  deliveryReference   String?
+  recipientDni        String?
+  recipientFullName   String?
+  recipientPhone      String?
+  shalomAgencyAddress String?
+  status              OrderStatus     @default(PENDING_PAYMENT)
   cancellationReason String?
   cancelledAt        DateTime?
   userId             String?

@@ -2,14 +2,21 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShoppingBag, Minus, Plus, Trash2 } from 'lucide-react';
+import { ShoppingBag, Minus, Plus, Trash2, Clock } from 'lucide-react';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
+import {
+  DELIVERY_SCHEDULE_NOTICE,
+  DeliveryMode,
+} from '../../../lib/delivery/delivery-policy';
 import { CartItem } from '../types/checkout.types';
 
 export interface CheckoutOrderSummaryCardProps {
   cartItems: CartItem[];
   loadingItems: boolean;
   isCartMode?: boolean;
+  subtotalAmount: number;
+  shippingCost: number;
+  deliveryMode: DeliveryMode;
   totalAmount: number;
   onUpdateItemQuantity?: (index: number, nextQuantity: number) => void;
   onRemoveItem?: (index: number) => void;
@@ -19,6 +26,9 @@ export const CheckoutOrderSummaryCard: React.FC<CheckoutOrderSummaryCardProps> =
   cartItems,
   loadingItems,
   isCartMode = false,
+  subtotalAmount,
+  shippingCost,
+  deliveryMode,
   totalAmount,
   onUpdateItemQuantity,
   onRemoveItem,
@@ -128,12 +138,38 @@ export const CheckoutOrderSummaryCard: React.FC<CheckoutOrderSummaryCardProps> =
           </Link>
         )}
 
+        <div className="border-t border-[#e8e8e8] pt-3 space-y-2 text-xs">
+          <div className="flex items-center justify-between text-neutral-600">
+            <span>Subtotal prendas</span>
+            <span className="font-mono font-semibold text-[#121212]">
+              {formatCurrencyPEN(subtotalAmount)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-neutral-600">
+            <span>
+              {deliveryMode === 'LIMA_COURIER'
+                ? 'Envío Motorizado Lima'
+                : 'Envío Shalom (Agencia)'}
+            </span>
+            <span className="font-mono font-semibold text-[#121212]">
+              {deliveryMode === 'LIMA_COURIER'
+                ? formatCurrencyPEN(shippingCost)
+                : 'Pago en destino (S/ 0.00)'}
+            </span>
+          </div>
+        </div>
+
         <div className="border-t-2 border-[#121212] pt-4 flex items-center justify-between text-sm">
           <span className="font-extrabold uppercase text-[#121212]">Total A Pagar</span>
           <span className="font-mono font-extrabold text-lg text-[#121212]">
             {formatCurrencyPEN(totalAmount)}
           </span>
         </div>
+
+        <p className="text-[11px] text-neutral-500 flex items-center gap-1.5 pt-1">
+          <Clock className="w-3.5 h-3.5 text-[#9A7634] shrink-0" />
+          <span>{DELIVERY_SCHEDULE_NOTICE}</span>
+        </p>
       </div>
     </div>
   );

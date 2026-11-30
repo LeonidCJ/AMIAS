@@ -93,13 +93,27 @@ export const CheckoutSuccessView: React.FC<CheckoutSuccessViewProps> = ({
             ))}
           </div>
 
-          <div className="pt-4 border-t border-[#121212] flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#121212]">
-              Total Validado
-            </span>
-            <span className="text-lg font-mono font-bold text-[#121212] tabular-nums">
-              {formatCurrencyPEN(successOrder.totalAmount)}
-            </span>
+          <div className="pt-4 border-t border-[#121212] space-y-2">
+            {successOrder.deliveryDestination && (
+              <div className="flex items-start justify-between gap-4 text-xs text-neutral-600">
+                <span>
+                  {successOrder.deliveryMode === 'SHALOM'
+                    ? 'Envío Agencia Shalom (pago en destino)'
+                    : 'Envío Motorizado Lima'}
+                </span>
+                <span className="font-medium text-right text-[#121212]">
+                  {successOrder.deliveryDestination}
+                </span>
+              </div>
+            )}
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#121212]">
+                Total Validado
+              </span>
+              <span className="text-lg font-mono font-bold text-[#121212] tabular-nums">
+                {formatCurrencyPEN(successOrder.totalAmount)}
+              </span>
+            </div>
           </div>
         </div>
 

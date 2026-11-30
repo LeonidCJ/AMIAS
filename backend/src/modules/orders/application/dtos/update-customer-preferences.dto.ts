@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class UpdateCustomerPreferencesDto {
   @IsOptional()
@@ -25,6 +25,12 @@ export class UpdateCustomerPreferencesDto {
   preferredSizeId?: string;
 
   @IsOptional()
+  @IsIn(['LIMA_COURIER', 'SHALOM'], {
+    message: 'Modalidad de entrega inválida (usa LIMA_COURIER o SHALOM).',
+  })
+  deliveryMode?: 'LIMA_COURIER' | 'SHALOM';
+
+  @IsOptional()
   @IsString()
   @MaxLength(200)
   deliveryAddress?: string;
@@ -38,4 +44,24 @@ export class UpdateCustomerPreferencesDto {
   @IsString()
   @MaxLength(200)
   deliveryReference?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  recipientDni?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  recipientFullName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  recipientPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(220)
+  shalomAgencyAddress?: string;
 }

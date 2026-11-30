@@ -23,9 +23,14 @@ export interface CustomerPreferencesUpdateInput {
   customerPhone?: string;
   preferredCutId?: string;
   preferredSizeId?: string;
+  deliveryMode?: 'LIMA_COURIER' | 'SHALOM';
   deliveryAddress?: string;
   deliveryDistrict?: string;
   deliveryReference?: string;
+  recipientDni?: string;
+  recipientFullName?: string;
+  recipientPhone?: string;
+  shalomAgencyAddress?: string;
 }
 
 export interface OrderRepository {
@@ -33,6 +38,15 @@ export interface OrderRepository {
     customerName: string;
     customerPhone: string;
     totalAmount: number;
+    shippingCost?: number;
+    deliveryMode?: 'LIMA_COURIER' | 'SHALOM';
+    deliveryDistrict?: string | null;
+    deliveryAddress?: string | null;
+    deliveryReference?: string | null;
+    recipientDni?: string | null;
+    recipientFullName?: string | null;
+    recipientPhone?: string | null;
+    shalomAgencyAddress?: string | null;
     userId?: string;
     items: ResolvedOrderItemData[];
   }): Promise<OrderEntity>;
