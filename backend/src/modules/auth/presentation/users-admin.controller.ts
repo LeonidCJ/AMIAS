@@ -14,6 +14,7 @@ import { JwtAuthGuard } from '../infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '../infrastructure/guards/roles.guard';
 import { UserRole } from '../domain/user.entity';
 import { UpdateUserRoleDto } from '../application/dtos/update-user-role.dto';
+import { UpdateAdminUserDto } from '../application/dtos/update-admin-user.dto';
 import { ManageUserRolesUseCase } from '../application/use-cases/manage-user-roles.use-case';
 
 @Controller('admin/users')
@@ -25,6 +26,26 @@ export class UsersAdminController {
   @Get()
   async listUsers(@Query('q') q?: string) {
     return this.manageUserRolesUseCase.listUsersAndAudit(q);
+  }
+
+  @Patch(':id')
+  async updateUser(
+    @Param('id') targetUserId: string,
+    @Req() req: Request & { user?: { userId: string } },
+    @Body() dto: UpdateAdminUserDto,
+  ) {
+    return this.manageUserRolesUseCase.updateUserByAdmin({
+      actorUserId: req.user!.userId,
+      targetUserId,
+      customerName: dto.customerName,
+      alias: dto.alias,
+      customerPhone: dto.customerPhone,
+      email: dto.email,
+      role: dto.role,
+      syncOrders: dto.syncOrders,
+      reason: dto.reason,
+      currentPassword: dto.currentPassword,
+    });
   }
 
   @Patch(':id/role')

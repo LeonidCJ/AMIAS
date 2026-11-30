@@ -81,4 +81,29 @@ export const authApi = {
       defaultErrorMessage: 'No se pudo cambiar el rol del usuario.',
     });
   },
+
+  updateAdminUser(
+    targetUserId: string,
+    payload: {
+      customerName?: string;
+      alias?: string;
+      customerPhone?: string;
+      email?: string;
+      role?: string;
+      syncOrders?: boolean;
+      reason?: string;
+      currentPassword: string;
+    },
+    token: string,
+  ) {
+    return apiRequest<{ message: string; user: any; updatedOrdersCount?: number }>(
+      `/admin/users/${targetUserId}`,
+      {
+        method: 'PATCH',
+        body: payload,
+        token,
+        defaultErrorMessage: 'No se pudo actualizar los datos del usuario.',
+      },
+    );
+  },
 };

@@ -3,7 +3,7 @@ import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-va
 export class CreateDeliveryShowcaseDto {
   @IsString({ message: 'La imagen debe ser una URL o Data URI válido.' })
   @IsNotEmpty({ message: 'La fotografía de entrega es obligatoria.' })
-  @MaxLength(3_500_000, { message: 'La imagen supera el peso máximo permitido.' })
+  @MaxLength(15_000_000, { message: 'La imagen supera el peso máximo permitido (10 MB).' })
   imageUrl!: string;
 
   @IsOptional()

@@ -49,8 +49,8 @@ export const ProductImagePicker: React.FC<ProductImagePickerProps> = ({ value, o
       setError('Usa una imagen JPG, PNG o WEBP.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('La imagen no debe superar 5 MB.');
+    if (file.size > 10 * 1024 * 1024) {
+      setError('La imagen no debe superar 10 MB.');
       return;
     }
     try {
@@ -123,7 +123,7 @@ export const ProductImagePicker: React.FC<ProductImagePickerProps> = ({ value, o
               </span>
             </div>
             <span className="text-[10px] font-mono uppercase text-neutral-400 shrink-0">
-              Máx 5MB
+              Máx 10MB
             </span>
           </div>
         ) : (

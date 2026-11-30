@@ -3,11 +3,11 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
-
-const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '51910421655';
+import { useStoreWhatsAppNumber } from '../../lib/utils/store-contact';
 
 export const FloatingWhatsAppButton: React.FC = () => {
   const pathname = usePathname() || '/';
+  const whatsappNumber = useStoreWhatsAppNumber();
 
   if (pathname.startsWith('/admin') || pathname.startsWith('/login')) {
     return null;
@@ -20,7 +20,7 @@ export const FloatingWhatsAppButton: React.FC = () => {
       ? 'Hola AMIAS, necesito asesoría para personalizar mi polo DTF.'
       : 'Hola AMIAS, quiero consultar sobre sus polos y envíos.';
 
-  const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(contextNote)}`;
+  const href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(contextNote)}`;
 
   return (
     <a

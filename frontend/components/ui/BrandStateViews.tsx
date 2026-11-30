@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { RefreshCw, WifiOff, ArrowRight, MessageCircle } from 'lucide-react';
+import { useStoreWhatsAppNumber } from '../../lib/utils/store-contact';
 
 interface BrandLoaderProps {
   label?: string;
@@ -71,6 +72,7 @@ export const ConnectionFallbackCard: React.FC<ConnectionFallbackCardProps> = ({
   onRetry,
   homeHref,
 }) => {
+  const whatsappNumber = useStoreWhatsAppNumber();
   return (
     <div className="border border-[#e5e5e5] rounded-3xl overflow-hidden bg-white shadow-xs grid grid-cols-1 md:grid-cols-12 items-stretch">
       <div className="md:col-span-5 relative min-h-[200px] bg-[#121212] overflow-hidden">
@@ -124,7 +126,7 @@ export const ConnectionFallbackCard: React.FC<ConnectionFallbackCardProps> = ({
           )}
 
           <a
-            href="https://wa.me/51910421655"
+            href={`https://wa.me/${whatsappNumber}`}
             target="_blank"
             rel="noopener noreferrer"
             className="h-10 px-4 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1.5 transition"

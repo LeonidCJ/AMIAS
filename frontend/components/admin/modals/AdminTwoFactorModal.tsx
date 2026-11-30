@@ -6,6 +6,7 @@ import { TwoFactorSetupCard } from '../../../features/auth/components/TwoFactorS
 import { ProfileAccountSecurityCard } from '../../../features/profile/components/ProfileAccountSecurityCard';
 import { ordersApi } from '../../../lib/api';
 import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
+import { loadStoreSupportContact } from '../../../lib/utils/store-contact';
 
 export type SecurityModalTab = 'credentials' | '2fa';
 
@@ -83,6 +84,9 @@ export const AdminTwoFactorModal: React.FC<AdminTwoFactorModalProps> = ({
         const savedPhone = res.user.customerPhone || '';
         localStorage.setItem('user_phone', savedPhone);
         setCurrentPhone(savedPhone);
+        if (res.user?.role === 'ADMIN') {
+          loadStoreSupportContact(true);
+        }
       }
       window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
       setLocalMsg({ type: 'success', text: res.message || 'Credenciales actualizadas correctamente.' });

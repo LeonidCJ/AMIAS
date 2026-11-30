@@ -39,7 +39,7 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: Number(process.env.THROTTLE_UPLOAD_LIMIT || 20), ttl: 60_000 } })
   @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }),
+    FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }),
   )
   async uploadReceipt(
     @UploadedFile(ParseAndVerifyImageFilePipe)
@@ -100,7 +100,7 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OPERARIO)
   @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }),
+    FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }),
   )
   async attachOrderReceiptImage(
     @Param('orderId') orderId: string,

@@ -16,8 +16,8 @@ export function sanitizeOrderArtUrl(rawUrl?: string | null): string | null {
   if (!dataMatch) {
     throw new BadRequestException('Formato de arte DTF no soportado. Usa PNG, JPG, WEBP o SVG válido.');
   }
-  if (trimmed.length > 2_500_000) {
-    throw new BadRequestException('El arte adjunto supera el tamaño máximo permitido.');
+  if (trimmed.length > 15_000_000) {
+    throw new BadRequestException('El arte adjunto supera el tamaño máximo permitido (10 MB).');
   }
   if (dataMatch[1].toLowerCase() === 'svg+xml') {
     const decoded = Buffer.from(dataMatch[2], 'base64').toString('utf8');

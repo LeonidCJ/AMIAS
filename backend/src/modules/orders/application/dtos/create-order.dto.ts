@@ -47,7 +47,7 @@ export class CreateOrderItemDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(2_500_000, { message: 'El arte adjunto supera el tamaño permitido.' })
+  @MaxLength(15_000_000, { message: 'El arte adjunto supera el tamaño permitido (máx. 10 MB).' })
   customArtUrl?: string;
 
   @IsOptional()

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { generateWhatsAppOrderLink } from '../../../lib/utils/whatsapp-link';
+import { useStoreWhatsAppNumber } from '../../../lib/utils/store-contact';
 import { ordersApi, paymentsApi } from '../../../lib/api';
 import { useCart } from '../../cart/context/CartContext';
 import { CartItem, ConfirmedOrderSummary } from '../types/checkout.types';
@@ -17,6 +18,7 @@ import {
 export function useCheckoutPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const storeWhatsapp = useStoreWhatsAppNumber();
   const { items: storedCartItems, hydrated: cartHydrated, updateQuantity, removeItem, clearCart } =
     useCart();
   const [directItems, setDirectItems] = useState<CartItem[]>([]);
@@ -135,6 +137,11 @@ export function useCheckoutPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
+    if (selectedFile.size > 10 * 1024 * 1024) {
+      setErrorMessage('El comprobante no debe superar los 10 MB.');
+      return;
+    }
+    setErrorMessage(null);
     setVoucherFile(selectedFile);
     const reader = new FileReader();
     reader.onload = () => {
@@ -209,6 +216,7 @@ export function useCheckoutPage() {
         totalAmount: createdOrder!.totalAmount,
         operationCode: operationCode.trim(),
         items: cartItems,
+        storePhoneNumber: storeWhatsapp,
       });
 
       localStorage.setItem('user_name', customerName.trim());

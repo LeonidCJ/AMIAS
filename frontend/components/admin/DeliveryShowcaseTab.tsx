@@ -43,6 +43,10 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
   const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      onFeedback({ type: 'error', text: 'La fotografía de entrega no debe superar 10 MB.' });
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
@@ -147,7 +151,7 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
                   <>
                     <Upload className="w-5 h-5 text-[#9A7634]" />
                     <span className="text-xs font-semibold text-[#121212]">Subir foto desde dispositivo</span>
-                    <span className="text-[10px] text-neutral-400">Se alojará optimizada en Cloudinary</span>
+                    <span className="text-[10px] text-neutral-400">Se alojará optimizada en Cloudinary (Máx. 10 MB)</span>
                   </>
                 )}
                 <input type="file" accept="image/*" onChange={handleFilePick} className="hidden" />

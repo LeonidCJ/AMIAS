@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Scissors, RefreshCw, ShieldCheck, Sparkles, LogOut, Calendar, Package, Layers, Users, ChevronDown, Lock, Inbox, KeyRound } from 'lucide-react';
+import { Scissors, RefreshCw, ShieldCheck, Sparkles, LogOut, Calendar, Package, Layers, Users, ChevronDown, Lock, Inbox, KeyRound, Truck, SlidersHorizontal } from 'lucide-react';
 import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
 
 export type AdminTabKey = 'events' | 'catalog' | 'production' | 'stock' | 'attributes' | 'users' | 'requests' | 'deliveries';
@@ -271,11 +271,10 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
             <button
               onClick={() => onSelectTab('deliveries')}
               className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeTab === 'deliveries'
-                  ? 'bg-[#121212] text-white shadow-sm'
-                  : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
+                activeTab === 'deliveries' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
               }`}
             >
+              <Truck className="w-4 h-4 shrink-0" />
               <span>Entregas</span>
             </button>
 
@@ -283,11 +282,10 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
               <button
                 onClick={() => onSelectTab('attributes')}
                 className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  activeTab === 'attributes'
-                    ? 'bg-[#121212] text-white shadow-sm'
-                    : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
+                  activeTab === 'attributes' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
                 }`}
               >
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
                 <span>Parámetros Textiles</span>
               </button>
             )}

@@ -9,12 +9,15 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { authApi } from '../../lib/api';
-import { RoleAssignModal } from './modals/RoleAssignModal';
+import { AUTH_CHANGE_EVENT } from '../../lib/auth/session';
+import { loadStoreSupportContact } from '../../lib/utils/store-contact';
+import { EditAdminUserModal } from './modals/EditAdminUserModal';
 
 interface AdminUserRow {
   id: string;
   email: string;
   customerName?: string | null;
+  alias?: string | null;
   customerPhone?: string | null;
   role: 'ADMIN' | 'OPERARIO' | 'CLIENT';
   twoFactorEnabled: boolean;
@@ -71,23 +74,36 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ authToken }) => {
     fetchUsers('');
   }, [authToken]);
 
-  const canManageTarget = (target: AdminUserRow) => target.id !== currentUserId;
-
   const handleConfirmChange = async (payload: {
-    role: string;
-    currentPassword: string;
+    customerName?: string;
+    alias?: string;
+    customerPhone?: string;
+    email?: string;
+    role?: string;
+    syncOrders: boolean;
     reason?: string;
+    currentPassword: string;
   }) => {
     if (!editingUser) return;
     setFeedback(null);
     try {
       setSubmitting(true);
-      const res = await authApi.updateAdminUserRole(editingUser.id, payload, authToken);
+      const res = await authApi.updateAdminUser(editingUser.id, payload, authToken);
+      if (editingUser.id === currentUserId && res.user) {
+        if (res.user.customerName) localStorage.setItem('user_name', res.user.customerName);
+        if (res.user.alias !== undefined) localStorage.setItem('user_alias', res.user.alias || '');
+        if (res.user.email) localStorage.setItem('user_email', res.user.email);
+        if (res.user.customerPhone !== undefined) localStorage.setItem('user_phone', res.user.customerPhone || '');
+        window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+      }
+      if (res.user?.role === 'ADMIN') {
+        loadStoreSupportContact(true);
+      }
       setFeedback({ type: 'success', text: res.message });
       setEditingUser(null);
       await fetchUsers(query);
     } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'Error al actualizar el rol.' });
+      setFeedback({ type: 'error', text: err.message || 'Error al actualizar usuario.' });
     } finally {
       setSubmitting(false);
     }
@@ -183,9 +199,16 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ authToken }) => {
                 users.map((u) => (
                   <tr key={u.id} className="hover:bg-[#fafafa]/60">
                     <td className="py-3.5 px-5">
-                      <strong className="text-[#121212] block font-semibold">
-                        {u.customerName || u.email.split('@')[0]}
-                      </strong>
+                      <div className="flex items-center gap-2">
+                        <strong className="text-[#121212] font-semibold">
+                          {u.customerName || u.email.split('@')[0]}
+                        </strong>
+                        {u.id === currentUserId && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[#9A7634] text-[10px] font-mono font-bold">
+                            Tu cuenta
+                          </span>
+                        )}
+                      </div>
                       <span className="text-[11px] font-mono text-neutral-500">{u.email}</span>
                     </td>
                     <td className="py-3.5 px-4 font-mono text-neutral-600">
@@ -210,23 +233,17 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ authToken }) => {
                       )}
                     </td>
                     <td className="py-3.5 px-5 text-right">
-                      {canManageTarget(u) ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingUser(u);
-                            setFeedback(null);
-                          }}
-                          className="h-8 px-3.5 rounded-full border border-[#121212] text-[#121212] hover:bg-[#121212] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
-                        >
-                          <UserCog className="w-3.5 h-3.5" />
-                          <span>Cambiar rol</span>
-                        </button>
-                      ) : (
-                        <span className="text-[11px] font-mono text-neutral-400">
-                          {u.id === currentUserId ? 'Tu cuenta' : 'Protegido'}
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingUser(u);
+                          setFeedback(null);
+                        }}
+                        className="h-8 px-3.5 rounded-full border border-[#121212] text-[#121212] hover:bg-[#121212] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <UserCog className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -262,8 +279,9 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ authToken }) => {
       </div>
 
       {editingUser && (
-        <RoleAssignModal
+        <EditAdminUserModal
           target={editingUser}
+          isSelf={editingUser.id === currentUserId}
           assignableRoles={assignableRoles}
           submitting={submitting}
           onConfirm={handleConfirmChange}

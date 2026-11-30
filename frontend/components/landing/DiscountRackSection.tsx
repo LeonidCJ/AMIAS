@@ -46,20 +46,27 @@ export const DiscountRackSection: React.FC<DiscountRackSectionProps> = ({
             : await catalogApi.getProducts();
         if (cancelled || !Array.isArray(products)) return;
 
+        const usedHexes = new Set<string>();
         const onSale: RackPoloItem[] = products
           .filter((p: any) => {
             const pct = getDiscountPercent(p.discountPercent);
             const cutText = `${p.name || ''} ${p.cut?.name || ''}`;
             return pct > 0 && !/hoodie|polera|fleece/i.test(cutText);
           })
-          .map((p: any) => {
+          .map((p: any, idx: number) => {
             const pct = getDiscountPercent(p.discountPercent);
-            const visual = inferPoloRackVisual(p.name, p.cut?.name);
+            const visual = inferPoloRackVisual(p.name, p.cut?.name, {
+              color: p.color,
+              colorVariants: p.colorVariants,
+              defaultImageUrl: p.imageUrl || null,
+              rackIndex: idx,
+              usedHexes,
+            });
             return {
               id: p.id,
               name: p.name,
               eventName: p.concertEvent?.name || '',
-              imageUrl: p.imageUrl || null,
+              imageUrl: visual.imageUrl || p.imageUrl || null,
               discountBadge: `-${pct}%`,
               originalPrice: p.basePrice,
               promoPrice: getEffectiveProductPrice(p.basePrice, pct, p.promotionalPrice),

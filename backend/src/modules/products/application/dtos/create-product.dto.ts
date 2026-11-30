@@ -21,7 +21,7 @@ export class ProductColorVariantDto {
 
   @IsOptional()
   @IsString({ message: 'La imagen de la variante debe ser una URL o base64 válido.' })
-  @MaxLength(3_500_000, { message: 'La imagen de la variante supera el tamaño permitido.' })
+  @MaxLength(15_000_000, { message: 'La imagen de la variante supera el tamaño permitido (máx. 10 MB).' })
   imageUrl?: string | null;
 }
 
@@ -71,7 +71,7 @@ export class CreateProductDto {
   sizeIds!: string[];
 
   @IsString({ message: 'La URL de la imagen debe ser una cadena de texto válida.' })
-  @MaxLength(3_500_000)
+  @MaxLength(15_000_000)
   @IsOptional()
   imageUrl?: string;
 

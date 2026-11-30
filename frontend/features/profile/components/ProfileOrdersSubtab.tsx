@@ -3,6 +3,7 @@ import { Shirt, Printer, Calendar, MessageCircle } from 'lucide-react';
 import { OrderTracker } from '../../../components/tracker/OrderTracker';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
 import { resolveReadyAndEstimatedDates } from '../../../lib/delivery/delivery-schedule';
+import { useStoreWhatsAppNumber } from '../../../lib/utils/store-contact';
 import { generateClientSupportWhatsAppLink } from '../../../lib/utils/whatsapp-link';
 import { ActiveOrderData } from '../types/profile.types';
 
@@ -19,6 +20,7 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
   cancelledOrders = [],
   customerName = 'Cliente AMIAS',
 }) => {
+  const storeWhatsapp = useStoreWhatsAppNumber();
   const historyOrders = [...completedOrders, ...cancelledOrders].sort(
     (a, b) =>
       new Date(b.cancelledAt || b.createdAt).getTime() -
@@ -249,6 +251,7 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                             customerName,
                             orderNumber: order.orderNumber,
                             reason: order.cancellationReason,
+                            storePhoneNumber: storeWhatsapp,
                           })}
                           target="_blank"
                           rel="noopener noreferrer"

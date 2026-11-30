@@ -1,3 +1,5 @@
+import { getCachedStoreWhatsAppNumber } from '../../../lib/utils/store-contact';
+
 export type DtfSide = 'front' | 'back';
 
 export type DtfZoneId = string;
@@ -262,7 +264,7 @@ export function buildCustomizerWhatsAppUrl(params: {
     `• *Cantidad:* ${params.quantity} unidad(es)`,
     `• *Total Estimado:* S/ ${total} PEN`,
   ];
-  return `https://wa.me/51910421655?text=${encodeURIComponent(lines.join('\n'))}`;
+  return `https://wa.me/${getCachedStoreWhatsAppNumber()}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
 export function getGarmentSvgBodyPath(silhouette: GarmentSilhouetteId, side: DtfSide = 'front'): string {

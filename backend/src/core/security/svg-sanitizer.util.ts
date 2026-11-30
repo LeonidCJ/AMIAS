@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 
-const MAX_SVG_BYTES = 2 * 1024 * 1024;
+const MAX_SVG_BYTES = 10 * 1024 * 1024;
 
 const DANGEROUS_SVG_TAGS = [
   /<script\b[\s\S]*?<\/script>/gi,
@@ -26,7 +26,7 @@ export function sanitizeSvgMarkup(rawSvg: string): string {
     throw new BadRequestException('El archivo SVG está vacío o corrupto.');
   }
   if (Buffer.byteLength(rawSvg, 'utf8') > MAX_SVG_BYTES) {
-    throw new BadRequestException('El archivo SVG supera el límite máximo permitido (2 MB).');
+    throw new BadRequestException('El archivo SVG supera el límite máximo permitido (10 MB).');
   }
 
   let cleaned = rawSvg.replace(/^\uFEFF/, '').trim();

@@ -1,4 +1,5 @@
 import { formatCurrencyPEN } from './format-currency';
+import { getCachedStoreWhatsAppNumber } from './store-contact';
 
 export interface WhatsAppOrderData {
   orderNumber: string; // e.g. #ORD-0001
@@ -11,14 +12,14 @@ export interface WhatsAppOrderData {
     unitPrice: number;
   }[];
   operationCode: string;
-  storePhoneNumber?: string; // Default: 51910421655
+  storePhoneNumber?: string;
 }
 
 /**
  * Generates direct WhatsApp API URL with pre-filled formal order summary.
  */
 export function generateWhatsAppOrderLink(data: WhatsAppOrderData): string {
-  const phone = data.storePhoneNumber || '51910421655';
+  const phone = data.storePhoneNumber || getCachedStoreWhatsAppNumber();
 
   const lines = [
     `Hola AMIAS, soy ${data.customerName}.`,
@@ -37,7 +38,7 @@ export function generateWhatsAppOrderLink(data: WhatsAppOrderData): string {
 
 function normalizePeruPhone(rawPhone: string): string {
   const digits = (rawPhone || '').replace(/\D/g, '');
-  if (!digits) return '51910421655';
+  if (!digits) return getCachedStoreWhatsAppNumber();
   if (digits.startsWith('51') && digits.length >= 11) return digits;
   if (digits.length === 9 && digits.startsWith('9')) return `51${digits}`;
   return digits;
@@ -66,7 +67,9 @@ export function generateClientSupportWhatsAppLink(data: {
   customerName: string;
   orderNumber: string;
   reason?: string | null;
+  storePhoneNumber?: string;
 }): string {
+  const storePhone = data.storePhoneNumber || getCachedStoreWhatsAppNumber();
   const message = [
     `Hola AMIAS, soy ${data.customerName}.`,
     `Quisiera regularizar mi pedido *${data.orderNumber}* que figura como observado/cancelado.`,
@@ -75,5 +78,5 @@ export function generateClientSupportWhatsAppLink(data: {
     .filter(Boolean)
     .join('\n');
 
-  return `https://wa.me/51910421655?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${storePhone}?text=${encodeURIComponent(message)}`;
 }

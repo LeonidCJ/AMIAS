@@ -9,7 +9,7 @@ export interface UploadedFilePayload {
   mimetype?: string;
 }
 
-const MAX_RECEIPT_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_RECEIPT_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_DTF_ARTWORK_SIZE_BYTES = 10 * 1024 * 1024;
 const RECEIPT_MIMES = ['image/jpeg', 'image/png', 'application/pdf'];
 const RECEIPT_EXTS = ['.jpg', '.jpeg', '.png', '.pdf'];
@@ -23,7 +23,7 @@ export class ParseAndVerifyImageFilePipe implements PipeTransform {
       throw new BadRequestException('No se adjuntó ningún archivo válido.');
     }
     if (file.buffer.length > MAX_RECEIPT_SIZE_BYTES) {
-      throw new BadRequestException('El comprobante no debe superar los 5 MB.');
+      throw new BadRequestException('El comprobante no debe superar los 10 MB.');
     }
 
     const ext = path.extname(file.originalname || '').toLowerCase();

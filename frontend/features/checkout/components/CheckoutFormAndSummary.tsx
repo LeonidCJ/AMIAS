@@ -199,7 +199,7 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
                           <span>{voucherFile.name}</span>
                         </>
                       ) : (
-                        'Seleccionar comprobante (JPEG, PNG o PDF)'
+                        'Seleccionar comprobante (JPEG, PNG o PDF · Máx. 10 MB)'
                       )}
                     </span>
                   </>

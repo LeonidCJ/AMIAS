@@ -17,6 +17,7 @@ import { TwoFactorUseCases } from '../application/use-cases/two-factor.use-cases
 import { JwtAuthGuard } from '../infrastructure/guards/jwt-auth.guard';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { UserRole } from '../domain/user.entity';
+import { Role } from '@prisma/client';
 
 const AUTH_THROTTLE = { default: { limit: Number(process.env.THROTTLE_AUTH_LIMIT || 15), ttl: 60_000 } };
 
@@ -184,6 +185,26 @@ export class AuthController {
 
     return {
       message: 'Session closed and refreshToken revoked successfully',
+    };
+  }
+
+  @Get('support-contact')
+  async getSupportContact() {
+    const admins = await this.prisma.user.findMany({
+      where: { role: Role.ADMIN, customerPhone: { not: null } },
+      orderBy: { createdAt: 'asc' },
+      select: { customerPhone: true },
+    });
+    const rawDigits =
+      admins.map((a) => (a.customerPhone || '').replace(/\D/g, '')).find((d) => d.length >= 9) ||
+      '910421655';
+    const localDigits =
+      rawDigits.startsWith('51') && rawDigits.length === 11 ? rawDigits.slice(2) : rawDigits;
+    const whatsappNumber =
+      localDigits.length === 9 && localDigits.startsWith('9') ? `51${localDigits}` : rawDigits;
+    return {
+      whatsappNumber,
+      displayPhone: localDigits,
     };
   }
 
