@@ -1,5 +1,5 @@
 import React from 'react';
-import { Save } from 'lucide-react';
+import { MapPin, Save } from 'lucide-react';
 import { ProfileTabKey } from '../types/profile.types';
 import { ProfileAccountSecurityCard } from './ProfileAccountSecurityCard';
 import { TwoFactorSetupCard } from '../../auth/components/TwoFactorSetupCard';
@@ -227,25 +227,33 @@ export const ProfilePreferencesSubtabs: React.FC<ProfilePreferencesSubtabsProps>
 
   if (activeTab === 'address') {
     return (
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
-        <div className="space-y-1">
-          <h2 className="text-xl font-bold uppercase text-[#121212]">
-            Dirección y Modalidad de Entrega
-          </h2>
-          <p className="text-xs text-neutral-500">
-            Elige envío en Lima por motorizado (S/ 12) o envío a provincia / otros distritos por agencia Shalom.
-          </p>
+      <div className="border border-[#e8e8e8] p-6 sm:p-8 lg:p-10 bg-white rounded-3xl shadow-sm">
+        <div className="max-w-2xl mx-auto space-y-6">
+          <div className="text-center border-b border-[#f0f0f0] pb-5 space-y-1.5">
+            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#9A7634] font-bold inline-flex items-center justify-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>COBERTURA Y DESPACHO</span>
+            </span>
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#121212]">
+              Dirección y Modalidad de Entrega
+            </h2>
+            <p className="text-xs text-neutral-500 max-w-md mx-auto">
+              Elige envío en Lima por motorizado (S/ 12) o envío a provincia / otros distritos por agencia Shalom.
+            </p>
+          </div>
+
+          <DeliverySelectorSection values={deliveryForm} onChange={onChangeDeliveryForm} />
+
+          <div className="flex justify-center pt-1">
+            <button
+              onClick={() => onSavePreferences('address')}
+              className="btn-dawn-primary min-w-[240px] h-11 px-7 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>Guardar Dirección</span>
+            </button>
+          </div>
         </div>
-
-        <DeliverySelectorSection values={deliveryForm} onChange={onChangeDeliveryForm} />
-
-        <button
-          onClick={() => onSavePreferences('address')}
-          className="btn-dawn-primary px-6 py-3 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
-        >
-          <Save className="w-4 h-4" />
-          <span>Guardar Dirección</span>
-        </button>
       </div>
     );
   }
