@@ -20,6 +20,11 @@ export class BrevoMailService {
     return { apiKey, senderEmail, senderName, siteUrl };
   }
 
+  isConfigured(): boolean {
+    const { apiKey, senderEmail } = this.getConfig();
+    return Boolean(apiKey && senderEmail);
+  }
+
   private async sendEmail(
     toEmail: string,
     toName: string,
