@@ -12,9 +12,11 @@ export interface ProductCardProps {
     discountPercent?: number;
     promotionalPrice?: number | null;
     imageUrl?: string | null;
-    concertEvent?: { id: string; name: string; venue: string };
+    concertEvent?: { id: string; name: string; eventType?: 'CONCERT' | 'SPECIAL_EVENT'; venue?: string | null } | null;
     cut?: { id: string; name: string; grammageGsm: number };
+    cuts?: { id: string; name: string; grammageGsm: number }[];
     color?: { id: string; name: string; hexCode: string } | null;
+    colorVariants?: { id?: string; colorId: string; imageUrl?: string | null; color?: { id: string; name: string; hexCode: string } }[];
     sizes?: { sizeId: string; label?: string }[];
   };
   onSelect?: (id: string) => void;
@@ -22,8 +24,24 @@ export interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) => {
   const [imgBroken, setImgBroken] = useState(false);
+  const [activeVariantIdx, setActiveVariantIdx] = useState(0);
+
   const discountPct = getDiscountPercent(product.discountPercent);
   const effectivePrice = getEffectiveProductPrice(product.basePrice, discountPct, product.promotionalPrice);
+
+  const cutsList = product.cuts && product.cuts.length > 0 ? product.cuts : product.cut ? [product.cut] : [];
+  const cutsLabel = cutsList
+    .map((c) => c.name.replace(/^Jersey Algodón (20|24)\/1\s*/i, ''))
+    .join(' · ');
+
+  const variantsList =
+    product.colorVariants && product.colorVariants.length > 0
+      ? product.colorVariants
+      : product.color
+        ? [{ colorId: product.color.id, imageUrl: product.imageUrl, color: product.color }]
+        : [];
+  const activeVariant = variantsList[activeVariantIdx] || variantsList[0];
+  const activeImage = activeVariant?.imageUrl || product.imageUrl;
 
   return (
     <div
@@ -31,7 +49,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
       className="catalog-item group cursor-pointer font-sans bg-white p-2.5 rounded-2xl border border-[#e8e8e8] hover:border-[#C9A45C] shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
     >
       <div className="relative bg-[#f7f7f7] aspect-[4/5] border border-[#f0f0f0] rounded-xl flex items-center justify-center overflow-hidden transition group-hover:border-[#C9A45C]/40">
-        {/* Tour Badge */}
         <span className="absolute top-2.5 left-2.5 bg-[#121212]/90 backdrop-blur-sm border border-[#C9A45C]/40 text-white text-[9px] uppercase tracking-widest font-semibold px-2.5 py-1 rounded-lg z-10 flex items-center gap-1 shadow-sm">
           <Sparkles className="w-2.5 h-2.5 text-[#E6C987]" />
           <span>{product.concertEvent?.name || 'Colección Estudio'}</span>
@@ -43,10 +60,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
           </span>
         )}
 
-        {/* Product Image / Mockup */}
-        {product.imageUrl && !imgBroken ? (
+        {activeImage && !imgBroken ? (
           <img
-            src={product.imageUrl}
+            src={activeImage}
             alt={product.name}
             onError={() => setImgBroken(true)}
             className="w-full h-full object-cover transition transform group-hover:scale-105 rounded-xl"
@@ -55,11 +71,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
           <div className="w-28 h-36 bg-[#121212] text-white rounded-xl flex flex-col items-center justify-center p-3 text-center transition transform group-hover:scale-105 shadow-md">
             <span className="text-[9px] tracking-widest font-mono text-neutral-400 uppercase flex items-center gap-1">
               <Scissors className="w-2.5 h-2.5" />
-              {product.cut?.name || '24/1 BOXY'}
+              {cutsLabel || '24/1 BOXY'}
             </span>
-            <span className="text-xs font-bold mt-1 uppercase line-clamp-2">
-              {product.name}
-            </span>
+            <span className="text-xs font-bold mt-1 uppercase line-clamp-2">{product.name}</span>
           </div>
         )}
       </div>
@@ -69,23 +83,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
           {product.name}
         </h3>
 
-        {/* Cut / Silhouette & Color Info */}
         <p className="text-[11px] text-neutral-500 flex items-center gap-1">
-          <Tag className="w-3 h-3 text-neutral-400" />
-          <span>{product.cut ? `${product.cut.name} (${product.cut.grammageGsm}g)` : 'Algodón Reactivo'}</span>
+          <Tag className="w-3 h-3 text-neutral-400 shrink-0" />
+          <span className="truncate">{cutsLabel || 'Algodón Reactivo'}</span>
         </p>
 
-        {product.color && (
-          <div className="flex items-center gap-1.5 text-[11px] text-neutral-600 pt-0.5">
-            <span
-              className="w-3 h-3 rounded-full border border-neutral-300 shrink-0"
-              style={{ backgroundColor: product.color.hexCode }}
-            />
-            <span className="truncate">{product.color.name}</span>
+        {variantsList.length > 0 && (
+          <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
+            {variantsList.map((v, idx) => (
+              <button
+                key={v.colorId || idx}
+                type="button"
+                title={v.color?.name || 'Color'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setImgBroken(false);
+                  setActiveVariantIdx(idx);
+                }}
+                className={`w-4 h-4 rounded-full border transition cursor-pointer ${
+                  idx === activeVariantIdx
+                    ? 'border-[#121212] ring-1 ring-[#C9A45C] scale-110'
+                    : 'border-neutral-300 hover:scale-110'
+                }`}
+                style={{ backgroundColor: v.color?.hexCode || '#121212' }}
+                aria-label={`Ver color ${v.color?.name || idx + 1}`}
+              />
+            ))}
+            <span className="text-[11px] text-neutral-600 truncate pl-0.5">
+              {activeVariant?.color?.name || `${variantsList.length} colores`}
+            </span>
           </div>
         )}
 
-        {/* Size Chips */}
         {product.sizes && product.sizes.length > 0 && (
           <div className="flex flex-wrap gap-1 pt-1">
             {product.sizes.map((s, idx) => (
@@ -99,21 +128,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
           </div>
         )}
 
-        {/* Price Formatted in PEN */}
         <div className="pt-1 flex items-center gap-2 font-mono">
           {discountPct > 0 ? (
             <>
-              <span className="text-[11px] line-through text-neutral-400">
-                {formatCurrencyPEN(product.basePrice)}
-              </span>
-              <span className="text-xs font-extrabold text-[#121212]">
-                {formatCurrencyPEN(effectivePrice)}
-              </span>
+              <span className="text-[11px] line-through text-neutral-400">{formatCurrencyPEN(product.basePrice)}</span>
+              <span className="text-xs font-extrabold text-[#121212]">{formatCurrencyPEN(effectivePrice)}</span>
             </>
           ) : (
-            <span className="text-xs font-extrabold text-[#121212]">
-              {formatCurrencyPEN(product.basePrice)}
-            </span>
+            <span className="text-xs font-extrabold text-[#121212]">{formatCurrencyPEN(product.basePrice)}</span>
           )}
         </div>
       </div>

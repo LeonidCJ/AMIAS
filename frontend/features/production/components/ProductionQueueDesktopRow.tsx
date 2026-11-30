@@ -195,11 +195,15 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
           }`}
         >
           {item.orderStatus === 'CONFIRMED'
-            ? '1. Confirmado'
+            ? item.isCatalogDirect
+              ? '1. Catálogo · Por Preparar'
+              : '1. Confirmado'
             : item.orderStatus === 'IN_CUTTING'
             ? '2. En Corte'
             : item.orderStatus === 'DTF_PRINTING'
             ? '3. DTF'
+            : item.isCatalogDirect
+            ? '2. Listo para Envío'
             : '4. Listo'}
         </span>
       </td>
@@ -215,7 +219,7 @@ export const ProductionQueueDesktopRow: React.FC<ProductionQueueDesktopRowProps>
                 className="w-full px-3 py-1.5 bg-[#121212] hover:bg-neutral-800 text-white border border-[#121212] rounded-xl text-[10px] uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 <Scissors className="w-3 h-3 text-amber-300 shrink-0" />
-                <span>Iniciar Confección</span>
+                <span>{item.isCatalogDirect ? 'Validar y Preparar Envío' : 'Iniciar Confección'}</span>
               </button>
 
               <button

@@ -78,7 +78,9 @@ export const CheckoutOrderSummaryCard: React.FC<CheckoutOrderSummaryCardProps> =
                 <div className="space-y-1 min-w-0 flex-1">
                   <h4 className="font-bold text-[#121212] leading-snug">{item.productName}</h4>
                   <span className="text-[11px] text-neutral-500 block">
-                    Talla: <strong className="text-neutral-800">{item.sizeLabel}</strong> ·{' '}
+                    Talla: <strong className="text-neutral-800">{item.sizeLabel}</strong>
+                    {item.cutName ? ` · ${item.cutName}` : ''}
+                    {item.colorName ? ` · ${item.colorName}` : ''} ·{' '}
                     {formatCurrencyPEN(item.unitPrice)} c/u
                   </span>
                   {isCartMode && onUpdateItemQuantity ? (

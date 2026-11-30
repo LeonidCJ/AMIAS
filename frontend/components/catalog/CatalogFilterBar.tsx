@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Filter, Search, Sparkles, X } from 'lucide-react';
+import { CalendarHeart, ChevronDown, Filter, Search, Sparkles, X } from 'lucide-react';
 
 export interface CatalogTourOption {
   id: string;
   name: string;
-  venue: string;
-  eventDate?: string;
+  eventType?: 'CONCERT' | 'SPECIAL_EVENT';
+  venue?: string | null;
+  eventDate?: string | null;
 }
 
 interface CatalogFilterBarProps {
@@ -16,6 +17,7 @@ interface CatalogFilterBarProps {
   searchQuery: string;
   discountedCount: number;
   permanentCount: number;
+  specialEventsProductCount: number;
   filteredCount: number;
   onSelectTour: (tourId: string) => void;
   onChangeSearch: (q: string) => void;
@@ -27,27 +29,37 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
   searchQuery,
   discountedCount,
   permanentCount,
+  specialEventsProductCount,
   filteredCount,
   onSelectTour,
   onChangeSearch,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [specialDropdownOpen, setSpecialDropdownOpen] = useState(false);
   const [tourFilter, setTourFilter] = useState('');
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const specialDropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
       }
+      if (specialDropdownRef.current && !specialDropdownRef.current.contains(e.target as Node)) {
+        setSpecialDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const featuredTours = tours.slice(0, 2);
-  const overflowTours = tours.slice(2);
+  const concertTours = tours.filter((t) => t.eventType !== 'SPECIAL_EVENT');
+  const specialEvents = tours.filter((t) => t.eventType === 'SPECIAL_EVENT');
+
+  const featuredTours = concertTours.slice(0, 2);
+  const overflowTours = concertTours.slice(2);
   const activeOverflowTour = overflowTours.find((t) => t.id === activeTourId);
+  const activeSpecialEvent = specialEvents.find((s) => s.id === activeTourId);
   const visibleOverflowTours = overflowTours.filter((t) =>
     t.name.toLowerCase().includes(tourFilter.trim().toLowerCase()),
   );
@@ -55,7 +67,6 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
   return (
     <div className="space-y-3 border-b border-[#e8e8e8] pb-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Chips destacados + Menú desplegable de más giras */}
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <button
             type="button"
@@ -83,6 +94,63 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
               <Sparkles className="w-3 h-3" />
               <span>En Oferta ({discountedCount})</span>
             </button>
+          )}
+
+          {(specialEvents.length > 0 || specialEventsProductCount > 0) && (
+            <div ref={specialDropdownRef} className="relative flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTour('__special_events__');
+                  if (specialEvents.length > 1) setSpecialDropdownOpen((prev) => !prev);
+                }}
+                className={`h-9 px-3.5 rounded-full border transition inline-flex items-center gap-1.5 cursor-pointer ${
+                  activeTourId === '__special_events__' || Boolean(activeSpecialEvent)
+                    ? 'border-[#C9A45C] bg-[#121212] text-[#E6C987]'
+                    : 'border-[#C9A45C]/50 bg-[#fdf9ef] text-[#7c5c20] hover:border-[#121212]'
+                }`}
+              >
+                <CalendarHeart className="w-3.5 h-3.5" />
+                <span>
+                  {activeSpecialEvent ? activeSpecialEvent.name : `Eventos Especiales (${specialEventsProductCount})`}
+                </span>
+                {specialEvents.length > 1 && (
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${specialDropdownOpen ? 'rotate-180' : ''}`} />
+                )}
+              </button>
+
+              {specialDropdownOpen && specialEvents.length > 1 && (
+                <div className="absolute left-0 top-11 w-64 bg-white border border-[#d4d4d4] rounded-2xl shadow-xl z-40 overflow-hidden py-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectTour('__special_events__');
+                      setSpecialDropdownOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-2 text-xs hover:bg-[#fafafa] cursor-pointer ${
+                      activeTourId === '__special_events__' ? 'font-bold text-[#9A7634]' : 'font-medium text-[#121212]'
+                    }`}
+                  >
+                    Todos los Eventos Especiales
+                  </button>
+                  {specialEvents.map((evt) => (
+                    <button
+                      key={evt.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectTour(evt.id);
+                        setSpecialDropdownOpen(false);
+                      }}
+                      className={`w-full text-left px-4 py-2 text-xs hover:bg-[#fafafa] cursor-pointer ${
+                        activeTourId === evt.id ? 'font-bold text-[#9A7634]' : 'font-medium text-[#121212]'
+                      }`}
+                    >
+                      {evt.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
           {permanentCount > 0 && (
@@ -169,9 +237,11 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
                           }`}
                         >
                           <span className="text-xs font-semibold block truncate">{tour.name}</span>
-                          <span className="text-[11px] text-neutral-400 font-normal block truncate">
-                            {tour.venue}
-                          </span>
+                          {tour.venue && (
+                            <span className="text-[11px] text-neutral-400 font-normal block truncate">
+                              {tour.venue}
+                            </span>
+                          )}
                         </button>
                       ))
                     )}
@@ -182,7 +252,6 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
           )}
         </div>
 
-        {/* Buscador rápido + contador */}
         <div className="flex items-center gap-3 w-full lg:w-auto">
           <div className="relative flex-1 lg:w-64">
             <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -190,7 +259,7 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => onChangeSearch(e.target.value)}
-              placeholder="Buscar polo o artista..."
+              placeholder="Buscar polo, evento o artista..."
               className="w-full h-9 pl-9 pr-8 rounded-full border border-[#e5e5e5] bg-[#fafafa] focus:bg-white focus:border-[#121212] focus:outline-none text-xs text-[#121212]"
             />
             {searchQuery && (
@@ -205,7 +274,7 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
             )}
           </div>
 
-          <span className="text-xs text-neutral-400 font-mono whitespace-nowrap shrink-0">
+          <span className="text-[11px] font-mono text-neutral-500 whitespace-nowrap shrink-0 tabular-nums">
             {filteredCount} prenda{filteredCount === 1 ? '' : 's'}
           </span>
         </div>

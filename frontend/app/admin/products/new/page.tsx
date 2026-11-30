@@ -4,12 +4,11 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, AlertCircle, ShieldCheck, Package, Tag, Scissors, ArrowRight, ArrowLeft, LogOut } from 'lucide-react';
+import { Check, AlertCircle, ShieldCheck, Package, Tag, ArrowRight, ArrowLeft, LogOut } from 'lucide-react';
 import { logout } from '../../../../lib/auth/session';
 import { catalogApi } from '../../../../lib/api';
 import { ProductSizesSelector, TextileSizeOption } from '../../../../features/catalog-admin/components/ProductSizesSelector';
-import { ProductImagePicker } from '../../../../features/catalog-admin/components/ProductImagePicker';
-import { ProductColorSelect } from '../../../../features/catalog-admin/components/ProductColorSelect';
+import { ProductVariantsConfigurator } from '../../../../features/catalog-admin/components/ProductVariantsConfigurator';
 import {
   ConcertEventOption, TextileColorOption, TextileCutOption,
   createProductFormSchema, CreateProductFormData,
@@ -31,13 +30,13 @@ export default function NewProductAdminPage() {
     resolver: zodResolver(createProductFormSchema),
     defaultValues: {
       name: '', description: '', basePrice: undefined,
-      concertEventId: '', cutId: '', colorId: '', sizeIds: [], imageUrl: '',
+      concertEventId: '', cutId: '', cutIds: [], colorId: '', colorVariants: [], sizeIds: [], imageUrl: '',
     },
   });
 
   const selectedSizeIds = watch('sizeIds') || [];
-  const selectedColorId = watch('colorId') || '';
-  const imageUrlValue = watch('imageUrl') || '';
+  const selectedCutIds = watch('cutIds') || [];
+  const selectedVariants = watch('colorVariants') || [];
 
   useEffect(() => {
     const savedToken = localStorage.getItem('access_token') || '';
@@ -55,10 +54,21 @@ export default function NewProductAdminPage() {
           catalogApi.getMasterData(),
         ]);
         setEvents(eventsData);
-        setCuts(masterData.cuts || []);
-        setColors(masterData.colors || []);
+        const loadedCuts: TextileCutOption[] = masterData.cuts || [];
+        const loadedColors: TextileColorOption[] = masterData.colors || [];
+        setCuts(loadedCuts);
+        setColors(loadedColors);
         setSizes(masterData.sizes || []);
-        if (masterData.colors?.[0]?.id) setValue('colorId', masterData.colors[0].id);
+        if (loadedCuts.length > 0) {
+          const poloCuts = loadedCuts.filter((c) => !c.name.toLowerCase().includes('hoodie'));
+          const defCuts = (poloCuts.length > 0 ? poloCuts : [loadedCuts[0]]).map((c) => c.id);
+          setValue('cutIds', defCuts);
+          setValue('cutId', defCuts[0]);
+        }
+        if (loadedColors[0]?.id) {
+          setValue('colorVariants', [{ colorId: loadedColors[0].id, imageUrl: '' }]);
+          setValue('colorId', loadedColors[0].id);
+        }
       } catch (err) {
         console.error('Error al cargar datos maestros:', err);
       }
@@ -77,16 +87,23 @@ export default function NewProductAdminPage() {
   const onSubmit = async (data: CreateProductFormData) => {
     setServerFeedback(null);
     try {
+      const cleanedVariants = data.colorVariants.map((v) => ({
+        colorId: v.colorId,
+        imageUrl: v.imageUrl?.trim() || null,
+      }));
+      const firstImg = cleanedVariants.find((v) => v.imageUrl)?.imageUrl || undefined;
       const responseData = await catalogApi.createProduct(
         {
           name: data.name.trim(),
           description: data.description?.trim() || '',
           basePrice: Number(data.basePrice),
           concertEventId: data.concertEventId?.trim() || undefined,
-          cutId: data.cutId,
-          colorId: data.colorId,
+          cutId: data.cutIds[0],
+          cutIds: data.cutIds,
+          colorId: cleanedVariants[0]?.colorId || undefined,
+          colorVariants: cleanedVariants,
           sizeIds: data.sizeIds,
-          imageUrl: data.imageUrl?.trim() || undefined,
+          imageUrl: firstImg || data.imageUrl?.trim() || undefined,
         },
         authToken,
       );
@@ -197,47 +214,36 @@ export default function NewProductAdminPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">Gira / Colección (Opcional)</label>
-              <select
-                {...register('concertEventId')}
-                className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] bg-white rounded-xl"
-              >
-                <option value="">Colección Permanente (Sin concierto)</option>
-                {events.map((event) => (
-                  <option key={event.id} value={event.id}>
-                    {event.name} ({event.venue})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 flex items-center gap-1.5">
-                <Scissors className="w-3.5 h-3.5 text-neutral-500" />
-                Corte / Silueta Textil *
-              </label>
-              <select
-                {...register('cutId')}
-                className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] bg-white rounded-xl"
-              >
-                <option value="">-- Selecciona un Corte Maestro --</option>
-                {cuts.map((cut) => (
-                  <option key={cut.id} value={cut.id}>
-                    {cut.name} ({cut.grammageGsm}g)
-                  </option>
-                ))}
-              </select>
-              {errors.cutId && <p className="text-[11px] text-red-600 font-semibold">{errors.cutId.message}</p>}
-            </div>
+          <div className="space-y-1.5">
+            <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">Gira / Evento / Colección (Opcional)</label>
+            <select
+              {...register('concertEventId')}
+              className="w-full px-3.5 py-3 border border-[#cccccc] text-xs focus:outline-none focus:border-[#121212] bg-white rounded-xl"
+            >
+              <option value="">Colección Permanente (Sin evento)</option>
+              {events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.name} ({event.eventType === 'SPECIAL_EVENT' ? 'Evento Especial' : event.venue || 'Concierto'})
+                </option>
+              ))}
+            </select>
           </div>
 
-          <ProductColorSelect
+          <ProductVariantsConfigurator
+            cuts={cuts}
+            selectedCutIds={selectedCutIds}
+            onChangeCutIds={(ids) => {
+              setValue('cutIds', ids, { shouldValidate: true });
+              setValue('cutId', ids[0] || '');
+            }}
+            cutsError={errors.cutIds?.message}
             colors={colors}
-            value={selectedColorId}
-            onChange={(colorId) => setValue('colorId', colorId, { shouldValidate: true })}
-            errorMessage={errors.colorId?.message}
+            colorVariants={selectedVariants}
+            onChangeColorVariants={(vars) => {
+              setValue('colorVariants', vars, { shouldValidate: true });
+              setValue('colorId', vars[0]?.colorId || '');
+            }}
+            colorsError={errors.colorVariants?.message}
           />
 
           <ProductSizesSelector
@@ -245,11 +251,6 @@ export default function NewProductAdminPage() {
             selectedSizeIds={selectedSizeIds}
             onToggleSize={handleSizeToggle}
             errorMessage={errors.sizeIds?.message}
-          />
-
-          <ProductImagePicker
-            value={imageUrlValue}
-            onChange={(val) => setValue('imageUrl', val, { shouldValidate: true })}
           />
 
           <button

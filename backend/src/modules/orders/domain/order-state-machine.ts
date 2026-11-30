@@ -33,19 +33,38 @@ export class OrderStateMachine {
     [OrderStatus.CANCELLED]: 'Cancelado (CANCELLED)',
   };
 
-  public static canTransition(currentStatus: string, targetStatus: string): boolean {
+  public static canTransition(
+    currentStatus: string,
+    targetStatus: string,
+    options?: { isCatalogDirect?: boolean },
+  ): boolean {
+    if (
+      options?.isCatalogDirect &&
+      currentStatus === OrderStatus.CONFIRMED &&
+      targetStatus === OrderStatus.READY
+    ) {
+      return true;
+    }
     const allowed = this.ALLOWED_TRANSITIONS[currentStatus] || [];
     return allowed.includes(targetStatus as OrderStatus);
   }
 
-  public static getAllowedTransitions(currentStatus: string): OrderStatus[] {
-    return this.ALLOWED_TRANSITIONS[currentStatus] || [];
+  public static getAllowedTransitions(
+    currentStatus: string,
+    options?: { isCatalogDirect?: boolean },
+  ): OrderStatus[] {
+    const base = this.ALLOWED_TRANSITIONS[currentStatus] || [];
+    if (options?.isCatalogDirect && currentStatus === OrderStatus.CONFIRMED) {
+      return [...base, OrderStatus.READY];
+    }
+    return base;
   }
 
   public static validateTransition(
     currentStatus: string,
     targetStatus: string,
     orderNumber?: string,
+    options?: { isCatalogDirect?: boolean },
   ): void {
     const orderRef = orderRefFormat(orderNumber);
 
@@ -72,8 +91,8 @@ export class OrderStateMachine {
       );
     }
 
-    if (!this.canTransition(currentStatus, targetStatus)) {
-      const allowedList = this.getAllowedTransitions(currentStatus);
+    if (!this.canTransition(currentStatus, targetStatus, options)) {
+      const allowedList = this.getAllowedTransitions(currentStatus, options);
       const allowedText =
         allowedList.length > 0
           ? allowedList.map((s) => this.STAGE_LABELS[s] || s).join(' o ')

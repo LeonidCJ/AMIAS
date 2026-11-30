@@ -5,8 +5,9 @@ import { CheckCircle2, AlertCircle, MessageCircle, X } from 'lucide-react';
 import { BrandFullScreenLoader, ConnectionFallbackCard } from '../../../components/ui/BrandStateViews';
 import { generateRejectionWhatsAppLink } from '../../../lib/utils/whatsapp-link';
 import { AdminTwoFactorModal, SecurityModalTab } from '../../../components/admin/modals/AdminTwoFactorModal';
-import { EventsTab } from '../../../components/admin/EventsTab';
+import { EventsTab, ConcertEventItem } from '../../../components/admin/EventsTab';
 import { CatalogTab, ProductItem } from '../../../components/admin/CatalogTab';
+import { DeliveryShowcaseTab } from '../../../components/admin/DeliveryShowcaseTab';
 import { ProductionQueueTable } from '../../../components/admin/ProductionQueueTable';
 import { UsersRolesTab } from '../../../components/admin/UsersRolesTab';
 import { ProductRequestsTab } from '../../../features/requests/components/ProductRequestsTab';
@@ -73,6 +74,7 @@ export default function AdminProductionPage() {
   } = useAdminProduction();
   const [securityModalTab, setSecurityModalTab] = useState<SecurityModalTab | null>(null);
   const [productToEdit, setProductToEdit] = useState<ProductItem | null>(null);
+  const [eventToEdit, setEventToEdit] = useState<ConcertEventItem | null>(null);
 
   useEffect(() => {
     if (!feedback || (cancelledNotificationTarget && feedback.type === 'success')) return;
@@ -129,7 +131,11 @@ export default function AdminProductionPage() {
             {activeTab === 'events' && (
               <EventsTab
                 events={events}
-                onOpenCreateModal={() => setShowEventModal(true)}
+                onOpenCreateModal={() => {
+                  setEventToEdit(null);
+                  setShowEventModal(true);
+                }}
+                onSelectEditEvent={(evt) => setEventToEdit(evt)}
                 onSelectDeleteEvent={(evt) => setEventToDelete(evt)}
               />
             )}
@@ -176,6 +182,7 @@ export default function AdminProductionPage() {
               />
             )}
             {activeTab === 'attributes' && <AdminAttributesTabContent authToken={authToken} />}
+            {activeTab === 'deliveries' && <DeliveryShowcaseTab authToken={authToken} onFeedback={setFeedback} />}
             {activeTab === 'users' && userRole === 'ADMIN' && <UsersRolesTab authToken={authToken} />}
             {activeTab === 'requests' && userRole === 'ADMIN' && <ProductRequestsTab authToken={authToken} onPendingCountChange={setPendingRequestsCount} />}
           </div>
@@ -197,22 +204,17 @@ export default function AdminProductionPage() {
         eventToDelete={eventToDelete}
         deletingEvent={deletingEvent}
         showEventModal={showEventModal}
+        eventToEdit={eventToEdit}
         showProductModal={showProductModal}
         productToEdit={productToEdit}
         onCloseTechnicalItem={() => setSelectedTechnicalItem(null)}
         onCloseReceiptItem={() => setSelectedReceiptItem(null)}
         onCloseCancelOrder={() => setOrderToCancel(null)}
-        onCloseReplenishModal={() => {
-          setShowReplenishModal(false);
-          setPrefilledBatchData(null);
-        }}
+        onCloseReplenishModal={() => { setShowReplenishModal(false); setPrefilledBatchData(null); }}
         onCloseDeleteProduct={() => setProductToDelete(null)}
         onCloseDeleteEvent={() => setEventToDelete(null)}
-        onCloseEventModal={() => setShowEventModal(false)}
-        onCloseProductModal={() => {
-          setShowProductModal(false);
-          setProductToEdit(null);
-        }}
+        onCloseEventModal={() => { setShowEventModal(false); setEventToEdit(null); }}
+        onCloseProductModal={() => { setShowProductModal(false); setProductToEdit(null); }}
         onApproveAndStartProduction={handleStartProductionWithStockDeduction}
         onSelectCancelOrder={(ord) => setOrderToCancel(ord)}
         onReceiptImageUpdated={(orderId, newDataUrl) => {
@@ -222,15 +224,8 @@ export default function AdminProductionPage() {
         onConfirmCancelOrder={handleCancelOrder}
         onConfirmDeleteProduct={handleDeleteProduct}
         onConfirmDeleteEvent={handleDeleteEvent}
-        onReplenishSuccess={(message) => {
-          setFeedback({ type: 'success', text: message });
-          setPrefilledBatchData(null);
-          setStockRefreshTick((prev) => prev + 1);
-        }}
-        onEventCreatedSuccess={() => {
-          setFeedback({ type: 'success', text: '¡Concierto registrado exitosamente!' });
-          loadAllAdminData(authToken);
-        }}
+        onReplenishSuccess={(message) => { setFeedback({ type: 'success', text: message }); setPrefilledBatchData(null); setStockRefreshTick((prev) => prev + 1); }}
+        onEventCreatedSuccess={() => { setFeedback({ type: 'success', text: eventToEdit ? 'Evento actualizado correctamente.' : 'Evento registrado exitosamente.' }); setEventToEdit(null); loadAllAdminData(authToken); }}
         onProductCreatedSuccess={(productName, isEdit) => {
           setFeedback({
             type: 'success',

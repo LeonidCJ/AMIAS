@@ -27,6 +27,7 @@ export async function findCustomerProfileAndOrdersQuery(
       items: {
         include: {
           product: { include: { concertEvent: true, cut: true, color: true } },
+          cut: true,
           size: true,
           color: true,
         },

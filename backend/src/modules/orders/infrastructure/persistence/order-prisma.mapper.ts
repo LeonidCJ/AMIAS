@@ -30,12 +30,15 @@ export class OrderPrismaMapper {
       id: i.id,
       productId: i.productId,
       productName: i.product?.name,
+      cutId: i.cutId ?? i.product?.cutId ?? null,
+      cutName: i.cut?.name ?? i.product?.cut?.name ?? null,
       sizeId: i.sizeId,
       sizeLabel: i.size?.label,
       colorId: i.colorId ?? i.product?.colorId ?? null,
       colorName: i.color?.name ?? i.product?.color?.name ?? null,
       quantity: i.quantity,
       unitPrice: i.unitPrice,
+      isCustomDtf: Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson),
       customArtUrl: i.customArtUrl ?? null,
       customPlacementJson: i.customPlacementJson ?? null,
     }));
@@ -125,6 +128,7 @@ export class OrderPrismaMapper {
       resolvedZone?: { id: string; code: string; label?: string; side?: string; extraPrice?: number } | null;
       resolvedColorName?: string;
       resolvedCustomProductId?: string;
+      cutId?: string;
       zoneId?: string;
       colorId?: string;
       customArtUrl?: string;
@@ -164,10 +168,12 @@ export class OrderPrismaMapper {
         totalAmount += unitPrice * item.quantity;
         return {
           productId: item.resolvedCustomProductId,
+          cutId: item.resolvedCut?.id || null,
           sizeId: resolvedSize.id,
           colorId: item.colorId || null,
           quantity: item.quantity,
           unitPrice,
+          isCustomDtf: true,
           customArtUrl: safeArtUrl,
           customPlacementJson: OrderPrismaMapper.normalizePlacementSpec(item.customPlacement, {
             cutId: item.resolvedCut?.id,
@@ -201,12 +207,25 @@ export class OrderPrismaMapper {
             : product.basePrice;
       totalAmount += unitPrice * item.quantity;
 
+    const allowedCutIds: string[] = (product.cuts || []).map((c: any) => c.cutId || c.id).filter(Boolean);
+      const resolvedCutId =
+        item.cutId && (allowedCutIds.length === 0 || allowedCutIds.includes(item.cutId))
+          ? item.cutId
+          : product.cutId || allowedCutIds[0] || null;
+      const allowedColorIds: string[] = (product.colorVariants || []).map((v: any) => v.colorId).filter(Boolean);
+      const resolvedColorId =
+        item.colorId && (allowedColorIds.length === 0 || allowedColorIds.includes(item.colorId))
+          ? item.colorId
+          : product.colorId || allowedColorIds[0] || null;
+
       return {
         productId: product.id,
+        cutId: resolvedCutId,
         sizeId: resolvedSize.id,
-        colorId: item.colorId || product.colorId || null,
+        colorId: resolvedColorId,
         quantity: item.quantity,
         unitPrice,
+        isCustomDtf: Boolean(safeArtUrl || item.customPlacement),
         customArtUrl: safeArtUrl,
         customPlacementJson: item.customPlacement || null,
       };
@@ -228,20 +247,13 @@ export class OrderPrismaMapper {
     }
 
     for (const item of orderItems) {
-      const cutId = item.product.cutId;
+      const cutId = item.cutId || item.product.cutId;
       const colorId = item.colorId || item.product?.colorId || fallbackColorId;
       const sizeId = item.sizeId;
 
       const updated = await tx.inventoryStock.updateMany({
-        where: {
-          cutId,
-          colorId,
-          sizeId,
-          quantity: { gte: item.quantity },
-        },
-        data: {
-          quantity: { decrement: item.quantity },
-        },
+        where: { cutId, colorId, sizeId, quantity: { gte: item.quantity } },
+        data: { quantity: { decrement: item.quantity } },
       });
 
       if (updated.count === 0) {
@@ -249,24 +261,23 @@ export class OrderPrismaMapper {
           where: { cutId_colorId_sizeId: { cutId, colorId, sizeId } },
         });
         const currentQty = stock?.quantity || 0;
+        const cutLabel = item.cut?.name || item.product?.cut?.name || 'Polo';
         const colorLabel = item.color?.name || item.product?.color?.name;
         const suffix = colorLabel ? ` · ${colorLabel}` : '';
         throw new UnprocessableEntityException(
-          `Quiebre de stock: Faltan existencias para Talla ${item.size.label} (${item.product.cut.name}${suffix}). Disponible: ${currentQty} und, Solicitado: ${item.quantity} und.`,
+          `Quiebre de stock: Faltan existencias para Talla ${item.size.label} (${cutLabel}${suffix}). Disponible: ${currentQty} und, Solicitado: ${item.quantity} und.`,
         );
       }
     }
   }
 
   static async revertInventoryStockInTx(tx: any, orderItems: any[]): Promise<void> {
-    const defaultColor = await tx.textileColor.findFirst({
-      where: { name: { contains: 'Negro' } },
-    });
+    const defaultColor = await tx.textileColor.findFirst({ where: { name: { contains: 'Negro' } } });
     const fallbackColorId = defaultColor?.id || (await tx.textileColor.findFirst())?.id;
     if (!fallbackColorId) return;
 
     for (const item of orderItems) {
-      const cutId = item.product?.cutId;
+      const cutId = item.cutId || item.product?.cutId;
       const colorId = item.colorId || item.product?.colorId || fallbackColorId;
       const sizeId = item.sizeId;
       if (!cutId || !colorId || !sizeId) continue;

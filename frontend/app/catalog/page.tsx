@@ -13,8 +13,9 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 interface ConcertEvent {
   id: string;
   name: string;
-  venue: string;
-  eventDate?: string;
+  eventType?: 'CONCERT' | 'SPECIAL_EVENT';
+  venue?: string | null;
+  eventDate?: string | null;
 }
 
 interface Product {
@@ -26,9 +27,11 @@ interface Product {
   concertEventId?: string | null;
   cutId: string;
   imageUrl?: string | null;
-  concertEvent?: { id: string; name: string; venue: string };
+  concertEvent?: { id: string; name: string; eventType?: 'CONCERT' | 'SPECIAL_EVENT'; venue?: string | null };
   cut?: { id: string; name: string; grammageGsm: number };
+  cuts?: { id: string; name: string; grammageGsm: number }[];
   color?: { id: string; name: string; hexCode: string } | null;
+  colorVariants?: { id?: string; colorId: string; imageUrl?: string | null; color?: { id: string; name: string; hexCode: string } }[];
   sizes?: { sizeId: string; label?: string }[];
 }
 
@@ -73,8 +76,12 @@ export default function CatalogPage() {
     fetchData();
   }, [fetchData]);
 
+  const isSpecialProduct = (p: Product) => p.concertEvent?.eventType === 'SPECIAL_EVENT';
   const discountedCount = products.filter((p) => (p.discountPercent ?? 0) > 0).length;
   const permanentCount = products.filter((p) => !p.concertEventId).length;
+  const specialEventsProductCount = products.filter(isSpecialProduct).length;
+  const activeConcertsCount = tours.filter((t) => t.eventType !== 'SPECIAL_EVENT').length;
+  const activeSpecialEventsCount = tours.filter((t) => t.eventType === 'SPECIAL_EVENT').length;
 
   const filteredProducts = products.filter((p) => {
     const matchesTour =
@@ -82,9 +89,11 @@ export default function CatalogPage() {
         ? true
         : activeTourId === '__offers__'
           ? (p.discountPercent ?? 0) > 0
-          : activeTourId === '__permanent__'
-            ? !p.concertEventId
-            : p.concertEventId === activeTourId;
+          : activeTourId === '__special_events__'
+            ? isSpecialProduct(p)
+            : activeTourId === '__permanent__'
+              ? !p.concertEventId
+              : p.concertEventId === activeTourId;
     if (!matchesTour) return false;
 
     const q = searchQuery.trim().toLowerCase();
@@ -92,9 +101,18 @@ export default function CatalogPage() {
     return (
       p.name.toLowerCase().includes(q) ||
       (p.concertEvent?.name || '').toLowerCase().includes(q) ||
-      (p.cut?.name || '').toLowerCase().includes(q)
+      (p.cut?.name || '').toLowerCase().includes(q) ||
+      (p.cuts || []).some((c) => c.name.toLowerCase().includes(q)) ||
+      (p.colorVariants || []).some((v) => (v.color?.name || '').toLowerCase().includes(q))
     );
   });
+
+  const specialSectionProducts =
+    activeTourId === 'all' ? filteredProducts.filter(isSpecialProduct) : [];
+  const mainGridProducts =
+    activeTourId === 'all' && specialSectionProducts.length > 0
+      ? filteredProducts.filter((p) => !isSpecialProduct(p))
+      : filteredProducts;
 
   return (
     <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
@@ -126,7 +144,8 @@ export default function CatalogPage() {
               Catálogo de Conciertos
             </h1>
             <p className="text-xs text-neutral-300">
-              {tours.length} giras activas · {products.length} prendas disponibles
+              {activeConcertsCount} giras activas
+              {activeSpecialEventsCount > 0 ? ` · ${activeSpecialEventsCount} eventos especiales` : ''} · {products.length} prendas disponibles
             </p>
             <div className="pt-1 flex justify-center">
               <button
@@ -149,6 +168,7 @@ export default function CatalogPage() {
             searchQuery={searchQuery}
             discountedCount={discountedCount}
             permanentCount={permanentCount}
+            specialEventsProductCount={specialEventsProductCount}
             filteredCount={filteredProducts.length}
             onSelectTour={setActiveTourId}
             onChangeSearch={setSearchQuery}
@@ -183,15 +203,52 @@ export default function CatalogPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
-                {filteredProducts.map((product: Product, index: number) => (
-                  <RevealOnScroll key={product.id} delayMs={(index % 4) * 70}>
-                    <ProductCard
-                      product={product}
-                      onSelect={(id) => router.push(`/catalog/${id}`)}
-                    />
-                  </RevealOnScroll>
-                ))}
+              <div className="space-y-12">
+                {mainGridProducts.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+                    {mainGridProducts.map((product: Product, index: number) => (
+                      <RevealOnScroll key={product.id} delayMs={(index % 4) * 70}>
+                        <ProductCard
+                          product={product}
+                          onSelect={(id) => router.push(`/catalog/${id}`)}
+                        />
+                      </RevealOnScroll>
+                    ))}
+                  </div>
+                )}
+
+                {specialSectionProducts.length > 0 && (
+                  <div className="space-y-5 pt-4 border-t border-[#efefef]">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-semibold block">
+                          Temporadas y Festividades
+                        </span>
+                        <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#121212]">
+                          Eventos Especiales
+                        </h2>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTourId('__special_events__')}
+                        className="text-xs font-semibold text-[#9A7634] hover:text-[#121212] transition self-start sm:self-auto cursor-pointer"
+                      >
+                        Ver solo eventos especiales ({specialSectionProducts.length}) →
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+                      {specialSectionProducts.map((product: Product, index: number) => (
+                        <RevealOnScroll key={product.id} delayMs={(index % 4) * 70}>
+                          <ProductCard
+                            product={product}
+                            onSelect={(id) => router.push(`/catalog/${id}`)}
+                          />
+                        </RevealOnScroll>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )
           )}

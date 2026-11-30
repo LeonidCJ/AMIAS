@@ -18,9 +18,11 @@ export interface ProductItem {
   cutId: string;
   colorId?: string | null;
   imageUrl?: string | null;
-  concertEvent?: { id: string; name: string; venue: string };
+  concertEvent?: { id: string; name: string; eventType?: 'CONCERT' | 'SPECIAL_EVENT'; venue?: string | null };
   cut?: { id: string; name: string; grammageGsm: number };
+  cuts?: { id: string; name: string; grammageGsm: number }[];
   color?: { id: string; name: string; hexCode: string } | null;
+  colorVariants?: { id?: string; colorId: string; imageUrl?: string | null; color?: { id: string; name: string; hexCode: string } }[];
   sizes?: { sizeId: string; label?: string }[];
 }
 
@@ -126,38 +128,24 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                 type="button"
                 onClick={() => setQuickFilter(key)}
                 className={`h-8 px-3 rounded-full border text-[11px] font-semibold transition cursor-pointer ${
-                  quickFilter === key
-                    ? 'bg-[#121212] text-white border-[#121212]'
-                    : 'bg-white text-neutral-600 border-[#e5e5e5] hover:border-[#121212]'
+                  quickFilter === key ? 'bg-[#121212] text-white border-[#121212]' : 'bg-white text-neutral-600 border-[#e5e5e5] hover:border-[#121212]'
                 }`}
               >
                 {label}
               </button>
             ))}
-            <span className="text-[11px] font-mono text-neutral-400 pl-1">
-              {filteredProducts.length} de {products.length}
-            </span>
+            <span className="text-[11px] font-mono text-neutral-400 pl-1">{filteredProducts.length} de {products.length}</span>
           </div>
         </div>
-
         <div className="max-h-[600px] overflow-y-auto [scrollbar-gutter:stable] -mr-2 pr-2 py-1">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredProducts.length === 0 ? (
             <div className="col-span-full py-10 text-center space-y-2.5">
               <p className="text-xs text-neutral-400">
-                {products.length === 0
-                  ? 'No hay prendas publicadas en el catálogo.'
-                  : 'No se encontraron prendas con ese filtro.'}
+                {products.length === 0 ? 'No hay prendas publicadas en el catálogo.' : 'No se encontraron prendas con ese filtro.'}
               </p>
               {products.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setQuickFilter('all');
-                  }}
-                  className="text-xs font-semibold text-[#9A7634] underline hover:text-[#121212] cursor-pointer"
-                >
+                <button type="button" onClick={() => { setSearchQuery(''); setQuickFilter('all'); }} className="text-xs font-semibold text-[#9A7634] underline hover:text-[#121212] cursor-pointer">
                   Limpiar filtros
                 </button>
               )}
@@ -221,23 +209,27 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                         )}
                       </div>
                       <div className="min-w-0 space-y-1">
-                        <strong className="text-sm font-bold text-[#121212] block leading-snug">
-                          {product.name}
-                        </strong>
+                        <strong className="text-sm font-bold text-[#121212] block leading-snug">{product.name}</strong>
                         <p className="text-xs font-mono text-neutral-500">
-                          Corte: <strong className="text-neutral-900">{product.cut?.name || 'Oversize Boxy'}</strong>
+                          Cortes:{' '}
+                          <strong className="text-neutral-900">
+                            {(product.cuts?.length ? product.cuts : product.cut ? [product.cut] : [])
+                              .map((c) => c.name.replace(/^Jersey Algodón (20|24)\/1\s*/i, ''))
+                              .join(' · ') || 'Boxy Fit'}
+                          </strong>
                         </p>
                       </div>
                     </div>
-                    {product.color && (
-                      <p className="text-xs font-mono text-neutral-500 flex items-center gap-1.5">
-                        <span>Color:</span>
-                        <span
-                          className="w-3 h-3 rounded-full border border-neutral-300 inline-block shrink-0"
-                          style={{ backgroundColor: product.color.hexCode }}
-                        />
-                        <strong className="text-neutral-900">{product.color.name}</strong>
-                      </p>
+                    {(product.colorVariants?.length || product.color) && (
+                      <div className="text-xs font-mono text-neutral-500 flex items-center gap-1.5 flex-wrap">
+                        <span>Colores:</span>
+                        {(product.colorVariants?.length ? product.colorVariants : product.color ? [{ colorId: product.color.id, color: product.color }] : []).map((v, i) => (
+                          <span key={v.colorId || i} className="inline-flex items-center gap-1 text-neutral-800">
+                            <span className="w-3 h-3 rounded-full border border-neutral-300 inline-block shrink-0" style={{ backgroundColor: v.color?.hexCode || '#121212' }} />
+                            <span className="text-[11px]">{v.color?.name}</span>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
 

@@ -9,6 +9,8 @@ export interface QueueItem {
   orderCreatedAt: string;
   customerName: string;
   customerPhone: string;
+  isCatalogDirect?: boolean;
+  hasCustomDtf?: boolean;
   orderStatus: 'CONFIRMED' | 'IN_CUTTING' | 'DTF_PRINTING' | 'READY' | 'COMPLETED' | 'CANCELLED' | string;
   shippingCost?: number;
   deliveryMode?: 'LIMA_COURIER' | 'SHALOM' | string;

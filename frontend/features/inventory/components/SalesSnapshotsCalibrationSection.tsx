@@ -180,7 +180,10 @@ export const SalesSnapshotsCalibrationSection: React.FC<
           >
             {events.map((evt) => (
               <option key={evt.id} value={evt.id}>
-                {evt.name} — {evt.venue} (Aforo: {Number(evt.capacity || 45000).toLocaleString('es-PE')})
+                {evt.name} —{' '}
+                {evt.eventType === 'SPECIAL_EVENT'
+                  ? 'Evento Especial'
+                  : `${evt.venue || 'Sin recinto'} (Aforo: ${Number(evt.capacity || 45000).toLocaleString('es-PE')})`}
               </option>
             ))}
           </select>

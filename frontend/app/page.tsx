@@ -6,6 +6,7 @@ import { ArrowRight, ShoppingBag, Sparkles } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { LandingHeroSection } from '../components/landing/LandingHeroSection';
 import { DiscountRackSection } from '../components/landing/DiscountRackSection';
+import { HomeDeliveriesGallerySection } from '../features/home/components/HomeDeliveriesGallerySection';
 import { RevealOnScroll } from '../components/ui/RevealOnScroll';
 import { formatCurrencyPEN } from '../lib/utils/format-currency';
 import { getDiscountPercent, getEffectiveProductPrice } from '../lib/utils/pricing';
@@ -222,6 +223,10 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+
+        <RevealOnScroll>
+          <HomeDeliveriesGallerySection />
+        </RevealOnScroll>
 
         <RevealOnScroll>
           <section className="w-full bg-[#121212] text-white overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch border-t border-[#C9A45C]/35 group">

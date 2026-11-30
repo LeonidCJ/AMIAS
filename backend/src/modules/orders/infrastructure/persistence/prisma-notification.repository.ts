@@ -54,9 +54,14 @@ export class PrismaNotificationRepository {
     order: { id: string; orderNumber: string; userId?: string | null; customerPhone: string },
     status: string,
     reason?: string,
+    options?: { isCatalogDirect?: boolean },
   ) {
     const targetUserId = await this.resolveUserIdForOrderInTx(tx, order);
     if (!targetUserId) return;
+
+    if (options?.isCatalogDirect && (status === 'IN_CUTTING' || status === 'READY')) {
+      return;
+    }
 
     if (status === 'CANCELLED' && reason) {
       await this.createInTx(tx, {
@@ -111,8 +116,12 @@ export class PrismaNotificationRepository {
     },
     status: string,
     reason?: string,
+    options?: { isCatalogDirect?: boolean },
   ): Promise<void> {
     if (!this.mailService) return;
+    if (options?.isCatalogDirect && (status === 'IN_CUTTING' || status === 'READY')) {
+      return;
+    }
 
     const cleanPhone = order.customerPhone?.trim();
     const userSelect = {

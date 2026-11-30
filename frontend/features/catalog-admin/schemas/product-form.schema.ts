@@ -3,7 +3,8 @@ import { z } from 'zod';
 export interface ConcertEventOption {
   id: string;
   name: string;
-  venue: string;
+  eventType?: 'CONCERT' | 'SPECIAL_EVENT';
+  venue?: string | null;
 }
 
 export interface TextileCutOption {
@@ -17,6 +18,16 @@ export interface TextileColorOption {
   name: string;
   hexCode: string;
 }
+
+export interface ColorVariantFormValue {
+  colorId: string;
+  imageUrl?: string | null;
+}
+
+export const colorVariantSchema = z.object({
+  colorId: z.string().min(1, 'Color inválido.'),
+  imageUrl: z.string().optional().nullable(),
+});
 
 export const createProductFormSchema = z.object({
   name: z.string().min(1, 'El nombre de la prenda es obligatorio.'),
@@ -33,8 +44,12 @@ export const createProductFormSchema = z.object({
     .max(90, 'Máximo 90%.')
     .optional(),
   concertEventId: z.string().optional(),
-  cutId: z.string().min(1, 'Debes seleccionar un Corte / Silueta textil del selector maestro.'),
-  colorId: z.string().min(1, 'Debes seleccionar un Color textil del selector maestro.'),
+  cutId: z.string().optional(),
+  cutIds: z.array(z.string()).min(1, 'Debes seleccionar al menos un Corte / Silueta disponible.'),
+  colorId: z.string().optional(),
+  colorVariants: z
+    .array(colorVariantSchema)
+    .min(1, 'Debes seleccionar al menos un Color disponible para el modelo.'),
   sizeIds: z.array(z.string()).min(1, 'Debes seleccionar al menos una Talla activa para la prenda.'),
   imageUrl: z.string().optional(),
 });

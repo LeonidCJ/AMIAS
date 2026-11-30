@@ -71,16 +71,18 @@ export class PrismaOrderRepository implements OrderRepository {
           items: {
             create: orderData.items.map((item) => ({
               productId: item.productId,
+              ...(item.cutId ? { cutId: item.cutId } : {}),
               sizeId: item.sizeId,
               ...(item.colorId ? { colorId: item.colorId } : {}),
               quantity: item.quantity,
               unitPrice: item.unitPrice,
+              isCustomDtf: Boolean(item.isCustomDtf),
               ...(item.customArtUrl ? { customArtUrl: item.customArtUrl } : {}),
               ...(item.customPlacementJson ? { customPlacementJson: item.customPlacementJson as any } : {}),
             })),
           },
         },
-        include: { items: { include: { product: { include: { color: true } }, size: true, color: true } } },
+        include: { items: { include: { product: { include: { color: true, cut: true } }, cut: true, size: true, color: true } } },
       });
 
       if (orderData.userId) {
@@ -148,6 +150,7 @@ export class PrismaOrderRepository implements OrderRepository {
         items: {
           include: {
             product: { include: { concertEvent: true, cut: true, color: true } },
+            cut: true,
             size: true,
             color: true,
           },
@@ -164,12 +167,24 @@ export class PrismaOrderRepository implements OrderRepository {
   }
 
   async updateOrderStatus(orderId: string, status: OrderStatus, reason?: string): Promise<any> {
-    const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
+    const existing = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: {
+          select: { isCustomDtf: true, customArtUrl: true, customPlacementJson: true },
+        },
+      },
+    });
     if (!existing) {
       throw new NotFoundException(`La orden con ID '${orderId}' no fue encontrada.`);
     }
 
-    OrderStateMachine.validateTransition(existing.status, status, existing.orderNumber);
+    const isCatalogDirect = !(existing.items || []).some((i) =>
+      Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson),
+    );
+    OrderStateMachine.validateTransition(existing.status, status, existing.orderNumber, {
+      isCatalogDirect,
+    });
 
     const cleanReason =
       status === OrderStatus.CANCELLED
@@ -188,15 +203,22 @@ export class PrismaOrderRepository implements OrderRepository {
         include: { items: { include: { product: true, size: true } } },
       });
 
-      await this.notificationRepo.notifyOrderStatusInTx(tx, saved, status, cleanReason);
+      await this.notificationRepo.notifyOrderStatusInTx(tx, saved, status, cleanReason, {
+        isCatalogDirect,
+      });
       return saved;
     });
 
-    await this.notificationRepo.dispatchOrderEmail(updated, status, cleanReason);
+    await this.notificationRepo.dispatchOrderEmail(updated, status, cleanReason, {
+      isCatalogDirect,
+    });
     return updated;
   }
 
   async startProductionWithStockDeduction(orderId: string): Promise<any> {
+    let targetStatus: OrderStatus = OrderStatus.IN_CUTTING;
+    let isCatalogDirect = false;
+
     const updated = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({
         where: { id: orderId },
@@ -204,6 +226,7 @@ export class PrismaOrderRepository implements OrderRepository {
           items: {
             include: {
               product: { include: { cut: true, color: true } },
+              cut: true,
               size: true,
               color: true,
             },
@@ -215,25 +238,32 @@ export class PrismaOrderRepository implements OrderRepository {
         throw new NotFoundException(`La orden con ID '${orderId}' no fue encontrada.`);
       }
 
-      OrderStateMachine.validateTransition(
-        order.status,
-        OrderStatus.IN_CUTTING,
-        order.orderNumber,
+      isCatalogDirect = !(order.items || []).some((i) =>
+        Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson),
       );
+      targetStatus = isCatalogDirect ? OrderStatus.READY : OrderStatus.IN_CUTTING;
+
+      OrderStateMachine.validateTransition(order.status, targetStatus, order.orderNumber, {
+        isCatalogDirect,
+      });
 
       await OrderPrismaMapper.deductInventoryStockInTx(tx, order.items);
 
       const saved = await tx.order.update({
         where: { id: orderId },
-        data: { status: PrismaOrderStatus.IN_CUTTING },
+        data: { status: targetStatus as PrismaOrderStatus },
         include: { items: { include: { product: true, size: true } } },
       });
 
-      await this.notificationRepo.notifyOrderStatusInTx(tx, saved, OrderStatus.IN_CUTTING);
+      await this.notificationRepo.notifyOrderStatusInTx(tx, saved, targetStatus, undefined, {
+        isCatalogDirect,
+      });
       return saved;
     });
 
-    await this.notificationRepo.dispatchOrderEmail(updated, OrderStatus.IN_CUTTING);
+    await this.notificationRepo.dispatchOrderEmail(updated, targetStatus, undefined, {
+      isCatalogDirect,
+    });
     return updated;
   }
 
@@ -242,6 +272,7 @@ export class PrismaOrderRepository implements OrderRepository {
       where: { id: itemId },
       include: {
         product: { include: { concertEvent: true, cut: true } },
+        cut: true,
         order: true,
       },
     });

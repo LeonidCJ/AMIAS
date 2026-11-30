@@ -49,6 +49,54 @@ describe('OrderPrismaMapper', () => {
     ).toThrow(BadRequestException);
   });
 
+  it('propagates selected variant cutId and colorId on catalog items and stock decrement', async () => {
+    const res = OrderPrismaMapper.mapAndCalculateCatalogItems(
+      [{ productId: 'p-multi', cutId: 'cut-boxy', colorId: 'col-white', sizeId: 'sz-m', quantity: 2 }],
+      [
+        {
+          id: 'p-multi',
+          basePrice: 69,
+          discountPercent: 0,
+          cutId: 'cut-oversize',
+          colorId: 'col-black',
+          cuts: [{ cutId: 'cut-oversize' }, { cutId: 'cut-boxy' }],
+          colorVariants: [{ colorId: 'col-black' }, { colorId: 'col-white' }],
+        },
+      ],
+      [{ id: 'sz-m', label: 'M' }],
+    );
+
+    expect(res.itemsData[0]).toMatchObject({
+      productId: 'p-multi',
+      cutId: 'cut-boxy',
+      colorId: 'col-white',
+      unitPrice: 69,
+      isCustomDtf: false,
+    });
+
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const tx = {
+      textileColor: { findFirst: jest.fn().mockResolvedValue({ id: 'fallback-black' }) },
+      inventoryStock: { updateMany },
+    };
+    await OrderPrismaMapper.deductInventoryStockInTx(tx, [
+      {
+        cutId: 'cut-boxy',
+        colorId: 'col-white',
+        sizeId: 'sz-m',
+        quantity: 2,
+        size: { label: 'M' },
+        cut: { name: 'Boxy Fit' },
+        color: { name: 'Blanco Óptico' },
+        product: { cutId: 'cut-oversize', cut: { name: 'Oversize' } },
+      },
+    ]);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { cutId: 'cut-boxy', colorId: 'col-white', sizeId: 'sz-m', quantity: { gte: 2 } },
+      data: { quantity: { decrement: 2 } },
+    });
+  });
+
   it('uses conditional atomic stock decrement and real item colorId', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 0 });
     const findUnique = jest.fn().mockResolvedValue({ quantity: 1 });

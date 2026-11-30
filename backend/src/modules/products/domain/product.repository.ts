@@ -2,6 +2,16 @@ import { ProductEntity } from './product.entity';
 
 export const PRODUCT_REPOSITORY = 'PRODUCT_REPOSITORY';
 
+export interface ProductColorVariantInput {
+  colorId: string;
+  imageUrl?: string | null;
+}
+
+export interface ProductSaveVariantsInput {
+  cutIds?: string[];
+  colorVariants?: ProductColorVariantInput[];
+}
+
 export interface UpdateProductInput {
   name?: string;
   description?: string | null;
@@ -9,7 +19,9 @@ export interface UpdateProductInput {
   discountPercent?: number;
   concertEventId?: string | null;
   cutId?: string;
+  cutIds?: string[];
   colorId?: string | null;
+  colorVariants?: ProductColorVariantInput[];
   sizeIds?: string[];
   imageUrl?: string | null;
 }
@@ -20,7 +32,11 @@ export interface UpdateProductDiscountInput {
 }
 
 export interface ProductRepository {
-  save(product: ProductEntity, sizeIds: string[]): Promise<ProductEntity>;
+  save(
+    product: ProductEntity,
+    sizeIds: string[],
+    variants?: ProductSaveVariantsInput,
+  ): Promise<ProductEntity>;
   findAllActive(): Promise<ProductEntity[]>;
   findBestSellers(limit?: number): Promise<ProductEntity[]>;
   findById(id: string): Promise<ProductEntity | null>;

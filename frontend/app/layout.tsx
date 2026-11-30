@@ -4,6 +4,7 @@ import React from 'react';
 import { AuthRouteGuard } from '../components/auth/AuthRouteGuard';
 import { CartProvider } from '../features/cart/context/CartContext';
 import { CartDrawer } from '../features/cart/components/CartDrawer';
+import { FloatingWhatsAppButton } from '../components/layout/FloatingWhatsAppButton';
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -64,6 +65,7 @@ export default function RootLayout({
           <CartProvider>
             {children}
             <CartDrawer />
+            <FloatingWhatsAppButton />
           </CartProvider>
         </AuthRouteGuard>
       </body>

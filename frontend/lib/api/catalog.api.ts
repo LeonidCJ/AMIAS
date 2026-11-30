@@ -1,11 +1,39 @@
 import { apiRequest } from './http-client';
 
+export type ConcertEventType = 'CONCERT' | 'SPECIAL_EVENT';
+
 export interface CreateConcertEventPayload {
   name: string;
-  venue: string;
-  eventDate: string;
-  capacity: number;
+  eventType?: ConcertEventType;
+  venue?: string | null;
+  eventDate?: string | null;
+  capacity?: number | null;
   rate: number;
+}
+
+export type UpdateConcertEventPayload = Partial<CreateConcertEventPayload>;
+
+export interface DeliveryShowcaseItem {
+  id: string;
+  imageUrl: string;
+  caption?: string | null;
+  location?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateDeliveryShowcasePayload {
+  imageUrl: string;
+  caption?: string;
+  location?: string;
+  isActive?: boolean;
+}
+
+export interface ProductColorVariantPayload {
+  colorId: string;
+  imageUrl?: string | null;
 }
 
 export interface CreateProductPayload {
@@ -14,8 +42,10 @@ export interface CreateProductPayload {
   basePrice: number;
   discountPercent?: number;
   concertEventId?: string;
-  cutId: string;
+  cutId?: string;
+  cutIds?: string[];
   colorId?: string;
+  colorVariants?: ProductColorVariantPayload[];
   sizeIds: string[];
   imageUrl?: string;
 }
@@ -32,7 +62,66 @@ export const catalogApi = {
       method: 'POST',
       body: payload,
       token,
-      defaultErrorMessage: 'Error al registrar el concierto.',
+      defaultErrorMessage: 'Error al registrar el evento.',
+    });
+  },
+
+  updateConcertEvent(
+    eventId: string,
+    payload: UpdateConcertEventPayload,
+    token: string,
+  ) {
+    return apiRequest(`/concert-events/${eventId}`, {
+      method: 'PATCH',
+      body: payload,
+      token,
+      defaultErrorMessage: 'Error al actualizar el evento.',
+    });
+  },
+
+  getDeliveryShowcase() {
+    return apiRequest<DeliveryShowcaseItem[]>('/deliveries/showcase', {
+      defaultErrorMessage: 'Error al obtener la galería de entregas.',
+    });
+  },
+
+  getAdminDeliveryShowcase(token: string) {
+    return apiRequest<DeliveryShowcaseItem[]>('/deliveries/showcase/admin', {
+      token,
+      defaultErrorMessage: 'Error al obtener entregas en administración.',
+    });
+  },
+
+  createDeliveryShowcase(
+    payload: CreateDeliveryShowcasePayload,
+    token: string,
+  ) {
+    return apiRequest<DeliveryShowcaseItem>('/deliveries/showcase', {
+      method: 'POST',
+      body: payload,
+      token,
+      defaultErrorMessage: 'Error al publicar foto de entrega.',
+    });
+  },
+
+  updateDeliveryShowcase(
+    id: string,
+    payload: Partial<CreateDeliveryShowcasePayload> & { sortOrder?: number },
+    token: string,
+  ) {
+    return apiRequest<DeliveryShowcaseItem>(`/deliveries/showcase/${id}`, {
+      method: 'PATCH',
+      body: payload,
+      token,
+      defaultErrorMessage: 'Error al actualizar la entrega.',
+    });
+  },
+
+  deleteDeliveryShowcase(id: string, token: string) {
+    return apiRequest(`/deliveries/showcase/${id}`, {
+      method: 'DELETE',
+      token,
+      defaultErrorMessage: 'Error al eliminar la foto de entrega.',
     });
   },
 

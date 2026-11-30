@@ -31,6 +31,9 @@ export class GetCustomerProfileAndPatternUseCase {
       id: order.id,
       orderNumber: order.orderNumber,
       status: order.status,
+      hasCustomDtf: (order.items || []).some((i: any) =>
+        Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson),
+      ),
       totalAmount: order.totalAmount,
       shippingCost: order.shippingCost ?? 0,
       deliveryMode: order.deliveryMode || 'LIMA_COURIER',
@@ -46,8 +49,9 @@ export class GetCustomerProfileAndPatternUseCase {
         concertEventName: i.product?.concertEvent?.name,
         eventVenue: i.product?.concertEvent?.venue,
         eventDate: i.product?.concertEvent?.eventDate,
-        cutName: i.product?.cut?.name,
-        grammageGsm: i.product?.cut?.grammageGsm,
+        cutName: i.cut?.name || i.product?.cut?.name,
+        grammageGsm: i.cut?.grammageGsm || i.product?.cut?.grammageGsm,
+        colorName: i.color?.name || i.product?.color?.name || null,
         sizeLabel: i.size?.label,
         quantity: i.quantity,
         unitPrice: i.unitPrice,
@@ -86,16 +90,17 @@ export class GetCustomerProfileAndPatternUseCase {
           }
         }
 
-        if (item.product?.cut) {
-          const cKey = item.product.cut.id;
+        const activeCut = item.cut || item.product?.cut;
+        if (activeCut) {
+          const cKey = activeCut.id;
           const existingCut = cutHistoryMap.get(cKey);
           if (existingCut) {
             existingCut.count += item.quantity;
           } else {
             cutHistoryMap.set(cKey, {
-              id: item.product.cut.id,
-              name: item.product.cut.name,
-              grammageGsm: item.product.cut.grammageGsm,
+              id: activeCut.id,
+              name: activeCut.name,
+              grammageGsm: activeCut.grammageGsm,
               count: item.quantity,
             });
           }

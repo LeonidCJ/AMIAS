@@ -81,6 +81,7 @@ export function useCheckoutPage() {
     const pId = searchParams.get('productId');
     const pName = searchParams.get('productName');
     const cutId = searchParams.get('cutId') || undefined;
+    const cutName = searchParams.get('cutName') || undefined;
     const zoneId = searchParams.get('zoneId') || undefined;
     const sId = searchParams.get('sizeId');
     const sLabel = searchParams.get('sizeLabel');
@@ -105,13 +106,14 @@ export function useCheckoutPage() {
           ? { ...draftItem, quantity: qty, sizeId: sId || draftItem.sizeId }
           : {
               productId: pId || '',
-              productName: customMode ? pName : cName ? `${pName} (${cName})` : pName,
+              productName: pName,
               sizeId: sId || 'size-l',
               sizeLabel: sLabel || 'L',
               quantity: qty,
               unitPrice: price ? parseFloat(price) : 55.0,
               isCustomDtf: customMode,
               cutId,
+              cutName,
               zoneId,
               colorId: cId,
               colorName: cName || undefined,
@@ -177,9 +179,10 @@ export function useCheckoutPage() {
             sizeId: i.sizeId,
             quantity: i.quantity,
             ...(i.colorId ? { colorId: i.colorId } : {}),
+            ...(i.cutId ? { cutId: i.cutId } : {}),
             ...(i.customArtUrl ? { customArtUrl: i.customArtUrl } : {}),
             ...(i.customPlacement ? { customPlacement: i.customPlacement } : {}),
-            ...(i.isCustomDtf ? { isCustomDtf: true, cutId: i.cutId, zoneId: i.zoneId } : {}),
+            ...(i.isCustomDtf ? { isCustomDtf: true, zoneId: i.zoneId } : {}),
           })),
         });
         createdOrder = orderData.order;

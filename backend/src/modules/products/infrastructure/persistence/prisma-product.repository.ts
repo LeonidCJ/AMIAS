@@ -1,25 +1,27 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus as PrismaOrderStatus } from '@prisma/client';
-import { ProductRepository, UpdateProductDiscountInput, UpdateProductInput } from '../../domain/product.repository';
-import { ProductEntity, ProductSizeRelation } from '../../domain/product.entity';
+import {
+  ProductRepository,
+  ProductSaveVariantsInput,
+  UpdateProductDiscountInput,
+  UpdateProductInput,
+} from '../../domain/product.repository';
+import { ProductEntity } from '../../domain/product.entity';
 import { PrismaService } from '../../../../prisma/prisma.service';
-
-const PRODUCT_INCLUDE = {
-  concertEvent: true,
-  cut: true,
-  color: true,
-  sizes: {
-    include: {
-      size: true,
-    },
-  },
-};
+import { PRODUCT_INCLUDE, mapProductRecordToDomain } from './product-prisma.mapper';
 
 @Injectable()
 export class PrismaProductRepository implements ProductRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async save(product: ProductEntity, sizeIds: string[]): Promise<ProductEntity> {
+  async save(
+    product: ProductEntity,
+    sizeIds: string[],
+    variants?: ProductSaveVariantsInput,
+  ): Promise<ProductEntity> {
+    const cutIds = Array.from(new Set([...(variants?.cutIds || []), product.cutId].filter(Boolean)));
+    const colorVariants = variants?.colorVariants || [];
+
     const record = await this.prisma.product.create({
       data: {
         name: product.name,
@@ -31,16 +33,24 @@ export class PrismaProductRepository implements ProductRepository {
         ...(product.colorId ? { colorId: product.colorId } : {}),
         imageUrl: product.imageUrl,
         isActive: product.isActive,
-        sizes: {
-          create: sizeIds.map((sizeId) => ({
-            size: { connect: { id: sizeId } },
-          })),
-        },
+        sizes: { create: sizeIds.map((sizeId) => ({ size: { connect: { id: sizeId } } })) },
+        cuts: { create: cutIds.map((cutId) => ({ cut: { connect: { id: cutId } } })) },
+        ...(colorVariants.length > 0
+          ? {
+              colorVariants: {
+                create: colorVariants.map((v, idx) => ({
+                  color: { connect: { id: v.colorId } },
+                  imageUrl: v.imageUrl || null,
+                  sortOrder: idx,
+                })),
+              },
+            }
+          : {}),
       },
       include: PRODUCT_INCLUDE,
     });
 
-    return this.toDomain(record);
+    return mapProductRecordToDomain(record);
   }
 
   async findAllActive(): Promise<ProductEntity[]> {
@@ -53,7 +63,7 @@ export class PrismaProductRepository implements ProductRepository {
       this.getSoldUnitsByProduct(),
     ]);
 
-    return records.map((record) => this.toDomain(record, soldMap.get(record.id) ?? 0));
+    return records.map((record) => mapProductRecordToDomain(record, soldMap.get(record.id) ?? 0));
   }
 
   async findBestSellers(limit = 3): Promise<ProductEntity[]> {
@@ -66,27 +76,15 @@ export class PrismaProductRepository implements ProductRepository {
   private async getSoldUnitsByProduct(): Promise<Map<string, number>> {
     const grouped = await this.prisma.orderItem.groupBy({
       by: ['productId'],
-      where: {
-        order: {
-          status: { not: PrismaOrderStatus.CANCELLED },
-        },
-      },
+      where: { order: { status: { not: PrismaOrderStatus.CANCELLED } } },
       _sum: { quantity: true },
     });
-
-    return new Map(
-      grouped.map((row) => [row.productId, Number(row._sum.quantity ?? 0)]),
-    );
+    return new Map(grouped.map((row) => [row.productId, Number(row._sum.quantity ?? 0)]));
   }
 
   async findById(id: string): Promise<ProductEntity | null> {
-    const record = await this.prisma.product.findUnique({
-      where: { id },
-      include: PRODUCT_INCLUDE,
-    });
-
-    if (!record) return null;
-    return this.toDomain(record);
+    const record = await this.prisma.product.findUnique({ where: { id }, include: PRODUCT_INCLUDE });
+    return record ? mapProductRecordToDomain(record) : null;
   }
 
   async updateById(id: string, input: UpdateProductInput): Promise<ProductEntity> {
@@ -95,9 +93,22 @@ export class PrismaProductRepository implements ProductRepository {
       throw new NotFoundException(`La prenda con ID '${id}' no fue encontrada.`);
     }
 
+    const nextCutIds =
+      input.cutIds && input.cutIds.length > 0
+        ? Array.from(new Set(input.cutIds.filter(Boolean)))
+        : input.cutId
+          ? [input.cutId]
+          : undefined;
+
     const updated = await this.prisma.$transaction(async (tx) => {
       if (input.sizeIds && input.sizeIds.length > 0) {
         await tx.productSize.deleteMany({ where: { productId: id } });
+      }
+      if (nextCutIds && nextCutIds.length > 0) {
+        await tx.productCut.deleteMany({ where: { productId: id } });
+      }
+      if (input.colorVariants !== undefined) {
+        await tx.productColorVariant.deleteMany({ where: { productId: id } });
       }
       return tx.product.update({
         where: { id },
@@ -107,13 +118,23 @@ export class PrismaProductRepository implements ProductRepository {
           ...(input.basePrice !== undefined ? { basePrice: Number(input.basePrice) } : {}),
           ...(input.discountPercent !== undefined ? { discountPercent: Number(input.discountPercent) } : {}),
           ...(input.concertEventId !== undefined ? { concertEventId: input.concertEventId || null } : {}),
-          ...(input.cutId !== undefined ? { cutId: input.cutId } : {}),
+          ...(nextCutIds?.[0] ? { cutId: nextCutIds[0] } : {}),
           ...(input.colorId !== undefined ? { colorId: input.colorId || null } : {}),
           ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl || null } : {}),
           ...(input.sizeIds && input.sizeIds.length > 0
+            ? { sizes: { create: input.sizeIds.map((sizeId) => ({ size: { connect: { id: sizeId } } })) } }
+            : {}),
+          ...(nextCutIds && nextCutIds.length > 0
+            ? { cuts: { create: nextCutIds.map((cutId) => ({ cut: { connect: { id: cutId } } })) } }
+            : {}),
+          ...(input.colorVariants && input.colorVariants.length > 0
             ? {
-                sizes: {
-                  create: input.sizeIds.map((sizeId) => ({ size: { connect: { id: sizeId } } })),
+                colorVariants: {
+                  create: input.colorVariants.map((v, idx) => ({
+                    color: { connect: { id: v.colorId } },
+                    imageUrl: v.imageUrl || null,
+                    sortOrder: idx,
+                  })),
                 },
               }
             : {}),
@@ -122,7 +143,7 @@ export class PrismaProductRepository implements ProductRepository {
       });
     });
 
-    return this.toDomain(updated);
+    return mapProductRecordToDomain(updated);
   }
 
   async updateDiscount(
@@ -171,22 +192,16 @@ export class PrismaProductRepository implements ProductRepository {
 
     const updated = await this.prisma.product.update({
       where: { id },
-      data: {
-        discountPercent: nextDiscountPercent,
-        promotionalPrice: nextPromotionalPrice,
-      },
+      data: { discountPercent: nextDiscountPercent, promotionalPrice: nextPromotionalPrice },
       include: PRODUCT_INCLUDE,
     });
-
-    return this.toDomain(updated);
+    return mapProductRecordToDomain(updated);
   }
 
   async deleteById(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const existing = await tx.product.findUnique({ where: { id }, select: { id: true, name: true } });
-      if (!existing) {
-        throw new NotFoundException('La prenda no fue encontrada.');
-      }
+      if (!existing) throw new NotFoundException('La prenda no fue encontrada.');
 
       const orderItemsCount = await tx.orderItem.count({ where: { productId: id } });
       if (orderItemsCount > 0) {
@@ -196,56 +211,9 @@ export class PrismaProductRepository implements ProductRepository {
       }
 
       await tx.productSize.deleteMany({ where: { productId: id } });
+      await tx.productCut.deleteMany({ where: { productId: id } });
+      await tx.productColorVariant.deleteMany({ where: { productId: id } });
       await tx.product.delete({ where: { id } });
     });
-  }
-
-  private toDomain(record: any, soldUnits = 0): ProductEntity {
-    const sizeRelations: ProductSizeRelation[] = (record.sizes || []).map((ps: any) => ({
-      sizeId: ps.sizeId || ps.size?.id,
-      label: ps.size?.label,
-      chestCm: ps.size?.chestCm,
-      lengthCm: ps.size?.lengthCm,
-    }));
-
-    return new ProductEntity(
-      record.id,
-      record.name,
-      record.description,
-      record.basePrice,
-      record.concertEventId,
-      record.cutId,
-      sizeRelations.map((s) => s.sizeId),
-      record.imageUrl,
-      record.isActive,
-      record.createdAt,
-      record.updatedAt,
-      record.concertEvent
-        ? {
-            id: record.concertEvent.id,
-            name: record.concertEvent.name,
-            venue: record.concertEvent.venue,
-          }
-        : undefined,
-      record.cut
-        ? {
-            id: record.cut.id,
-            name: record.cut.name,
-            grammageGsm: record.cut.grammageGsm,
-          }
-        : undefined,
-      sizeRelations,
-      record.discountPercent ?? 0,
-      soldUnits,
-      record.colorId ?? null,
-      record.color
-        ? {
-            id: record.color.id,
-            name: record.color.name,
-            hexCode: record.color.hexCode,
-          }
-        : undefined,
-      record.promotionalPrice ?? null,
-    );
   }
 }

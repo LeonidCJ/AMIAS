@@ -98,7 +98,12 @@ export async function enrichOrderItemsForCalculation(
   const hasCustom = items.some((i) => i.isCustomDtf);
   const productIds = items.map((i) => i.productId).filter((id): id is string => Boolean(id));
   const [products, allSizes, allCuts, allZones, allColors] = await Promise.all([
-    productIds.length ? prisma.product.findMany({ where: { id: { in: productIds } } }) : [],
+    productIds.length
+      ? prisma.product.findMany({
+          where: { id: { in: productIds } },
+          include: { cuts: true, colorVariants: true },
+        })
+      : [],
     prisma.textileSize.findMany(),
     hasCustom ? prisma.textileCut.findMany() : [],
     hasCustom ? prisma.printZone.findMany() : [],

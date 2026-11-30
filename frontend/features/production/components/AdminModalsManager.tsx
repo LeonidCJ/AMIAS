@@ -28,6 +28,7 @@ export interface AdminModalsManagerProps {
   eventToDelete: ConcertEventItem | null;
   deletingEvent: boolean;
   showEventModal: boolean;
+  eventToEdit?: ConcertEventItem | null;
   showProductModal: boolean;
   productToEdit?: ProductItem | null;
   onCloseTechnicalItem: () => void;
@@ -64,6 +65,7 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
   eventToDelete,
   deletingEvent,
   showEventModal,
+  eventToEdit,
   showProductModal,
   productToEdit,
   onCloseTechnicalItem,
@@ -131,19 +133,20 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
       )}
       {eventToDelete && (
         <ConfirmDeleteModal
-          title="¿Quitar Concierto del Sistema?"
+          title="¿Quitar Evento del Sistema?"
           itemName={eventToDelete.name}
-          description="¿Estás seguro de que deseas eliminar el concierto"
-          confirmButtonText="Sí, Quitar Concierto"
+          description="¿Estás seguro de que deseas eliminar el evento"
+          confirmButtonText="Sí, Quitar Evento"
           isDeleting={deletingEvent}
           onConfirm={onConfirmDeleteEvent}
           onCancel={onCloseDeleteEvent}
         />
       )}
-      {showEventModal && (
+      {(showEventModal || eventToEdit) && (
         <CreateEventModal
           authToken={authToken}
           apiBase={apiBase}
+          initialEvent={eventToEdit}
           onSuccess={onEventCreatedSuccess}
           onClose={onCloseEventModal}
         />

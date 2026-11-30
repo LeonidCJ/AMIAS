@@ -42,7 +42,14 @@ function serializeProduct(product: ProductEntity) {
     createdAt: product.createdAt,
     concertEvent: product.concertEvent,
     cut: product.cut,
+    cuts: product.cuts && product.cuts.length > 0 ? product.cuts : product.cut ? [product.cut] : [],
     color: product.color,
+    colorVariants:
+      product.colorVariants && product.colorVariants.length > 0
+        ? product.colorVariants
+        : product.color
+          ? [{ colorId: product.color.id, color: product.color, imageUrl: product.imageUrl, sortOrder: 0 }]
+          : [],
     sizes: product.sizes,
   };
 }
@@ -58,17 +65,33 @@ export class ProductsController {
     private readonly mediaService?: CloudinaryMediaService,
   ) {}
 
+  private async resolveVariantImages(
+    variants?: { colorId: string; imageUrl?: string | null }[],
+  ) {
+    if (!variants || variants.length === 0) return variants;
+    return Promise.all(
+      variants.map(async (variant) => {
+        const raw = variant.imageUrl?.trim() || null;
+        if (!raw || !this.mediaService) return { colorId: variant.colorId, imageUrl: raw };
+        const uploaded = await this.mediaService.uploadPublicCatalogImage(raw);
+        return { colorId: variant.colorId, imageUrl: uploaded ?? raw };
+      }),
+    );
+  }
+
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async create(@Body() dto: CreateProductDto) {
+    const resolvedVariants = await this.resolveVariantImages(dto.colorVariants);
     const resolvedImageUrl =
       dto.imageUrl && this.mediaService
         ? (await this.mediaService.uploadPublicCatalogImage(dto.imageUrl)) ?? dto.imageUrl
         : dto.imageUrl;
     const product = await this.createProductUseCase.execute({
       ...dto,
-      imageUrl: resolvedImageUrl || undefined,
+      imageUrl: resolvedImageUrl || resolvedVariants?.find((v) => v.imageUrl)?.imageUrl || undefined,
+      colorVariants: resolvedVariants,
     });
     return {
       message: 'Product published successfully',
@@ -102,22 +125,26 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
+    const resolvedVariants = await this.resolveVariantImages(dto.colorVariants);
     const nextImageUrl =
       dto.imageUrl === ''
         ? null
         : dto.imageUrl && this.mediaService
           ? await this.mediaService.uploadPublicCatalogImage(dto.imageUrl)
           : dto.imageUrl;
+    const primaryVariantImg = resolvedVariants?.find((v) => v.imageUrl)?.imageUrl;
     const updated = await this.productRepository.updateById(id, {
       name: dto.name,
       description: dto.description,
       basePrice: dto.basePrice,
       discountPercent: dto.discountPercent,
       concertEventId: dto.concertEventId === '' ? null : dto.concertEventId,
-      cutId: dto.cutId,
-      colorId: dto.colorId === '' ? null : dto.colorId,
+      cutId: dto.cutId ?? dto.cutIds?.[0],
+      cutIds: dto.cutIds,
+      colorId: dto.colorId === '' ? null : (dto.colorId ?? resolvedVariants?.[0]?.colorId),
+      colorVariants: resolvedVariants,
       sizeIds: dto.sizeIds,
-      imageUrl: nextImageUrl,
+      imageUrl: nextImageUrl !== undefined ? nextImageUrl || primaryVariantImg || null : primaryVariantImg,
     });
     return {
       message: `¡Prenda '${updated.name}' actualizada correctamente!`,

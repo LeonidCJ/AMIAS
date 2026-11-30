@@ -5,7 +5,14 @@ import { Zap, RefreshCw, AlertTriangle, CheckCircle2, TrendingUp } from 'lucide-
 import { catalogApi, inventoryApi } from '../../../lib/api';
 import { ColorOption, ConcertDeficitPredictionResponse, CutOption, PrefilledBatchData, buildDeficitBatchPrefill } from '../types/batch.types';
 
-export interface ConcertEventSelectorOption { id: string; name: string; venue: string; capacity: number; eventDate?: string; }
+export interface ConcertEventSelectorOption {
+  id: string;
+  name: string;
+  eventType?: 'CONCERT' | 'SPECIAL_EVENT';
+  venue?: string | null;
+  capacity?: number | null;
+  eventDate?: string | null;
+}
 
 export interface ConcertDeficitPredictorSectionProps { authToken: string; refreshSignal: number; initialEvents?: ConcertEventSelectorOption[]; onAutoFillBatch: (prefilledData: PrefilledBatchData) => void; }
 
@@ -34,10 +41,11 @@ export const ConcertDeficitPredictorSection: React.FC<ConcertDeficitPredictorSec
           inventoryApi.getParameters(),
         ]);
         if (cancelled) return;
-        setEvents(eventsList);
+        const concertEventsOnly = (eventsList || []).filter((e: any) => e.eventType !== 'SPECIAL_EVENT');
+        setEvents(concertEventsOnly);
         setCuts(params.cuts || []);
         setColors(params.colors || []);
-        if (eventsList[0]?.id) setSelectedEventId((prev) => prev || eventsList[0].id);
+        if (concertEventsOnly[0]?.id) setSelectedEventId((prev) => prev || concertEventsOnly[0].id);
         if (params.cuts?.[0]?.id) setSelectedCutId((prev) => prev || params.cuts[0].id);
         if (params.colors?.[0]?.id) setSelectedColorId((prev) => prev || params.colors[0].id);
       } catch (err: any) {

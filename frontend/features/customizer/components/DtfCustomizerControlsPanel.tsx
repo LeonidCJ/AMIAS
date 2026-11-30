@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Minus, Plus, Ruler, ShoppingBag } from 'lucide-react';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
 import { useCart } from '../../cart/context/CartContext';
 import { DtfArtworkUploader } from './DtfArtworkUploader';
@@ -32,12 +32,13 @@ export interface DtfCustomizerControlsPanelProps {
   onChangePlacement: (next: DtfPlacementState) => void;
   onChangeQuantity: (qty: number) => void;
   onRequestColor?: () => void;
+  onOpenSizeGuide?: () => void;
 }
 
 export const DtfCustomizerControlsPanel: React.FC<DtfCustomizerControlsPanelProps> = ({
   cuts, colors, sizes, zones = Object.values(DTF_PRINT_ZONES), selectedCut, selectedColor, selectedSize, zoneId,
   placement, quantity, artwork, onSelectCut, onSelectColor, onSelectSize,
-  onSelectZone, onSelectArtwork, onChangePlacement, onChangeQuantity, onRequestColor,
+  onSelectZone, onSelectArtwork, onChangePlacement, onChangeQuantity, onRequestColor, onOpenSizeGuide,
 }) => {
   const router = useRouter();
   const { addItem } = useCart();
@@ -186,13 +187,25 @@ export const DtfCustomizerControlsPanel: React.FC<DtfCustomizerControlsPanelProp
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
                   Talla Oficial
                 </span>
-                <span className="text-[11px] font-mono text-neutral-500 tabular-nums">
-                  {selectedSize.chestCm} × {selectedSize.lengthCm} cm
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-mono text-neutral-500 tabular-nums">
+                    {selectedSize.chestCm} × {selectedSize.lengthCm} cm
+                  </span>
+                  {onOpenSizeGuide && (
+                    <button
+                      type="button"
+                      onClick={onOpenSizeGuide}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9A7634] hover:text-[#121212] underline underline-offset-4 cursor-pointer"
+                    >
+                      <Ruler className="w-3 h-3" />
+                      <span>Guía de tallas</span>
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 gap-2.5">
                 {sizes.map((s) => (

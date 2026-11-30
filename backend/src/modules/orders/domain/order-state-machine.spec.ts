@@ -30,9 +30,17 @@ describe('OrderStateMachine', () => {
     ).toThrow(DomainException);
   });
 
-  it('rejects skipping stages', () => {
+  it('rejects skipping stages on DTF orders but allows CONFIRMED -> READY for direct catalog', () => {
     expect(() =>
       OrderStateMachine.validateTransition(OrderStatus.CONFIRMED, OrderStatus.READY),
     ).toThrow(DomainException);
+    expect(() =>
+      OrderStateMachine.validateTransition(
+        OrderStatus.CONFIRMED,
+        OrderStatus.READY,
+        '#ORD-CATALOG',
+        { isCatalogDirect: true },
+      ),
+    ).not.toThrow();
   });
 });

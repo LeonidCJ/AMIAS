@@ -7,6 +7,7 @@ import { masterDataApi } from '../../lib/api';
 import { DtfSvgGarmentCanvas } from '../../features/customizer/components/DtfSvgGarmentCanvas';
 import { DtfCustomizerControlsPanel } from '../../features/customizer/components/DtfCustomizerControlsPanel';
 import { ProductRequestModal } from '../../features/requests/components/ProductRequestModal';
+import { SizeGuideDrawer } from '../../components/ui/SizeGuideDrawer';
 import {
   CustomizerColorOption,
   CustomizerCutOption,
@@ -66,6 +67,7 @@ export default function CustomizerPage() {
   const [artwork, setArtwork] = useState<DtfArtworkAsset | null>(PRESET_DTF_ARTWORKS[0]);
   const [placement, setPlacement] = useState<DtfPlacementState>(() => getDefaultPlacementForZone('chest_a4'));
   const [requestColorOpen, setRequestColorOpen] = useState<boolean>(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState<boolean>(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -178,6 +180,7 @@ export default function CustomizerPage() {
             onChangePlacement={handleChangePlacement}
             onChangeQuantity={setQuantity}
             onRequestColor={() => setRequestColorOpen(true)}
+            onOpenSizeGuide={() => setSizeGuideOpen(true)}
           />
         </div>
       </main>
@@ -187,6 +190,11 @@ export default function CustomizerPage() {
         defaultCategory="COLOR"
         allowedCategories={['MODEL', 'COLOR']}
         onClose={() => setRequestColorOpen(false)}
+      />
+      <SizeGuideDrawer
+        open={sizeGuideOpen}
+        initialCutName={selectedCut.name}
+        onClose={() => setSizeGuideOpen(false)}
       />
 
       <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-6 text-center text-[11px] text-neutral-400">

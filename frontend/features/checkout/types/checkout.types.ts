@@ -11,6 +11,8 @@ export interface CartItem {
   concertName?: string;
   isCustomDtf?: boolean;
   cutId?: string;
+  cutName?: string;
+  grammageGsm?: number;
   zoneId?: string;
   colorId?: string;
   colorName?: string;

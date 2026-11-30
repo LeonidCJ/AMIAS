@@ -21,7 +21,7 @@ Guía operativa para desplegar el monorepo en **Render** (Backend NestJS + Postg
   ```bash
   npx prisma migrate resolve --applied 20261128000000_init
   ```
-- [ ] En base de datos nueva o posteriores cambios de esquema, usar exclusivamente:
+- [ ] En base de datos nueva o posteriores cambios de esquema (incluyendo `20261129120000_events_gallery_cuts` y `20261129180000_product_variants_order_cut`), usar exclusivamente:
   ```bash
   npx prisma migrate deploy
   ```
@@ -69,9 +69,15 @@ Ejecutar en orden justo después de completar el despliegue en Render + Vercel:
      - Un `.svg` con `<script>`/`<foreignObject>`/`onload` queda rechazado o sanitizado sin etiquetas peligrosas.
      - En Cloudinary aparecen los recursos dentro de `amias/dtf-arts` (`type: private`) y `amias/receipts`.
 
-6. **Registro de Orden, Comprobante y Cola de Taller:**
+6. **Registro de Orden, Comprobante y Cola de Taller (Catálogo vs. DTF):**
    - Completar checkout en `/checkout` con comprobante válido; verificar que la orden queda persistida en PostgreSQL (`PENDING_PAYMENT`) antes de pulsar el botón de WhatsApp.
-   - Confirmar pago e iniciar corte en `/admin/production`; verificar descuento atómico de SKU en Inventario y descarga de arte con URL firmada.
+   - Confirmar pago de un pedido **DTF personalizado** (`CONFIRMED -> IN_CUTTING -> DTF_PRINTING -> READY -> COMPLETED`) y comprobar que muestra seguimiento de 4 etapas en `/profile`.
+   - Confirmar pago de un pedido **100% de catálogo** (`CONFIRMED -> READY -> COMPLETED`) y comprobar que descuenta stock exacto por `(cutId, colorId, sizeId)` sin mostrar etapas de corte/DTF en `/profile`, notificando solo al despachar.
+
+7. **Eventos Especiales, Variantes Multi-Corte/Color, Guía de Tallas, WhatsApp y Galería de Entregas:**
+   - En `/admin/production -> Conciertos y Eventos`, crear un evento `SPECIAL_EVENT` (sin recinto/aforo) y verificar su aparición en `/catalog` bajo **Eventos Especiales**; crear un concierto con **Otro recinto (especificar)**.
+   - En `/admin/production -> Catálogo`, registrar una prenda con múltiples cortes (`Boxy Fit`, `Oversize`, `Regular`) y múltiples colores con imagen por color al mismo precio; verificar cambio de foto por color y guía de tallas deslizable en `/catalog/[id]` y `/about`.
+   - En `/admin/production -> Entregas`, subir una foto de despacho (Cloudinary `amias/deliveries`) y confirmar que aparece en **«Nuestros pedidos en acción»** en `/`, junto al botón flotante de WhatsApp.
 
 ---
 

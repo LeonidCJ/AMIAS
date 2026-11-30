@@ -10,7 +10,8 @@ export interface ProductSizeRelation {
 export interface ConcertEventRelation {
   id: string;
   name: string;
-  venue: string;
+  eventType?: 'CONCERT' | 'SPECIAL_EVENT';
+  venue: string | null;
 }
 
 export interface TextileCutRelation {
@@ -23,6 +24,14 @@ export interface TextileColorRelation {
   id: string;
   name: string;
   hexCode: string;
+}
+
+export interface ProductColorVariantRelation {
+  id?: string;
+  colorId: string;
+  imageUrl: string | null;
+  sortOrder: number;
+  color?: TextileColorRelation;
 }
 
 export class ProductEntity {
@@ -46,6 +55,8 @@ export class ProductEntity {
     public readonly colorId?: string | null,
     public readonly color?: TextileColorRelation,
     public readonly promotionalPrice?: number | null,
+    public readonly cuts?: TextileCutRelation[],
+    public readonly colorVariants?: ProductColorVariantRelation[],
   ) {
     if (!name || name.trim() === '') {
       throw new DomainException('Product name cannot be empty.');

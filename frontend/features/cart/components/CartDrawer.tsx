@@ -150,6 +150,11 @@ export const CartDrawer: React.FC = () => {
                     <span className="px-2 py-0.5 rounded-md bg-white border border-[#e5e5e5] font-mono font-semibold text-[#121212]">
                       Talla {item.sizeLabel}
                     </span>
+                    {item.cutName && (
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-[#e5e5e5] text-[10px] font-medium text-neutral-700">
+                        {item.cutName}
+                      </span>
+                    )}
                     {item.colorName && (
                       <span className="px-2 py-0.5 rounded-md bg-white border border-[#e5e5e5] text-[10px] font-medium text-neutral-700">
                         {item.colorName}

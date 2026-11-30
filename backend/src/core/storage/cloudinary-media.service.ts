@@ -2,7 +2,11 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { v2 as cloudinary } from 'cloudinary';
 import { sanitizeSvgBuffer, sanitizeSvgMarkup } from '../security/svg-sanitizer.util';
 
-export type CloudinaryFolder = 'amias/catalog' | 'amias/receipts' | 'amias/dtf-arts';
+export type CloudinaryFolder =
+  | 'amias/catalog'
+  | 'amias/deliveries'
+  | 'amias/receipts'
+  | 'amias/dtf-arts';
 
 @Injectable()
 export class CloudinaryMediaService {
@@ -75,12 +79,22 @@ export class CloudinaryMediaService {
     });
   }
 
-  async uploadPublicCatalogImage(rawInput?: string | null): Promise<string | null> {
+  async uploadPublicCatalogImage(
+    rawInput?: string | null,
+    folder: 'amias/catalog' | 'amias/deliveries' = 'amias/catalog',
+  ): Promise<string | null> {
     if (!rawInput) return null;
     const trimmed = rawInput.trim();
     if (!trimmed) return null;
     if (/^(?:javascript|vbscript|data:text\/html):/i.test(trimmed)) {
       throw new BadRequestException('URL de imagen no permitida.');
+    }
+    const isAllowedScheme =
+      /^https?:\/\//i.test(trimmed) ||
+      (trimmed.startsWith('/') && !trimmed.startsWith('//')) ||
+      /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,/i.test(trimmed);
+    if (!isAllowedScheme) {
+      throw new BadRequestException('Formato o esquema de imagen no soportado.');
     }
 
     const normalized = trimmed.startsWith('data:image/svg+xml')
@@ -93,7 +107,7 @@ export class CloudinaryMediaService {
 
     try {
       const res = await cloudinary.uploader.upload(normalized, {
-        folder: 'amias/catalog',
+        folder,
         resource_type: 'image',
         type: 'upload',
         transformation: [{ quality: 'auto', fetch_format: 'auto' }],

@@ -7,11 +7,13 @@ import { X, AlertCircle } from 'lucide-react';
 import { catalogApi, inventoryApi } from '../../../lib/api';
 import { ProductItem } from '../CatalogTab';
 import { ProductSizesSelector, TextileSizeOption } from '../../../features/catalog-admin/components/ProductSizesSelector';
-import { ProductImagePicker } from '../../../features/catalog-admin/components/ProductImagePicker';
-import { ProductColorSelect } from '../../../features/catalog-admin/components/ProductColorSelect';
+import { ProductVariantsConfigurator } from '../../../features/catalog-admin/components/ProductVariantsConfigurator';
 import {
-  ConcertEventOption, TextileColorOption, TextileCutOption,
-  createProductFormSchema, CreateProductFormData,
+  ConcertEventOption,
+  TextileColorOption,
+  TextileCutOption,
+  createProductFormSchema,
+  CreateProductFormData,
 } from '../../../features/catalog-admin/schemas/product-form.schema';
 
 export interface CreateProductModalProps {
@@ -36,8 +38,28 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
   const [loadingParams, setLoadingParams] = useState(true);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const initialCutIds =
+    initialProduct?.cuts && initialProduct.cuts.length > 0
+      ? initialProduct.cuts.map((c) => c.id)
+      : initialProduct?.cutId
+        ? [initialProduct.cutId]
+        : [];
+
+  const initialColorVariants =
+    initialProduct?.colorVariants && initialProduct.colorVariants.length > 0
+      ? initialProduct.colorVariants.map((v) => ({
+          colorId: v.colorId,
+          imageUrl: v.imageUrl || initialProduct.imageUrl || '',
+        }))
+      : initialProduct?.colorId
+        ? [{ colorId: initialProduct.colorId, imageUrl: initialProduct.imageUrl || '' }]
+        : [];
+
   const {
-    register, handleSubmit, setValue, watch,
+    register,
+    handleSubmit,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateProductFormData>({
     resolver: zodResolver(createProductFormSchema),
@@ -47,19 +69,20 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
       basePrice: initialProduct?.basePrice ?? 60,
       concertEventId: initialProduct?.concertEventId || '',
       cutId: initialProduct?.cutId || '',
+      cutIds: initialCutIds,
       colorId: initialProduct?.colorId || '',
+      colorVariants: initialColorVariants,
       sizeIds: initialProduct?.sizes?.map((s) => s.sizeId) || [],
       imageUrl: initialProduct?.imageUrl || '',
     },
   });
 
   const selectedSizeIds = watch('sizeIds') || [];
-  const selectedColorId = watch('colorId') || '';
-  const imageUrlValue = watch('imageUrl') || '';
+  const selectedCutIds = watch('cutIds') || [];
+  const selectedVariants = watch('colorVariants') || [];
 
   useEffect(() => {
     let isMounted = true;
-
     async function fetchParameters() {
       try {
         setLoadingParams(true);
@@ -67,35 +90,35 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
           catalogApi.getConcertEvents().catch(() => []),
           inventoryApi.getParameters().catch(() => ({ cuts: [], colors: [], sizes: [] })),
         ]);
-
         if (!isMounted) return;
 
         setEvents(eventsData);
-
         const cutsData: TextileCutOption[] = paramsData.cuts || [];
-        setCuts(cutsData);
-        if (!initialProduct?.cutId && cutsData.length > 0) setValue('cutId', cutsData[0].id);
-
         const colorsData: TextileColorOption[] = paramsData.colors || [];
-        setColors(colorsData);
-        if (!initialProduct?.colorId && colorsData.length > 0) setValue('colorId', colorsData[0].id);
-
         const sizesData: TextileSizeOption[] = paramsData.sizes || [];
+        setCuts(cutsData);
+        setColors(colorsData);
         setSizes(sizesData);
+
+        if (initialCutIds.length === 0 && cutsData.length > 0) {
+          const poloCuts = cutsData.filter((c) => !c.name.toLowerCase().includes('hoodie'));
+          const defaultCutIds = (poloCuts.length > 0 ? poloCuts : [cutsData[0]]).map((c) => c.id);
+          setValue('cutIds', defaultCutIds);
+          setValue('cutId', defaultCutIds[0]);
+        }
+        if (initialColorVariants.length === 0 && colorsData.length > 0) {
+          setValue('colorVariants', [{ colorId: colorsData[0].id, imageUrl: '' }]);
+          setValue('colorId', colorsData[0].id);
+        }
         if ((!initialProduct?.sizes || initialProduct.sizes.length === 0) && sizesData.length > 0) {
           setValue('sizeIds', sizesData.map((s) => s.id));
         }
       } catch {
-        if (isMounted) {
-          setSubmitError('No se pudieron cargar los selectores maestros del taller.');
-        }
+        if (isMounted) setSubmitError('No se pudieron cargar los selectores maestros del taller.');
       } finally {
-        if (isMounted) {
-          setLoadingParams(false);
-        }
+        if (isMounted) setLoadingParams(false);
       }
     }
-
     fetchParameters();
     return () => {
       isMounted = false;
@@ -103,25 +126,31 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
   }, [setValue]);
 
   const handleSizeToggle = (sizeId: string) => {
-    const current = [...selectedSizeIds];
-    const updated = current.includes(sizeId)
-      ? current.filter((id) => id !== sizeId)
-      : [...current, sizeId];
+    const updated = selectedSizeIds.includes(sizeId)
+      ? selectedSizeIds.filter((id) => id !== sizeId)
+      : [...selectedSizeIds, sizeId];
     setValue('sizeIds', updated, { shouldValidate: true });
   };
 
   const onSubmit = async (data: CreateProductFormData) => {
     setSubmitError(null);
     try {
+      const cleanedVariants = data.colorVariants.map((v) => ({
+        colorId: v.colorId,
+        imageUrl: v.imageUrl?.trim() || null,
+      }));
+      const firstImg = cleanedVariants.find((v) => v.imageUrl)?.imageUrl || '';
       const payload = {
         name: data.name.trim(),
         description: data.description?.trim() || '',
         basePrice: Number(data.basePrice),
         concertEventId: data.concertEventId?.trim() || '',
-        cutId: data.cutId,
-        colorId: data.colorId,
+        cutId: data.cutIds[0],
+        cutIds: data.cutIds,
+        colorId: cleanedVariants[0]?.colorId || '',
+        colorVariants: cleanedVariants,
         sizeIds: data.sizeIds,
-        imageUrl: data.imageUrl?.trim() || '',
+        imageUrl: firstImg || data.imageUrl?.trim() || '',
       };
 
       const responseData = isEditing && initialProduct
@@ -140,7 +169,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 flex items-center justify-center p-4 font-sans">
-      <div className="bg-white border-2 border-[#121212] rounded-3xl w-full max-w-2xl p-6 sm:p-8 relative space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-white border-2 border-[#121212] rounded-3xl w-full max-w-2xl p-6 sm:p-8 relative space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
         <button
           type="button"
           onClick={onClose}
@@ -151,13 +180,13 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
 
         <div className="border-b border-[#e8e8e8] pb-3">
           <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 font-bold block">
-            {isEditing ? 'EDICIÓN DE PRENDA PUBLICADA' : 'ALTA RESTRINGIDA DE PRENDAS'}
+            {isEditing ? 'EDICIÓN DE MODELO Y VARIANTES' : 'ALTA DE MODELO Y VARIANTES'}
           </span>
           <h2 className="text-xl font-bold uppercase tracking-tight text-[#121212] mt-0.5">
-            {isEditing ? 'Editar Prenda e Imagen' : 'Crear Prenda para Catálogo'}
+            {isEditing ? 'Editar Prenda y Colores' : 'Publicar Modelo de Prenda'}
           </h2>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Solo permite seleccionar conciertos, siluetas y tallas previamente autorizados.
+            Asocia todos los cortes y colores disponibles del mismo modelo con el mismo precio base.
           </p>
         </div>
 
@@ -171,65 +200,36 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 font-sans text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">Nombre de la Prenda *</label>
+              <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">Nombre del Modelo *</label>
               <input
                 type="text"
                 {...register('name')}
-                placeholder="Ej. Polo Boxy After Hours Tour"
+                placeholder="Ej. Polo After Hours Tour 2026"
                 className="w-full px-3.5 py-2.5 border border-[#cccccc] rounded-xl text-xs focus:outline-none focus:border-[#121212]"
               />
               {errors.name && <p className="text-[11px] text-red-600 font-semibold">{errors.name.message}</p>}
             </div>
 
             <div className="space-y-1">
-              <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">Concierto / Colección (Opcional)</label>
+              <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">Evento / Colección (Opcional)</label>
               <select
                 {...register('concertEventId')}
                 disabled={loadingParams}
                 className="w-full px-3.5 py-2.5 border border-[#cccccc] rounded-xl bg-white text-xs font-semibold focus:outline-none focus:border-[#121212]"
               >
-                <option value="">Colección Permanente (Sin concierto)</option>
+                <option value="">Colección Permanente (Sin evento)</option>
                 {events.map((evt) => (
-                  <option key={evt.id} value={evt.id}>{evt.name} ({evt.venue})</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">
-                Silueta / Corte Registrado *
-              </label>
-              <select
-                {...register('cutId')}
-                disabled={loadingParams}
-                className="w-full px-3.5 py-2.5 border border-[#cccccc] rounded-xl bg-white text-xs font-semibold focus:outline-none focus:border-[#121212]"
-              >
-                <option value="">-- Seleccionar Silueta --</option>
-                {cuts.map((cut) => (
-                  <option key={cut.id} value={cut.id}>
-                    {cut.name} ({cut.grammageGsm}g)
+                  <option key={evt.id} value={evt.id}>
+                    {evt.name} ({evt.eventType === 'SPECIAL_EVENT' ? 'Evento Especial' : evt.venue || 'Concierto'})
                   </option>
                 ))}
               </select>
-              {errors.cutId && <p className="text-[11px] text-red-600 font-semibold">{errors.cutId.message}</p>}
             </div>
-
-            <ProductColorSelect
-              colors={colors}
-              value={selectedColorId}
-              disabled={loadingParams}
-              onChange={(colorId) => setValue('colorId', colorId, { shouldValidate: true })}
-              errorMessage={errors.colorId?.message}
-            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1">
-              <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">
-                Precio (S/) *
-              </label>
+              <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">Precio Base (S/) *</label>
               <input
                 type="number"
                 step="0.01"
@@ -243,13 +243,39 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
 
             <div className="sm:col-span-2 space-y-1">
               <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">Descripción Corta (Opcional)</label>
-              <input type="text" {...register('description')} placeholder="Ej. Algodón Peruano Reactivo 24/1 de 240g" className="w-full px-3.5 py-2.5 border border-[#cccccc] rounded-xl text-xs focus:outline-none focus:border-[#121212]" />
+              <input
+                type="text"
+                {...register('description')}
+                placeholder="Ej. Algodón Peruano Reactivo 24/1 con estampado DTF de alta densidad"
+                className="w-full px-3.5 py-2.5 border border-[#cccccc] rounded-xl text-xs focus:outline-none focus:border-[#121212]"
+              />
             </div>
           </div>
 
-          <ProductImagePicker value={imageUrlValue} onChange={(val) => setValue('imageUrl', val, { shouldValidate: true })} />
+          <ProductVariantsConfigurator
+            cuts={cuts}
+            selectedCutIds={selectedCutIds}
+            onChangeCutIds={(ids) => {
+              setValue('cutIds', ids, { shouldValidate: true });
+              setValue('cutId', ids[0] || '');
+            }}
+            cutsError={errors.cutIds?.message}
+            colors={colors}
+            colorVariants={selectedVariants}
+            onChangeColorVariants={(vars) => {
+              setValue('colorVariants', vars, { shouldValidate: true });
+              setValue('colorId', vars[0]?.colorId || '');
+            }}
+            colorsError={errors.colorVariants?.message}
+            disabled={loadingParams}
+          />
 
-          <ProductSizesSelector sizes={sizes} selectedSizeIds={selectedSizeIds} onToggleSize={handleSizeToggle} errorMessage={errors.sizeIds?.message} />
+          <ProductSizesSelector
+            sizes={sizes}
+            selectedSizeIds={selectedSizeIds}
+            onToggleSize={handleSizeToggle}
+            errorMessage={errors.sizeIds?.message}
+          />
 
           <div className="pt-4 border-t border-[#f0f0f0] flex items-center justify-end gap-3">
             <button type="button" onClick={onClose} className="btn-dawn-secondary px-5 py-2.5 text-xs font-bold uppercase tracking-wider cursor-pointer">

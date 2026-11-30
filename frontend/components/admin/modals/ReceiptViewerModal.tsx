@@ -209,7 +209,9 @@ export const ReceiptViewerModal: React.FC<ReceiptViewerModalProps> = ({
                 className="h-11 px-5 rounded-full bg-[#121212] hover:bg-[#262626] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition cursor-pointer shadow-xs disabled:opacity-50"
               >
                 <Scissors className="w-4 h-4 text-[#E6C987] shrink-0" />
-                <span>Aprobar e Iniciar Confección</span>
+                <span>
+                  {item.isCatalogDirect ? 'Aprobar y Preparar Envío' : 'Aprobar e Iniciar Confección'}
+                </span>
               </button>
             </div>
           ) : (

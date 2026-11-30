@@ -31,25 +31,39 @@ export class CuttingStateGuardMiddleware implements NestMiddleware {
 
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true, orderNumber: true, status: true },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+        items: {
+          select: { isCustomDtf: true, customArtUrl: true, customPlacementJson: true },
+        },
+      },
     });
 
     if (!order) {
       return next();
     }
 
+    const hasCustomDtf = (order.items || []).some(
+      (i) => Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson),
+    );
+    const isCatalogDirect = !hasCustomDtf;
+
     // 1. Intercepción en POST /workshop/orders/:orderId/start-production
     if (req.method === 'POST' && req.originalUrl.includes('start-production')) {
-      if (order.status === OrderStatus.IN_CUTTING) {
+      const targetStartStatus = isCatalogDirect ? OrderStatus.READY : OrderStatus.IN_CUTTING;
+      if (order.status === OrderStatus.IN_CUTTING || (isCatalogDirect && order.status === OrderStatus.READY)) {
         throw new BadRequestException(
-          `Bloqueo Operativo de Taller (HTTP 400): El pedido ${order.orderNumber} ya se encuentra en estado de corte (IN_CUTTING) y su stock ya fue descontado.`,
+          `Bloqueo Operativo de Taller (HTTP 400): El pedido ${order.orderNumber} ya fue procesado y su stock ya fue descontado.`,
         );
       }
 
       OrderStateMachine.validateTransition(
         order.status,
-        OrderStatus.IN_CUTTING,
+        targetStartStatus,
         order.orderNumber,
+        { isCatalogDirect },
       );
       return next();
     }
@@ -61,6 +75,7 @@ export class CuttingStateGuardMiddleware implements NestMiddleware {
         order.status,
         targetStatus,
         order.orderNumber,
+        { isCatalogDirect },
       );
     }
 

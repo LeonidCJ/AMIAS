@@ -40,7 +40,10 @@ export interface ActiveOrderData {
     sizeLabel: string;
     quantity: number;
     unitPrice: number;
+    isCustomDtf?: boolean;
   }[];
+  hasCustomDtf?: boolean;
+  isCatalogDirect?: boolean;
 }
 
 export type ProfileTabKey = 'orders' | 'sizing' | 'personal' | 'address';

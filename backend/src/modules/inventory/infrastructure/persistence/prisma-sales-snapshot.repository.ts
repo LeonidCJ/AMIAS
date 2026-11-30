@@ -164,9 +164,9 @@ export class PrismaSalesSnapshotRepository implements SalesSnapshotRepository, O
     return {
       concertEventId: concert.id,
       concertName: concert.name,
-      venueName: concert.venue,
+      venueName: concert.venue || 'Evento Especial',
       venueCapacity: concert.capacity || 45000,
-      eventDate: concert.eventDate,
+      eventDate: concert.eventDate || new Date(),
       totalUnitsSold,
       salesRevenue: Number(salesRevenue.toFixed(2)),
       ordersCount: uniqueOrderIds.size,

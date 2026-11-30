@@ -16,12 +16,15 @@ export interface OrderItemEntity {
   id?: string;
   productId: string;
   productName?: string;
+  cutId?: string | null;
+  cutName?: string | null;
   sizeId: string;
   sizeLabel?: string;
   colorId?: string | null;
   colorName?: string | null;
   quantity: number;
   unitPrice: number;
+  isCustomDtf?: boolean;
   customArtUrl?: string | null;
   customPlacementJson?: Record<string, unknown> | null;
 }

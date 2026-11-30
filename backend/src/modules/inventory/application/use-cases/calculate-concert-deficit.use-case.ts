@@ -189,7 +189,7 @@ export class CalculateConcertDeficitUseCase {
     return {
       concertEventId: concertEvent.id,
       concertName: concertEvent.name,
-      venue: concertEvent.venue,
+      venue: concertEvent.venue || 'Evento Especial',
       venueCapacity,
       conversionRate: CONCERT_CONVERSION_RATE,
       totalEstimatedDemand,

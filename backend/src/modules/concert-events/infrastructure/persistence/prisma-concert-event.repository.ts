@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { ConcertEventRepository } from '../../domain/concert-event.repository';
-import { ConcertEventEntity } from '../../domain/concert-event.entity';
+import { ConcertEventRepository, UpdateConcertEventInput } from '../../domain/concert-event.repository';
+import { ConcertEventEntity, EventCategoryType } from '../../domain/concert-event.entity';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { VenueCapacity } from '../../../../core/value-objects/venue-capacity.vo';
 
@@ -12,10 +12,26 @@ export class PrismaConcertEventRepository implements ConcertEventRepository {
     const record = await this.prisma.concertEvent.create({
       data: {
         name: event.name,
+        eventType: event.eventType,
         venue: event.venue,
-        capacity: event.capacity.getValue(),
+        capacity: event.capacity ? event.capacity.getValue() : null,
         rate: event.rate,
         eventDate: event.eventDate,
+      },
+    });
+    return this.toDomain(record);
+  }
+
+  async updateById(id: string, input: UpdateConcertEventInput): Promise<ConcertEventEntity> {
+    const record = await this.prisma.concertEvent.update({
+      where: { id },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.eventType !== undefined ? { eventType: input.eventType } : {}),
+        ...(input.venue !== undefined ? { venue: input.venue } : {}),
+        ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
+        ...(input.rate !== undefined ? { rate: input.rate } : {}),
+        ...(input.eventDate !== undefined ? { eventDate: input.eventDate } : {}),
       },
     });
     return this.toDomain(record);
@@ -24,7 +40,7 @@ export class PrismaConcertEventRepository implements ConcertEventRepository {
   async findAllOrderedByDate(): Promise<ConcertEventEntity[]> {
     const records = await this.prisma.concertEvent.findMany({
       where: { isArchived: false },
-      orderBy: { eventDate: 'asc' },
+      orderBy: [{ eventType: 'asc' }, { eventDate: 'asc' }, { createdAt: 'desc' }],
     });
     return records.map((r) => this.toDomain(r));
   }
@@ -55,14 +71,19 @@ export class PrismaConcertEventRepository implements ConcertEventRepository {
   }
 
   private toDomain(record: any): ConcertEventEntity {
+    const eventType: EventCategoryType =
+      record.eventType === 'SPECIAL_EVENT' ? 'SPECIAL_EVENT' : 'CONCERT';
     return new ConcertEventEntity(
       record.id,
       record.name,
-      record.venue,
-      new VenueCapacity(record.capacity),
+      record.venue ?? null,
+      typeof record.capacity === 'number' && record.capacity > 0
+        ? new VenueCapacity(record.capacity)
+        : null,
       record.rate,
-      record.eventDate,
+      record.eventDate ?? null,
       record.createdAt,
+      eventType,
     );
   }
 }

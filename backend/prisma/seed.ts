@@ -58,8 +58,9 @@ async function main() {
 
   // 3. Seed Master Textile Cuts / Silhouettes
   const cutsData = [
-    { name: 'Jersey Algodón 20/1 Oversize Boxy', grammageGsm: 240, basePrice: 69, description: 'Corte streetwear pesado con hombros caídos de alta durabilidad.' },
-    { name: 'Jersey Algodón 24/1 Regular Fit', grammageGsm: 200, basePrice: 55, description: 'Silueta clásica suave e ideal para clima templado.' },
+    { name: 'Jersey Algodón 20/1 Boxy Fit', grammageGsm: 240, basePrice: 69, description: 'Silueta cuadrada corta al torso con hombros anchos y caída estructurada.' },
+    { name: 'Jersey Algodón 20/1 Oversize', grammageGsm: 240, basePrice: 69, description: 'Corte streetwear amplio de hombros caídos y alta durabilidad.' },
+    { name: 'Jersey Algodón 24/1 Regular Fit', grammageGsm: 200, basePrice: 55, description: 'Silueta clásica suave e ideal para uso diario.' },
     { name: 'Heavyweight Fleece Hoodie 30/1', grammageGsm: 380, basePrice: 95, description: 'Polera con capucha pesada de tejido franela reactiva.' },
   ];
 

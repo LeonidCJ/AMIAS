@@ -41,6 +41,10 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
                   <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
                     {activeOrder.status === 'PENDING_PAYMENT'
                       ? 'Pendiente de Comprobante'
+                      : activeOrder.hasCustomDtf === false
+                      ? activeOrder.status === 'CONFIRMED'
+                        ? 'Pago Validado · En Preparación'
+                        : 'Listo para Envío'
                       : activeOrder.status === 'CONFIRMED'
                       ? 'Confirmado'
                       : activeOrder.status === 'IN_CUTTING'
@@ -63,11 +67,32 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
               </span>
             </div>
 
-            <OrderTracker
-              currentStatus={activeOrder.status}
-              orderNumber={activeOrder.orderNumber}
-              updatedAt={activeOrder.createdAt}
-            />
+            {activeOrder.hasCustomDtf === false ? (
+              <div className="rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-4 py-3.5 text-xs text-neutral-600 leading-relaxed">
+                {activeOrder.status === 'READY' ? (
+                  <p>
+                    <strong className="text-[#121212]">Pedido listo para despacho:</strong>{' '}
+                    Tu prenda de catálogo fue separada de almacén y está lista para envío. Recibirás una notificación y correo apenas sea entregada al motorizado o agencia Shalom.
+                  </p>
+                ) : activeOrder.status === 'CONFIRMED' ? (
+                  <p>
+                    <strong className="text-[#121212]">Pago confirmado · Catálogo directo:</strong>{' '}
+                    Tu pedido corresponde a una prenda de stock directo y no pasa por etapas de confección DTF. Te avisaremos únicamente cuando entre en ruta de envío.
+                  </p>
+                ) : (
+                  <p>
+                    <strong className="text-[#121212]">Validación de pago en curso:</strong>{' '}
+                    Revisaremos tu comprobante para separar tu prenda de catálogo y preparar el envío directo.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <OrderTracker
+                currentStatus={activeOrder.status}
+                orderNumber={activeOrder.orderNumber}
+                updatedAt={activeOrder.createdAt}
+              />
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs font-sans">
               <div className="p-4 bg-[#fbfbfb] border border-[#e8e8e8] rounded-2xl space-y-1">

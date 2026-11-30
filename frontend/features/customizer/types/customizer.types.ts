@@ -2,7 +2,7 @@ export type DtfSide = 'front' | 'back';
 
 export type DtfZoneId = string;
 
-export type GarmentSilhouetteId = 'oversize' | 'regular' | 'hoodie';
+export type GarmentSilhouetteId = 'boxy' | 'oversize' | 'regular' | 'hoodie';
 
 export interface CustomizerCutOption {
   id: string;
@@ -79,7 +79,8 @@ export const DTF_PRINT_ZONES: Record<DtfZoneId, DtfZoneSpec> = {
 };
 
 export const FALLBACK_CUSTOMIZER_CUTS: CustomizerCutOption[] = [
-  { id: 'cut-oversize', name: 'Jersey Algodón 20/1 Oversize Boxy', grammageGsm: 240, silhouette: 'oversize', basePrice: 69 },
+  { id: 'cut-boxy-fit-240', name: 'Jersey Algodón 20/1 Boxy Fit', grammageGsm: 240, silhouette: 'boxy', basePrice: 69 },
+  { id: 'cut-oversize', name: 'Jersey Algodón 20/1 Oversize', grammageGsm: 240, silhouette: 'oversize', basePrice: 69 },
   { id: 'cut-regular', name: 'Jersey Algodón 24/1 Regular Fit', grammageGsm: 200, silhouette: 'regular', basePrice: 55 },
 ];
 
@@ -137,6 +138,8 @@ export function inferCutConfig(rawCut: { id: string; name: string; grammageGsm: 
     ? 'hoodie'
     : lower.includes('regular')
     ? 'regular'
+    : lower.includes('boxy') && !lower.includes('oversize')
+    ? 'boxy'
     : 'oversize';
 
   const fallbackBase = silhouette === 'hoodie' ? 95 : silhouette === 'regular' ? 55 : 69;
@@ -194,7 +197,8 @@ export function getShortCutLabel(cut: CustomizerCutOption): string {
   if (cleaned) return cleaned;
   if (cut.silhouette === 'hoodie') return 'Hoodie 30/1';
   if (cut.silhouette === 'regular') return 'Regular Fit';
-  return 'Oversize Boxy';
+  if (cut.silhouette === 'boxy') return 'Boxy Fit';
+  return 'Oversize';
 }
 
 export function getShortColorLabel(color: CustomizerColorOption): string {
@@ -242,19 +246,13 @@ export function isHexColorLight(hex: string): boolean {
 }
 
 export function buildCustomizerWhatsAppUrl(params: {
-  cut: CustomizerCutOption;
-  color: CustomizerColorOption;
-  size: CustomizerSizeOption;
-  zone: DtfZoneSpec;
-  placement: DtfPlacementState;
-  artworkName: string;
-  unitPricePen: number;
-  quantity: number;
+  cut: CustomizerCutOption; color: CustomizerColorOption; size: CustomizerSizeOption;
+  zone: DtfZoneSpec; placement: DtfPlacementState; artworkName: string;
+  unitPricePen: number; quantity: number;
 }): string {
   const total = (params.unitPricePen * params.quantity).toFixed(2);
   const lines = [
-    '*¡Hola AMIAS Textile Studio!*',
-    '',
+    '*¡Hola AMIAS Textile Studio!*', '',
     'Solicito confección personalizada configurada en el Lienzo SVG:',
     `• *Silueta:* ${params.cut.name} (${params.cut.grammageGsm}g)`,
     `• *Color Reactivo:* ${params.color.name} (${params.color.hexCode.toUpperCase()})`,
@@ -277,18 +275,19 @@ export function getGarmentSvgBodyPath(silhouette: GarmentSilhouetteId, side: Dtf
     const neck = isBack ? 'M 86 32 Q 120 40 154 32' : 'M 86 32 C 98 50, 142 50, 154 32';
     return `${neck} L 188 40 L 226 106 L 200 120 L 182 90 L 182 212 Q 120 216 58 212 L 58 90 L 40 120 L 14 106 L 52 40 Z`;
   }
+  if (silhouette === 'boxy') {
+    const neck = isBack ? 'M 88 28 Q 120 39 152 28' : 'M 88 28 C 96 46, 144 46, 152 28';
+    return `${neck} L 192 38 L 228 84 L 200 114 L 182 94 L 182 198 Q 120 202 58 198 L 58 94 L 40 114 L 12 84 L 48 38 Z`;
+  }
   const neck = isBack ? 'M 86 28 Q 120 39 154 28' : 'M 86 28 C 96 48, 144 48, 154 28';
   return `${neck} L 190 38 L 228 86 L 200 118 L 182 96 L 182 212 Q 120 216 58 212 L 58 96 L 40 118 L 12 86 L 50 38 Z`;
 }
 
 export function downloadSvgElementMockup(svgEl: SVGSVGElement | null, filename: string): void {
   if (!svgEl || typeof window === 'undefined') return;
-  const source = new XMLSerializer().serializeToString(svgEl);
-  const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+  const blob = new Blob([new XMLSerializer().serializeToString(svgEl)], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
+  const link = Object.assign(document.createElement('a'), { href: url, download: filename });
   document.body.appendChild(link);
   link.click();
   link.remove();

@@ -17,6 +17,9 @@ export class GetWorkshopQueueUseCase {
     // 2. Flatten order items with concert event date for queue sorting
     const queue = orders.flatMap((order) => {
       const isFinished = order.status === 'READY';
+      const hasOrderCustomDtf = (order.items || []).some((it: any) =>
+        Boolean(it.isCustomDtf || it.customArtUrl || it.customPlacementJson),
+      );
 
       return (order.items || []).map((item: any) => {
         const hasConcertEvent = Boolean(item.product?.concertEvent?.eventDate);
@@ -37,6 +40,8 @@ export class GetWorkshopQueueUseCase {
           customerName: order.customerName,
           customerPhone: order.customerPhone,
           orderStatus: order.status,
+          hasOrderCustomDtf,
+          isCatalogDirect: !hasOrderCustomDtf,
           shippingCost: order.shippingCost ?? 0,
           deliveryMode: order.deliveryMode || 'LIMA_COURIER',
           deliveryDistrict: order.deliveryDistrict ?? null,
@@ -56,8 +61,8 @@ export class GetWorkshopQueueUseCase {
           eventDate,
           daysRemaining,
           isUrgent,
-          cutName: item.product?.cut?.name || 'Jersey Algodón',
-          grammageGsm: item.product?.cut?.grammageGsm || 240,
+          cutName: item.cut?.name || item.product?.cut?.name || 'Jersey Algodón',
+          grammageGsm: item.cut?.grammageGsm || item.product?.cut?.grammageGsm || 240,
           colorName: item.color?.name || item.product?.color?.name || null,
           colorHex: item.color?.hexCode || item.product?.color?.hexCode || null,
           hasCustomArt: Boolean(item.customArtUrl || item.product?.imageUrl),

@@ -59,16 +59,30 @@ model User {
 model ConcertEvent {
   id            String         @id @default(uuid())
   name          String
-  venue         String
-  capacity      Int
+  eventType     String         @default("CONCERT")
+  venue         String?
+  capacity      Int?
   rate          Float          @default(0.004)
-  eventDate     DateTime
+  eventDate     DateTime?
   isArchived    Boolean        @default(false)
   createdAt     DateTime       @default(now())
   products      Product[]
   salesSnapshot SalesSnapshot?
 
   @@map("concert_events")
+}
+
+model DeliveryShowcase {
+  id        String   @id @default(uuid())
+  imageUrl  String
+  caption   String?
+  location  String?
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([isActive, sortOrder, createdAt])
+  @@map("delivery_showcases")
 }
 
 model SalesSnapshot {
@@ -97,6 +111,8 @@ model TextileCut {
   description      String?
   createdAt        DateTime             @default(now())
   products         Product[]
+  productCuts      ProductCut[]
+  orderItems       OrderItem[]
   preferredByUsers User[]
   inventoryStocks  InventoryStock[]
   batchItems       InventoryBatchItem[]
@@ -120,14 +136,15 @@ model PrintZone {
 }
 
 model TextileColor {
-  id              String               @id @default(uuid())
-  name            String
-  hexCode         String
-  createdAt       DateTime             @default(now())
-  products        Product[]
-  orderItems      OrderItem[]
-  inventoryStocks InventoryStock[]
-  batchItems      InventoryBatchItem[]
+  id                   String                @id @default(uuid())
+  name                 String
+  hexCode              String
+  createdAt            DateTime              @default(now())
+  products             Product[]
+  productColorVariants ProductColorVariant[]
+  orderItems           OrderItem[]
+  inventoryStocks      InventoryStock[]
+  batchItems           InventoryBatchItem[]
 
   @@map("textile_colors")
 }
@@ -212,14 +229,40 @@ model Product {
   color          TextileColor? @relation(fields: [colorId], references: [id])
   imageUrl       String?
   isActive       Boolean       @default(true)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
   sizes          ProductSize[]
+  cuts           ProductCut[]
+  colorVariants  ProductColorVariant[]
   orderItems     OrderItem[]
 
   @@index([isActive, concertEventId])
   @@index([cutId])
   @@map("products")
+}
+
+model ProductCut {
+  productId String
+  cutId     String
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cut       TextileCut @relation(fields: [cutId], references: [id], onDelete: Cascade)
+
+  @@id([productId, cutId])
+  @@map("product_cuts")
+}
+
+model ProductColorVariant {
+  id        String       @id @default(uuid())
+  productId String
+  colorId   String
+  imageUrl  String?
+  sortOrder Int          @default(0)
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color     TextileColor @relation(fields: [colorId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, colorId])
+  @@index([productId])
+  @@map("product_color_variants")
 }
 
 model ProductSize {
@@ -298,12 +341,15 @@ model OrderItem {
   order               Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId           String
   product             Product       @relation(fields: [productId], references: [id])
+  cutId               String?
+  cut                 TextileCut?   @relation(fields: [cutId], references: [id])
   sizeId              String
   size                TextileSize   @relation(fields: [sizeId], references: [id])
   colorId             String?
   color               TextileColor? @relation(fields: [colorId], references: [id])
   quantity            Int
   unitPrice           Float
+  isCustomDtf         Boolean       @default(false)
   customArtUrl        String?
   customPlacementJson Json?
 

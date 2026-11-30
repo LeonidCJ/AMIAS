@@ -109,7 +109,8 @@ export function useAdminProduction() {
       tabParam === 'stock' ||
       tabParam === 'attributes' ||
       tabParam === 'users' ||
-      tabParam === 'requests'
+      tabParam === 'requests' ||
+      tabParam === 'deliveries'
     ) {
       setActiveTab(tabParam);
     }
@@ -124,7 +125,7 @@ export function useAdminProduction() {
       setDeletingEvent(true);
       setFeedback(null);
       await catalogApi.deleteConcertEvent(eventToDelete.id, authToken);
-      setFeedback({ type: 'success', text: `¡Concierto '${eventToDelete.name}' eliminado correctamente!` });
+      setFeedback({ type: 'success', text: `Evento '${eventToDelete.name}' eliminado correctamente.` });
       setEventToDelete(null);
       await loadAllAdminData(authToken);
     } catch (err: any) {

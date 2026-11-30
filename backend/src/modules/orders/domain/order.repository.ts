@@ -4,10 +4,12 @@ export const ORDER_REPOSITORY = 'ORDER_REPOSITORY';
 
 export interface ResolvedOrderItemData {
   productId: string;
+  cutId?: string | null;
   sizeId: string;
   colorId?: string | null;
   quantity: number;
   unitPrice: number;
+  isCustomDtf?: boolean;
   customArtUrl?: string | null;
   customPlacementJson?: Record<string, unknown> | null;
 }
