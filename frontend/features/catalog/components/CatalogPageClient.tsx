@@ -127,7 +127,7 @@ export const CatalogPageClient: React.FC<CatalogPageClientProps> = ({
 
   return (
     <StorefrontShell
-      mainClassName="flex-1 w-full pb-12 space-y-4"
+      mainClassName="flex-1 w-full pb-14 space-y-7 sm:space-y-8"
       overlays={
         <ProductRequestModal
           open={requestOpen}
@@ -149,27 +149,25 @@ export const CatalogPageClient: React.FC<CatalogPageClientProps> = ({
         <div className="absolute inset-0 bg-[#0d0d0d]/70" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(201,164,92,0.16),transparent_65%)]" />
 
-        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-6 sm:pt-7 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-center md:text-left">
-          <div className="space-y-1">
-            <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#E6C987] block">
-              Colecciones Lima 2026
-            </span>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white leading-tight">
-              Catálogo de Conciertos
-            </h1>
-            <p className="text-xs text-neutral-300">
-              {activeConcertsCount} {activeConcertsCount === 1 ? 'gira activa' : 'giras activas'}
-              {specialEventsProductCount > 0 && activeSpecialEventsCount > 0
-                ? ` · ${activeSpecialEventsCount} ${activeSpecialEventsCount === 1 ? 'evento especial' : 'eventos especiales'}`
-                : ''}{' '}
-              · {products.length} {products.length === 1 ? 'prenda disponible' : 'prendas disponibles'}
-            </p>
-          </div>
-          <div className="flex justify-center md:justify-end shrink-0">
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-8 sm:py-10 text-center space-y-2.5">
+          <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#E6C987] block">
+            Colecciones Lima 2026
+          </span>
+          <h1 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-white">
+            Catálogo de Conciertos
+          </h1>
+          <p className="text-xs text-neutral-300">
+            {activeConcertsCount} {activeConcertsCount === 1 ? 'gira activa' : 'giras activas'}
+            {specialEventsProductCount > 0 && activeSpecialEventsCount > 0
+              ? ` · ${activeSpecialEventsCount} ${activeSpecialEventsCount === 1 ? 'evento especial' : 'eventos especiales'}`
+              : ''}{' '}
+            · {products.length} {products.length === 1 ? 'prenda disponible' : 'prendas disponibles'}
+          </p>
+          <div className="pt-1 flex justify-center">
             <button
               type="button"
               onClick={() => setRequestOpen(true)}
-              className="group btn-gold-invite inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full border border-[#C9A45C]/60 bg-white/10 backdrop-blur-sm text-[11px] font-semibold tracking-wide text-[#F3DFAD] hover:bg-[#C9A45C] hover:text-[#121212] hover:border-[#C9A45C] hover:-translate-y-0.5 transition duration-200 cursor-pointer"
+              className="group btn-gold-invite inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#C9A45C]/60 bg-white/10 backdrop-blur-sm text-[11px] font-semibold tracking-wide text-[#F3DFAD] hover:bg-[#C9A45C] hover:text-[#121212] hover:border-[#C9A45C] hover:-translate-y-0.5 transition duration-200 cursor-pointer"
             >
               <span>¿Buscas otra gira, corte o color? Solicítalo</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
@@ -178,7 +176,7 @@ export const CatalogPageClient: React.FC<CatalogPageClientProps> = ({
         </div>
       </section>
 
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 space-y-3">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 space-y-4 sm:space-y-5">
         <CatalogFilterBar
           tours={tours}
           activeTourId={activeTourId}
