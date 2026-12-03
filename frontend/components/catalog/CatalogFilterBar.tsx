@@ -72,7 +72,7 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
   );
 
   return (
-    <div className="border-b border-[#e8e8e8] pb-4">
+    <div className="border-b border-[#e8e8e8] pb-3">
       <div className="flex flex-col-reverse lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold">
           <button

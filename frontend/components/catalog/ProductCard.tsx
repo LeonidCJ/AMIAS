@@ -61,7 +61,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
       className="catalog-item relative group cursor-pointer font-sans bg-white p-2.5 rounded-2xl border border-[#e8e8e8] hover:border-[#C9A45C] shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
     >
       <ChristmasCardCornerHolly />
-      <div className="relative bg-[#f7f7f7] aspect-[4/5] border border-[#f0f0f0] rounded-xl flex items-center justify-center overflow-hidden transition group-hover:border-[#C9A45C]/40">
+      <div className="relative bg-[#f7f7f7] aspect-[11/10] border border-[#f0f0f0] rounded-xl flex items-center justify-center overflow-hidden transition group-hover:border-[#C9A45C]/40">
         {activeImage && !imgBroken ? (
           <>
             <BrandImage
@@ -105,7 +105,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
         )}
       </div>
 
-      <div className="pt-3 px-1 space-y-1">
+      <div className="pt-2 px-1 space-y-0.5">
         <span className="text-[10px] uppercase tracking-[0.14em] font-semibold text-[#9A7634] flex items-center gap-1">
           <Sparkles className="w-2.5 h-2.5 shrink-0" />
           <span className="truncate">{product.concertEvent?.name || 'Colección Estudio'}</span>
