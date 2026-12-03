@@ -45,8 +45,16 @@ export const GarmentGalleryColumn: React.FC<GarmentGalleryColumnProps> = ({
             type="button"
             onClick={onOpenLightbox}
             aria-label="Ampliar fotografía de la prenda"
-            className="relative block w-full aspect-[4/5] max-h-[520px] rounded-2xl overflow-hidden bg-[#1a1a1a] border border-white/10 group-hover:border-[#E6C987]/50 transition cursor-zoom-in text-left"
+            className="relative block w-full aspect-[4/5] max-h-[600px] rounded-2xl overflow-hidden bg-[#171717] border border-white/10 group-hover:border-[#E6C987]/50 transition cursor-zoom-in text-left"
           >
+            <BrandImage
+              src={displayImage}
+              alt=""
+              fill
+              sizes="64px"
+              aria-hidden="true"
+              className="object-cover scale-110 blur-2xl opacity-30 pointer-events-none select-none"
+            />
             <BrandImage
               src={displayImage}
               alt={`${productName}${currentSlide?.label ? ` · ${currentSlide.label}` : ''}`}
@@ -54,7 +62,7 @@ export const GarmentGalleryColumn: React.FC<GarmentGalleryColumnProps> = ({
               priority
               sizes="(max-width: 1024px) 100vw, 50vw"
               onError={() => setImgBroken(true)}
-              className="object-cover object-top transition duration-300 group-hover:scale-[1.03]"
+              className="object-contain transition duration-300 group-hover:scale-[1.02]"
             />
             {slides.length > 1 && (
               <span className="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-sm border border-white/15 text-[10px] font-mono font-bold text-white/90">
