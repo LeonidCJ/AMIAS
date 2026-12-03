@@ -18,11 +18,12 @@ export interface ProductItem {
   cutId: string;
   colorId?: string | null;
   imageUrl?: string | null;
+  galleryImages?: string[];
   concertEvent?: { id: string; name: string; eventType?: 'CONCERT' | 'SPECIAL_EVENT'; venue?: string | null };
   cut?: { id: string; name: string; grammageGsm: number };
   cuts?: { id: string; name: string; grammageGsm: number }[];
   color?: { id: string; name: string; hexCode: string } | null;
-  colorVariants?: { id?: string; colorId: string; imageUrl?: string | null; color?: { id: string; name: string; hexCode: string } }[];
+  colorVariants?: { id?: string; colorId: string; imageUrl?: string | null; galleryImages?: string[]; color?: { id: string; name: string; hexCode: string } }[];
   sizes?: { sizeId: string; label?: string }[];
 }
 

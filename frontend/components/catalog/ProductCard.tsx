@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { formatCurrencyPEN } from '../../lib/utils/format-currency';
 import { getDiscountPercent, getEffectiveProductPrice } from '../../lib/utils/pricing';
-import { Sparkles, Tag, Scissors } from 'lucide-react';
+import { Sparkles, Tag, Scissors, Images } from 'lucide-react';
 import { BrandImage } from '../ui/BrandImage';
 import { ChristmasCardCornerHolly } from '../holiday/ChristmasDecor';
 import { sortSizeRecords } from '../../lib/utils/size-order';
+import { countTotalUniqueProductPhotos } from '../../lib/utils/product-gallery';
 
 export interface ProductCardProps {
   product: {
@@ -15,11 +16,12 @@ export interface ProductCardProps {
     discountPercent?: number;
     promotionalPrice?: number | null;
     imageUrl?: string | null;
+    galleryImages?: string[];
     concertEvent?: { id: string; name: string; eventType?: 'CONCERT' | 'SPECIAL_EVENT'; venue?: string | null } | null;
     cut?: { id: string; name: string; grammageGsm: number };
     cuts?: { id: string; name: string; grammageGsm: number }[];
     color?: { id: string; name: string; hexCode: string } | null;
-    colorVariants?: { id?: string; colorId: string; imageUrl?: string | null; color?: { id: string; name: string; hexCode: string } }[];
+    colorVariants?: { id?: string; colorId: string; imageUrl?: string | null; galleryImages?: string[]; color?: { id: string; name: string; hexCode: string } }[];
     sizes?: { sizeId: string; label?: string }[];
   };
   onSelect?: (id: string, colorId?: string) => void;
@@ -44,7 +46,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
         ? [{ colorId: product.color.id, imageUrl: product.imageUrl, color: product.color }]
         : [];
   const activeVariant = variantsList[activeVariantIdx] || variantsList[0];
-  const activeImage = activeVariant?.imageUrl || product.imageUrl;
+  const activeImage =
+    activeVariant?.galleryImages?.[0] ||
+    activeVariant?.imageUrl ||
+    product.galleryImages?.[0] ||
+    product.imageUrl;
+  const totalPhotos = countTotalUniqueProductPhotos(product);
 
   const sortedSizes = sortSizeRecords(product.sizes || []);
 
@@ -85,6 +92,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
             </span>
             <span className="text-xs font-bold mt-1 uppercase line-clamp-2">{product.name}</span>
           </div>
+        )}
+
+        {totalPhotos > 1 && (
+          <span className="absolute bottom-2.5 right-2.5 z-10 bg-[#121212]/80 backdrop-blur-sm border border-white/15 text-white text-[9px] font-mono font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 pointer-events-none">
+            <Images className="w-2.5 h-2.5 text-[#E6C987]" />
+            <span>{totalPhotos}</span>
+          </span>
         )}
       </div>
 

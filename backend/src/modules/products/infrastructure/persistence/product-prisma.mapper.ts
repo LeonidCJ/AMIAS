@@ -28,16 +28,30 @@ export function mapProductRecordToDomain(record: any, soldUnits = 0): ProductEnt
     .map((c: any) => ({ id: c.id, name: c.name, grammageGsm: c.grammageGsm }));
 
   const colorVariantsRelation: ProductColorVariantRelation[] = (record.colorVariants || []).map(
-    (v: any) => ({
-      id: v.id,
-      colorId: v.colorId,
-      imageUrl: v.imageUrl ?? null,
-      sortOrder: v.sortOrder ?? 0,
-      color: v.color
-        ? { id: v.color.id, name: v.color.name, hexCode: v.color.hexCode }
-        : undefined,
-    }),
+    (v: any) => {
+      const rawGallery = Array.isArray(v.galleryImages)
+        ? v.galleryImages.filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
+        : [];
+      const resolvedGallery =
+        rawGallery.length > 0 ? rawGallery : v.imageUrl ? [v.imageUrl] : [];
+      return {
+        id: v.id,
+        colorId: v.colorId,
+        imageUrl: v.imageUrl ?? resolvedGallery[0] ?? null,
+        galleryImages: resolvedGallery,
+        sortOrder: v.sortOrder ?? 0,
+        color: v.color
+          ? { id: v.color.id, name: v.color.name, hexCode: v.color.hexCode }
+          : undefined,
+      };
+    },
   );
+
+  const rawProductGallery = Array.isArray(record.galleryImages)
+    ? record.galleryImages.filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
+    : [];
+  const productGalleryImages =
+    rawProductGallery.length > 0 ? rawProductGallery : record.imageUrl ? [record.imageUrl] : [];
 
   return new ProductEntity(
     record.id,
@@ -47,7 +61,7 @@ export function mapProductRecordToDomain(record: any, soldUnits = 0): ProductEnt
     record.concertEventId,
     record.cutId,
     sizeRelations.map((s) => s.sizeId),
-    record.imageUrl,
+    record.imageUrl ?? productGalleryImages[0] ?? null,
     record.isActive,
     record.createdAt,
     record.updatedAt,
@@ -72,5 +86,6 @@ export function mapProductRecordToDomain(record: any, soldUnits = 0): ProductEnt
     record.promotionalPrice ?? null,
     cutsRelation.length > 0 ? cutsRelation : record.cut ? [record.cut] : [],
     colorVariantsRelation,
+    productGalleryImages,
   );
 }

@@ -30,14 +30,14 @@ export default function NewProductAdminPage() {
     resolver: zodResolver(createProductFormSchema),
     defaultValues: {
       name: '', description: '', basePrice: undefined,
-      concertEventId: '', cutId: '', cutIds: [], colorId: '', colorVariants: [], sizeIds: [], imageUrl: '',
+      concertEventId: '', cutId: '', cutIds: [], colorId: '', colorVariants: [], sizeIds: [], imageUrl: '', galleryImages: [],
     },
   });
 
   const selectedSizeIds = watch('sizeIds') || [];
   const selectedCutIds = watch('cutIds') || [];
   const selectedVariants = watch('colorVariants') || [];
-  const referenceImageUrl = watch('imageUrl') || '';
+  const referenceImages = watch('galleryImages') || [];
 
   useEffect(() => {
     const savedToken = localStorage.getItem('access_token') || '';
@@ -88,12 +88,14 @@ export default function NewProductAdminPage() {
   const onSubmit = async (data: CreateProductFormData) => {
     setServerFeedback(null);
     try {
-      const cleanedVariants = data.colorVariants.map((v) => ({
-        colorId: v.colorId,
-        imageUrl: v.imageUrl?.trim() || null,
-      }));
+      const cleanedVariants = data.colorVariants.map((v) => {
+        const imgs = Array.from(new Set((v.galleryImages || []).map((u) => u.trim()).filter(Boolean)));
+        const cover = imgs[0] || v.imageUrl?.trim() || null;
+        return { colorId: v.colorId, imageUrl: cover, galleryImages: imgs.length > 0 ? imgs : cover ? [cover] : [] };
+      });
+      const cleanedGallery = Array.from(new Set((data.galleryImages || []).map((u) => u.trim()).filter(Boolean)));
       const firstImg = cleanedVariants.find((v) => v.imageUrl)?.imageUrl || undefined;
-      const resolvedRefImg = data.imageUrl?.trim() || firstImg;
+      const resolvedRefImg = cleanedGallery[0] || data.imageUrl?.trim() || firstImg;
       const responseData = await catalogApi.createProduct(
         {
           name: data.name.trim(),
@@ -106,6 +108,7 @@ export default function NewProductAdminPage() {
           colorVariants: cleanedVariants,
           sizeIds: data.sizeIds,
           imageUrl: resolvedRefImg,
+          galleryImages: cleanedGallery,
         },
         authToken,
       );
@@ -246,8 +249,11 @@ export default function NewProductAdminPage() {
               setValue('colorId', vars[0]?.colorId || '');
             }}
             colorsError={errors.colorVariants?.message}
-            referenceImageUrl={referenceImageUrl}
-            onChangeReferenceImageUrl={(url) => setValue('imageUrl', url, { shouldValidate: true })}
+            referenceImages={referenceImages}
+            onChangeReferenceImages={(imgs) => {
+              setValue('galleryImages', imgs, { shouldValidate: true });
+              setValue('imageUrl', imgs[0] || '', { shouldValidate: true });
+            }}
           />
 
           <ProductSizesSelector

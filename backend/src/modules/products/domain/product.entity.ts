@@ -30,6 +30,7 @@ export interface ProductColorVariantRelation {
   id?: string;
   colorId: string;
   imageUrl: string | null;
+  galleryImages?: string[];
   sortOrder: number;
   color?: TextileColorRelation;
 }
@@ -57,6 +58,7 @@ export class ProductEntity {
     public readonly promotionalPrice?: number | null,
     public readonly cuts?: TextileCutRelation[],
     public readonly colorVariants?: ProductColorVariantRelation[],
+    public readonly galleryImages: string[] = [],
   ) {
     if (!name || name.trim() === '') {
       throw new DomainException('Product name cannot be empty.');

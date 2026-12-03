@@ -23,19 +23,40 @@ export class CreateProductUseCase {
       dto.colorVariants && dto.colorVariants.length > 0
         ? dto.colorVariants
         : dto.colorId
-          ? [{ colorId: dto.colorId, imageUrl: dto.imageUrl || null }]
+          ? [{ colorId: dto.colorId, imageUrl: dto.imageUrl || null, galleryImages: dto.galleryImages || [] }]
           : [];
 
     const seenColors = new Set<string>();
-    const resolvedColorVariants = rawVariants.filter((v) => {
-      if (!v.colorId || seenColors.has(v.colorId)) return false;
-      seenColors.add(v.colorId);
-      return true;
-    });
+    const resolvedColorVariants = rawVariants
+      .filter((v) => {
+        if (!v.colorId || seenColors.has(v.colorId)) return false;
+        seenColors.add(v.colorId);
+        return true;
+      })
+      .map((v) => {
+        const cleanGallery = Array.from(
+          new Set((v.galleryImages || []).map((u) => u.trim()).filter(Boolean)),
+        );
+        const primary = cleanGallery[0] || v.imageUrl?.trim() || null;
+        return {
+          colorId: v.colorId,
+          imageUrl: primary,
+          galleryImages: cleanGallery.length > 0 ? cleanGallery : primary ? [primary] : [],
+        };
+      });
 
+    const cleanProductGallery = Array.from(
+      new Set((dto.galleryImages || []).map((u) => u.trim()).filter(Boolean)),
+    );
     const primaryCutId = dto.cutId && resolvedCutIds.includes(dto.cutId) ? dto.cutId : resolvedCutIds[0];
     const primaryColorId = dto.colorId ?? resolvedColorVariants[0]?.colorId ?? null;
-    const primaryImageUrl = dto.imageUrl || resolvedColorVariants.find((v) => v.imageUrl)?.imageUrl || null;
+    const primaryImageUrl =
+      cleanProductGallery[0] ||
+      dto.imageUrl?.trim() ||
+      resolvedColorVariants.find((v) => v.imageUrl)?.imageUrl ||
+      null;
+    const finalProductGallery =
+      cleanProductGallery.length > 0 ? cleanProductGallery : dto.imageUrl?.trim() ? [dto.imageUrl.trim()] : [];
 
     const product = new ProductEntity(
       '',
@@ -55,11 +76,17 @@ export class CreateProductUseCase {
       dto.discountPercent ?? 0,
       0,
       primaryColorId,
+      undefined,
+      null,
+      undefined,
+      undefined,
+      finalProductGallery,
     );
 
     return this.productRepository.save(product, dto.sizeIds, {
       cutIds: resolvedCutIds,
       colorVariants: resolvedColorVariants,
+      galleryImages: finalProductGallery,
     });
   }
 }

@@ -32,6 +32,7 @@ export class PrismaProductRepository implements ProductRepository {
         cutId: product.cutId,
         ...(product.colorId ? { colorId: product.colorId } : {}),
         imageUrl: product.imageUrl,
+        galleryImages: variants?.galleryImages ?? product.galleryImages ?? [],
         isActive: product.isActive,
         sizes: { create: sizeIds.map((sizeId) => ({ size: { connect: { id: sizeId } } })) },
         cuts: { create: cutIds.map((cutId) => ({ cut: { connect: { id: cutId } } })) },
@@ -40,7 +41,13 @@ export class PrismaProductRepository implements ProductRepository {
               colorVariants: {
                 create: colorVariants.map((v, idx) => ({
                   color: { connect: { id: v.colorId } },
-                  imageUrl: v.imageUrl || null,
+                  imageUrl: v.imageUrl || v.galleryImages?.[0] || null,
+                  galleryImages:
+                    v.galleryImages && v.galleryImages.length > 0
+                      ? v.galleryImages
+                      : v.imageUrl
+                        ? [v.imageUrl]
+                        : [],
                   sortOrder: idx,
                 })),
               },
@@ -121,6 +128,7 @@ export class PrismaProductRepository implements ProductRepository {
           ...(nextCutIds?.[0] ? { cutId: nextCutIds[0] } : {}),
           ...(input.colorId !== undefined ? { colorId: input.colorId || null } : {}),
           ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl || null } : {}),
+          ...(input.galleryImages !== undefined ? { galleryImages: input.galleryImages } : {}),
           ...(input.sizeIds && input.sizeIds.length > 0
             ? { sizes: { create: input.sizeIds.map((sizeId) => ({ size: { connect: { id: sizeId } } })) } }
             : {}),
@@ -132,7 +140,13 @@ export class PrismaProductRepository implements ProductRepository {
                 colorVariants: {
                   create: input.colorVariants.map((v, idx) => ({
                     color: { connect: { id: v.colorId } },
-                    imageUrl: v.imageUrl || null,
+                    imageUrl: v.imageUrl || v.galleryImages?.[0] || null,
+                    galleryImages:
+                      v.galleryImages && v.galleryImages.length > 0
+                        ? v.galleryImages
+                        : v.imageUrl
+                          ? [v.imageUrl]
+                          : [],
                     sortOrder: idx,
                   })),
                 },

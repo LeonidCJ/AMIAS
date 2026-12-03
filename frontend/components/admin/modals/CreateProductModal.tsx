@@ -15,6 +15,7 @@ import {
   TextileCutOption,
   createProductFormSchema,
   CreateProductFormData,
+  buildProductPayloadFromForm,
 } from '../../../features/catalog-admin/schemas/product-form.schema';
 
 export interface CreateProductModalProps {
@@ -46,22 +47,30 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
         ? [initialProduct.cutId]
         : [];
 
+  const initialGalleryImages =
+    initialProduct?.galleryImages && initialProduct.galleryImages.length > 0
+      ? initialProduct.galleryImages
+      : initialProduct?.imageUrl
+        ? [initialProduct.imageUrl]
+        : [];
+
   const initialColorVariants =
     initialProduct?.colorVariants && initialProduct.colorVariants.length > 0
-      ? initialProduct.colorVariants.map((v) => ({
-          colorId: v.colorId,
-          imageUrl: v.imageUrl || '',
-        }))
+      ? initialProduct.colorVariants.map((v) => {
+          const imgs =
+            v.galleryImages && v.galleryImages.length > 0
+              ? v.galleryImages
+              : v.imageUrl
+                ? [v.imageUrl]
+                : [];
+          return { colorId: v.colorId, imageUrl: imgs[0] || '', galleryImages: imgs };
+        })
       : initialProduct?.colorId
-        ? [{ colorId: initialProduct.colorId, imageUrl: initialProduct.imageUrl || '' }]
+        ? [{ colorId: initialProduct.colorId, imageUrl: initialProduct.imageUrl || '', galleryImages: initialProduct.imageUrl ? [initialProduct.imageUrl] : [] }]
         : [];
 
   const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors, isSubmitting },
+    register, handleSubmit, setValue, watch, formState: { errors, isSubmitting },
   } = useForm<CreateProductFormData>({
     resolver: zodResolver(createProductFormSchema),
     defaultValues: {
@@ -74,14 +83,15 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
       colorId: initialProduct?.colorId || '',
       colorVariants: initialColorVariants,
       sizeIds: initialProduct?.sizes?.map((s) => s.sizeId) || [],
-      imageUrl: initialProduct?.imageUrl || '',
+      imageUrl: initialGalleryImages[0] || '',
+      galleryImages: initialGalleryImages,
     },
   });
 
   const selectedSizeIds = watch('sizeIds') || [];
   const selectedCutIds = watch('cutIds') || [];
   const selectedVariants = watch('colorVariants') || [];
-  const referenceImageUrl = watch('imageUrl') || '';
+  const referenceImages = watch('galleryImages') || [];
   const initialSelectionRef = useRef({ hasCuts: initialCutIds.length > 0, hasColors: initialColorVariants.length > 0, hasSizes: Boolean(initialProduct?.sizes?.length) });
 
   useEffect(() => {
@@ -139,32 +149,13 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
   const onSubmit = async (data: CreateProductFormData) => {
     setSubmitError(null);
     try {
-      const cleanedVariants = data.colorVariants.map((v) => ({
-        colorId: v.colorId,
-        imageUrl: v.imageUrl?.trim() || null,
-      }));
-      const firstImg = cleanedVariants.find((v) => v.imageUrl)?.imageUrl || '';
-      const resolvedRefImg = data.imageUrl?.trim() || firstImg;
-      const payload = {
-        name: data.name.trim(),
-        description: data.description?.trim() || '',
-        basePrice: Number(data.basePrice),
-        concertEventId: data.concertEventId?.trim() || '',
-        cutId: data.cutIds[0],
-        cutIds: data.cutIds,
-        colorId: cleanedVariants[0]?.colorId || '',
-        colorVariants: cleanedVariants,
-        sizeIds: data.sizeIds,
-        imageUrl: resolvedRefImg,
-      };
-
+      const payload = buildProductPayloadFromForm(data);
       const responseData = isEditing && initialProduct
         ? await catalogApi.updateProduct(initialProduct.id, payload, authToken)
         : await catalogApi.createProduct(
             { ...payload, concertEventId: payload.concertEventId || undefined, imageUrl: payload.imageUrl || undefined },
             authToken,
           );
-
       onSuccess(responseData?.product?.name || data.name.trim(), isEditing);
       onClose();
     } catch (err: unknown) {
@@ -268,8 +259,11 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
               setValue('colorId', vars[0]?.colorId || '');
             }}
             colorsError={errors.colorVariants?.message}
-            referenceImageUrl={referenceImageUrl}
-            onChangeReferenceImageUrl={(url) => setValue('imageUrl', url, { shouldValidate: true })}
+            referenceImages={referenceImages}
+            onChangeReferenceImages={(imgs) => {
+              setValue('galleryImages', imgs, { shouldValidate: true });
+              setValue('imageUrl', imgs[0] || '', { shouldValidate: true });
+            }}
             disabled={loadingParams}
           />
 

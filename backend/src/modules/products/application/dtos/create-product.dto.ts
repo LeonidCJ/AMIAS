@@ -23,6 +23,13 @@ export class ProductColorVariantDto {
   @IsString({ message: 'La imagen de la variante debe ser una URL o base64 válido.' })
   @MaxLength(15_000_000, { message: 'La imagen de la variante supera el tamaño permitido (máx. 10 MB).' })
   imageUrl?: string | null;
+
+  @IsOptional()
+  @IsArray({ message: 'Las imágenes de la variante deben enviarse en un arreglo.' })
+  @ArrayMaxSize(12, { message: 'Máximo 12 imágenes por color.' })
+  @IsString({ each: true, message: 'Cada imagen del color debe ser una URL o base64 válido.' })
+  @MaxLength(15_000_000, { each: true, message: 'Una imagen del color supera el tamaño máximo permitido.' })
+  galleryImages?: string[];
 }
 
 export class CreateProductDto {
@@ -75,6 +82,13 @@ export class CreateProductDto {
   @IsOptional()
   imageUrl?: string;
 
+  @IsOptional()
+  @IsArray({ message: 'La galería de imágenes debe enviarse en un arreglo.' })
+  @ArrayMaxSize(15, { message: 'Máximo 15 imágenes generales por prenda.' })
+  @IsString({ each: true, message: 'Cada imagen general debe ser una URL o base64 válido.' })
+  @MaxLength(15_000_000, { each: true, message: 'Una imagen general supera el tamaño máximo permitido.' })
+  galleryImages?: string[];
+
   @IsInt({ message: 'El porcentaje de descuento debe ser un número entero.' })
   @Min(0, { message: 'El descuento no puede ser menor a 0%.' })
   @Max(90, { message: 'El descuento máximo permitido es 90%.' })
@@ -109,6 +123,14 @@ export class UpdateProductDto {
   @IsString({ each: true })
   sizeIds?: string[];
 
-  @IsOptional() @IsString() imageUrl?: string | null;
+  @IsOptional() @IsString() @MaxLength(15_000_000) imageUrl?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(15)
+  @IsString({ each: true })
+  @MaxLength(15_000_000, { each: true })
+  galleryImages?: string[];
+
   @IsOptional() @IsInt() @Min(0) @Max(90) discountPercent?: number;
 }

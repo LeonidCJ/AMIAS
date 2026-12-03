@@ -7,12 +7,13 @@ import { StorefrontShell } from '../../../components/layout/StorefrontShell';
 import { getEffectiveProductPrice } from '../../../lib/utils/pricing';
 import { getErrorMessage } from '../../../lib/utils/error-message';
 import { sortSizeRecords } from '../../../lib/utils/size-order';
+import { resolveGarmentGallery } from '../../../lib/utils/product-gallery';
 import { catalogApi } from '../../../lib/api';
 import type { ProductDto } from '../../../lib/types/domain.types';
 import { useCart } from '../../cart/context/CartContext';
 import { SizeGuideDrawer } from '../../../components/ui/SizeGuideDrawer';
 import { GarmentDetailPanel } from './GarmentDetailPanel';
-import { LightboxSlide, ProductImageLightbox } from './ProductImageLightbox';
+import { ProductImageLightbox } from './ProductImageLightbox';
 import { RelatedProductsSection } from './RelatedProductsSection';
 import { BrandFullScreenLoader, ConnectionFallbackCard } from '../../../components/ui/BrandStateViews';
 
@@ -61,6 +62,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
     resolveInitialSize(initialProduct),
   );
   const [quantity, setQuantity] = useState<number>(1);
+  const [activePhotoIdx, setActivePhotoIdx] = useState<number>(0);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -101,22 +103,12 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
       ? [{ colorId: product.color.id, imageUrl: product.imageUrl, color: product.color }]
       : [];
   const activeVariant = variantsList.find((v) => v.colorId === selectedColorId) || variantsList[0];
+  const gallerySlides = resolveGarmentGallery(product, activeVariant);
 
-  const lightboxSlides: LightboxSlide[] = variantsList
-    .map((v) => ({
-      colorId: v.colorId,
-      imageUrl: v.imageUrl || product?.imageUrl || '',
-      label: v.color?.name || 'Edición Oficial',
-    }))
-    .filter((s) => Boolean(s.imageUrl));
-
-  if (lightboxSlides.length === 0 && product?.imageUrl) {
-    lightboxSlides.push({
-      colorId: activeVariant?.colorId || 'default',
-      imageUrl: product.imageUrl,
-      label: activeVariant?.color?.name || 'Edición Oficial',
-    });
-  }
+  const handleSelectColor = (colorId: string) => {
+    setSelectedColorId(colorId);
+    setActivePhotoIdx(0);
+  };
 
   const handleShare = async () => {
     if (typeof window === 'undefined' || !product) return;
@@ -156,7 +148,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
       sizeLabel: selectedSize,
       quantity,
       unitPrice: effectivePrice,
-      imageUrl: activeVariant?.imageUrl || product.imageUrl,
+      imageUrl: gallerySlides[activePhotoIdx]?.imageUrl || activeVariant?.imageUrl || product.imageUrl,
       concertName: product.concertEvent?.name,
     };
   };
@@ -207,9 +199,9 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
             <ProductImageLightbox
               open={lightboxOpen}
               productName={product.name}
-              slides={lightboxSlides}
-              activeColorId={activeVariant?.colorId || selectedColorId}
-              onSelectColorId={setSelectedColorId}
+              slides={gallerySlides}
+              activeIndex={activePhotoIdx}
+              onChangeIndex={setActivePhotoIdx}
               onClose={() => setLightboxOpen(false)}
             />
           )}
@@ -266,12 +258,15 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
             selectedColorId={selectedColorId}
             selectedSize={selectedSize}
             quantity={quantity}
+            gallerySlides={gallerySlides}
+            activePhotoIdx={activePhotoIdx}
+            onSelectPhotoIdx={setActivePhotoIdx}
             onSelectCutId={setSelectedCutId}
-            onSelectColorId={setSelectedColorId}
+            onSelectColorId={handleSelectColor}
             onSelectSize={setSelectedSize}
             onChangeQuantity={setQuantity}
             onOpenSizeGuide={() => setSizeGuideOpen(true)}
-            onOpenLightbox={lightboxSlides.length > 0 ? () => setLightboxOpen(true) : undefined}
+            onOpenLightbox={gallerySlides.length > 0 ? () => setLightboxOpen(true) : undefined}
             onAddToCart={handleAddToCart}
             onProceedToCheckout={handleProceedToCheckout}
           />

@@ -42,6 +42,7 @@ export interface CreateDeliveryShowcasePayload {
 export interface ProductColorVariantPayload {
   colorId: string;
   imageUrl?: string | null;
+  galleryImages?: string[];
 }
 
 export interface CreateProductPayload {
@@ -56,6 +57,7 @@ export interface CreateProductPayload {
   colorVariants?: ProductColorVariantPayload[];
   sizeIds: string[];
   imageUrl?: string;
+  galleryImages?: string[];
 }
 
 export const catalogApi = {

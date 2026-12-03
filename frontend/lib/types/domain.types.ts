@@ -35,6 +35,7 @@ export interface ProductColorVariantDto {
   id?: string;
   colorId: string;
   imageUrl?: string | null;
+  galleryImages?: string[];
   sortOrder?: number;
   color?: TextileColorDto;
 }
@@ -56,6 +57,7 @@ export interface ProductDto {
   cutId: string;
   colorId?: string | null;
   imageUrl?: string | null;
+  galleryImages?: string[];
   concertEvent?: {
     id: string;
     name: string;

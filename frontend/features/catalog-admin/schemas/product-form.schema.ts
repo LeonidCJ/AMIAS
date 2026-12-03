@@ -22,11 +22,13 @@ export interface TextileColorOption {
 export interface ColorVariantFormValue {
   colorId: string;
   imageUrl?: string | null;
+  galleryImages?: string[];
 }
 
 export const colorVariantSchema = z.object({
   colorId: z.string().min(1, 'Color inválido.'),
   imageUrl: z.string().optional().nullable(),
+  galleryImages: z.array(z.string()).optional(),
 });
 
 export const createProductFormSchema = z.object({
@@ -52,6 +54,38 @@ export const createProductFormSchema = z.object({
     .min(1, 'Debes seleccionar al menos un Color disponible para el modelo.'),
   sizeIds: z.array(z.string()).min(1, 'Debes seleccionar al menos una Talla activa para la prenda.'),
   imageUrl: z.string().optional(),
+  galleryImages: z.array(z.string()).optional(),
 });
 
 export type CreateProductFormData = z.infer<typeof createProductFormSchema>;
+
+export function buildProductPayloadFromForm(data: CreateProductFormData) {
+  const cleanedVariants = data.colorVariants.map((v) => {
+    const imgs = Array.from(new Set((v.galleryImages || []).map((u) => u.trim()).filter(Boolean)));
+    const cover = imgs[0] || v.imageUrl?.trim() || null;
+    return {
+      colorId: v.colorId,
+      imageUrl: cover,
+      galleryImages: imgs.length > 0 ? imgs : cover ? [cover] : [],
+    };
+  });
+  const cleanedGallery = Array.from(
+    new Set((data.galleryImages || []).map((u) => u.trim()).filter(Boolean)),
+  );
+  const firstVariantImg = cleanedVariants.find((v) => v.imageUrl)?.imageUrl || '';
+  const resolvedRefImg = cleanedGallery[0] || data.imageUrl?.trim() || firstVariantImg;
+
+  return {
+    name: data.name.trim(),
+    description: data.description?.trim() || '',
+    basePrice: Number(data.basePrice),
+    concertEventId: data.concertEventId?.trim() || '',
+    cutId: data.cutIds[0],
+    cutIds: data.cutIds,
+    colorId: cleanedVariants[0]?.colorId || '',
+    colorVariants: cleanedVariants,
+    sizeIds: data.sizeIds,
+    imageUrl: resolvedRefImg,
+    galleryImages: cleanedGallery,
+  };
+}

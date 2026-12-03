@@ -5,11 +5,13 @@ export const PRODUCT_REPOSITORY = 'PRODUCT_REPOSITORY';
 export interface ProductColorVariantInput {
   colorId: string;
   imageUrl?: string | null;
+  galleryImages?: string[];
 }
 
 export interface ProductSaveVariantsInput {
   cutIds?: string[];
   colorVariants?: ProductColorVariantInput[];
+  galleryImages?: string[];
 }
 
 export interface UpdateProductInput {
@@ -24,6 +26,7 @@ export interface UpdateProductInput {
   colorVariants?: ProductColorVariantInput[];
   sizeIds?: string[];
   imageUrl?: string | null;
+  galleryImages?: string[];
 }
 
 export interface UpdateProductDiscountInput {

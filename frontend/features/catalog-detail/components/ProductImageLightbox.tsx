@@ -3,19 +3,14 @@
 import React, { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { BrandImage } from '../../../components/ui/BrandImage';
-
-export interface LightboxSlide {
-  colorId: string;
-  imageUrl: string;
-  label: string;
-}
+import type { GallerySlide } from '../../../lib/utils/product-gallery';
 
 interface ProductImageLightboxProps {
   open: boolean;
   productName: string;
-  slides: LightboxSlide[];
-  activeColorId: string;
-  onSelectColorId: (colorId: string) => void;
+  slides: GallerySlide[];
+  activeIndex: number;
+  onChangeIndex: (index: number) => void;
   onClose: () => void;
 }
 
@@ -23,44 +18,32 @@ export const ProductImageLightbox: React.FC<ProductImageLightboxProps> = ({
   open,
   productName,
   slides,
-  activeColorId,
-  onSelectColorId,
+  activeIndex,
+  onChangeIndex,
   onClose,
 }) => {
-  const activeIdx = Math.max(
-    0,
-    slides.findIndex((s) => s.colorId === activeColorId),
-  );
-  const current = slides[activeIdx] || slides[0];
+  const safeIdx = slides.length > 0 ? Math.min(Math.max(0, activeIndex), slides.length - 1) : 0;
+  const current = slides[safeIdx] || slides[0];
 
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (slides.length > 1 && e.key === 'ArrowRight') {
-        const next = slides[(activeIdx + 1) % slides.length];
-        if (next) onSelectColorId(next.colorId);
+        onChangeIndex((safeIdx + 1) % slides.length);
       }
       if (slides.length > 1 && e.key === 'ArrowLeft') {
-        const prev = slides[(activeIdx - 1 + slides.length) % slides.length];
-        if (prev) onSelectColorId(prev.colorId);
+        onChangeIndex((safeIdx - 1 + slides.length) % slides.length);
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, activeIdx, slides, onClose, onSelectColorId]);
+  }, [open, safeIdx, slides.length, onClose, onChangeIndex]);
 
   if (!open || !current) return null;
 
-  const goPrev = () => {
-    const prev = slides[(activeIdx - 1 + slides.length) % slides.length];
-    if (prev) onSelectColorId(prev.colorId);
-  };
-
-  const goNext = () => {
-    const next = slides[(activeIdx + 1) % slides.length];
-    if (next) onSelectColorId(next.colorId);
-  };
+  const goPrev = () => onChangeIndex((safeIdx - 1 + slides.length) % slides.length);
+  const goNext = () => onChangeIndex((safeIdx + 1) % slides.length);
 
   return (
     <div
@@ -87,7 +70,7 @@ export const ProductImageLightbox: React.FC<ProductImageLightboxProps> = ({
               e.stopPropagation();
               goPrev();
             }}
-            aria-label="Color anterior"
+            aria-label="Imagen anterior"
             className="absolute left-3 sm:left-6 z-20 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -98,7 +81,7 @@ export const ProductImageLightbox: React.FC<ProductImageLightboxProps> = ({
               e.stopPropagation();
               goNext();
             }}
-            aria-label="Siguiente color"
+            aria-label="Siguiente imagen"
             className="absolute right-3 sm:right-6 z-20 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
@@ -125,7 +108,7 @@ export const ProductImageLightbox: React.FC<ProductImageLightboxProps> = ({
           <span className="text-[#E6C987]">{current.label}</span>
           {slides.length > 1 && (
             <span className="text-[11px] font-mono text-neutral-400">
-              ({activeIdx + 1}/{slides.length})
+              ({safeIdx + 1}/{slides.length})
             </span>
           )}
         </div>

@@ -1,14 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, Minus, Plus, Ruler, ShoppingBag, ZoomIn } from 'lucide-react';
+import React from 'react';
+import { ArrowRight, Minus, Plus, Ruler, ShoppingBag } from 'lucide-react';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
 import { getDiscountPercent, getEffectiveProductPrice } from '../../../lib/utils/pricing';
 import { sortSizeLabels } from '../../../lib/utils/size-order';
-import { GarmentVectorPreview } from './GarmentVectorPreview';
-import { BrandImage } from '../../../components/ui/BrandImage';
-import {
-  ChristmasCardCornerHolly,
-  ChristmasSnowOverlay,
-} from '../../../components/holiday/ChristmasDecor';
+import type { GallerySlide } from '../../../lib/utils/product-gallery';
+import { ChristmasSnowOverlay } from '../../../components/holiday/ChristmasDecor';
+import { GarmentGalleryColumn } from './GarmentGalleryColumn';
 import type {
   ProductColorVariantDto as ProductColorVariantOption,
   TextileCutDto as ProductCutOption,
@@ -23,6 +20,9 @@ interface GarmentDetailPanelProps {
   selectedColorId: string;
   selectedSize: string;
   quantity: number;
+  gallerySlides: GallerySlide[];
+  activePhotoIdx: number;
+  onSelectPhotoIdx: (idx: number) => void;
   onSelectCutId: (cutId: string) => void;
   onSelectColorId: (colorId: string) => void;
   onSelectSize: (size: string) => void;
@@ -39,6 +39,9 @@ export const GarmentDetailPanel: React.FC<GarmentDetailPanelProps> = ({
   selectedColorId,
   selectedSize,
   quantity,
+  gallerySlides,
+  activePhotoIdx,
+  onSelectPhotoIdx,
   onSelectCutId,
   onSelectColorId,
   onSelectSize,
@@ -48,8 +51,6 @@ export const GarmentDetailPanel: React.FC<GarmentDetailPanelProps> = ({
   onAddToCart,
   onProceedToCheckout,
 }) => {
-  const [imgBroken, setImgBroken] = useState(false);
-
   const cutsList = product.cuts && product.cuts.length > 0 ? product.cuts : product.cut ? [product.cut] : [];
   const variantsList: ProductColorVariantOption[] =
     product.colorVariants && product.colorVariants.length > 0
@@ -59,13 +60,6 @@ export const GarmentDetailPanel: React.FC<GarmentDetailPanelProps> = ({
         : [];
 
   const activeVariant = variantsList.find((v) => v.colorId === selectedColorId) || variantsList[0];
-  const displayImage = activeVariant?.imageUrl || product.imageUrl || null;
-  const variantThumbs = variantsList.filter((v) => Boolean(v.imageUrl));
-
-  useEffect(() => {
-    setImgBroken(false);
-  }, [displayImage]);
-
   const availableSizes =
     product.sizes && product.sizes.length > 0
       ? sortSizeLabels(product.sizes.map((s) => s.label || 'L'))
@@ -78,69 +72,15 @@ export const GarmentDetailPanel: React.FC<GarmentDetailPanelProps> = ({
     <div className="relative overflow-hidden bg-[#111111] text-white p-4 sm:p-10 lg:p-12 border border-[#262626] rounded-2xl sm:rounded-3xl shadow-xl">
       <ChristmasSnowOverlay density="light" />
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        <div className="lg:col-span-6 space-y-3">
-          {displayImage && !imgBroken ? (
-            <div className="relative group">
-              <ChristmasCardCornerHolly />
-              <button
-                type="button"
-                onClick={onOpenLightbox}
-                aria-label="Ampliar fotografía de la prenda"
-                className="relative block w-full aspect-[4/5] max-h-[520px] rounded-2xl overflow-hidden bg-[#1a1a1a] border border-white/10 group-hover:border-[#E6C987]/50 transition cursor-zoom-in text-left"
-              >
-                <BrandImage
-                  src={displayImage}
-                  alt={`${product.name}${activeVariant?.color?.name ? ` · ${activeVariant.color.name}` : ''}`}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  onError={() => setImgBroken(true)}
-                  className="object-cover object-top transition duration-300 group-hover:scale-[1.03]"
-                />
-                {onOpenLightbox && (
-                  <span className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-sm border border-white/15 text-[10px] font-semibold uppercase tracking-wider text-white/90 group-hover:bg-[#E6C987] group-hover:text-[#121212] transition">
-                    <ZoomIn className="w-3.5 h-3.5" />
-                    <span>Ampliar</span>
-                  </span>
-                )}
-              </button>
-            </div>
-          ) : (
-            <GarmentVectorPreview
-              selectedColor={{
-                name: activeVariant?.color?.name || 'Edición Oficial',
-                hex: activeVariant?.color?.hexCode || '#121212',
-              }}
-            />
-          )}
-
-          {variantThumbs.length > 1 && (
-            <div className="flex flex-wrap gap-2.5 pt-1">
-              {variantThumbs.map((v) => {
-                const isSelected = v.colorId === (activeVariant?.colorId || selectedColorId);
-                return (
-                  <button
-                    key={v.colorId}
-                    type="button"
-                    onClick={() => onSelectColorId(v.colorId)}
-                    className={`relative w-14 h-16 rounded-xl overflow-hidden border transition cursor-pointer ${
-                      isSelected ? 'border-[#E6C987] ring-1 ring-[#E6C987]' : 'border-white/15 opacity-70 hover:opacity-100'
-                    }`}
-                    title={v.color?.name || 'Variante'}
-                  >
-                    <BrandImage
-                      src={v.imageUrl!}
-                      alt={v.color?.name || product.name}
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <GarmentGalleryColumn
+          productName={product.name}
+          slides={gallerySlides}
+          activePhotoIdx={activePhotoIdx}
+          fallbackColorName={activeVariant?.color?.name || 'Edición Oficial'}
+          fallbackColorHex={activeVariant?.color?.hexCode || '#121212'}
+          onSelectPhotoIdx={onSelectPhotoIdx}
+          onOpenLightbox={onOpenLightbox}
+        />
 
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-2">

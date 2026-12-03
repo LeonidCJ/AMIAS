@@ -228,6 +228,7 @@ model Product {
   colorId        String?
   color          TextileColor? @relation(fields: [colorId], references: [id])
   imageUrl       String?
+  galleryImages  String[]      @default([])
   isActive       Boolean       @default(true)
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
@@ -254,9 +255,10 @@ model ProductCut {
 model ProductColorVariant {
   id        String       @id @default(uuid())
   productId String
-  colorId   String
-  imageUrl  String?
-  sortOrder Int          @default(0)
+  colorId       String
+  imageUrl      String?
+  galleryImages String[]     @default([])
+  sortOrder     Int          @default(0)
   product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
   color     TextileColor @relation(fields: [colorId], references: [id], onDelete: Cascade)
 

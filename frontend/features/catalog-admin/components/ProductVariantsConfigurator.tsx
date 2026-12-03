@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Palette, Scissors, Trash2 } from 'lucide-react';
-import { ProductImagePicker } from './ProductImagePicker';
+import { ProductMultiImagePicker } from './ProductMultiImagePicker';
 import {
   ColorVariantFormValue,
   TextileColorOption,
@@ -18,9 +18,16 @@ interface ProductVariantsConfiguratorProps {
   colorVariants: ColorVariantFormValue[];
   onChangeColorVariants: (nextVariants: ColorVariantFormValue[]) => void;
   colorsError?: string;
-  referenceImageUrl: string;
-  onChangeReferenceImageUrl: (url: string) => void;
+  referenceImages: string[];
+  onChangeReferenceImages: (images: string[]) => void;
   disabled?: boolean;
+}
+
+function getVariantImages(variant: ColorVariantFormValue): string[] {
+  if (variant.galleryImages && variant.galleryImages.length > 0) {
+    return variant.galleryImages;
+  }
+  return variant.imageUrl ? [variant.imageUrl] : [];
 }
 
 export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorProps> = ({
@@ -32,12 +39,12 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
   colorVariants,
   onChangeColorVariants,
   colorsError,
-  referenceImageUrl,
-  onChangeReferenceImageUrl,
+  referenceImages,
+  onChangeReferenceImages,
   disabled = false,
 }) => {
   const [expandedColorIds, setExpandedColorIds] = useState<string[]>(() =>
-    colorVariants.filter((v) => Boolean(v.imageUrl)).map((v) => v.colorId),
+    colorVariants.filter((v) => getVariantImages(v).length > 0).map((v) => v.colorId),
   );
 
   const toggleCut = (cutId: string) => {
@@ -58,13 +65,17 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
       onChangeColorVariants(colorVariants.filter((v) => v.colorId !== colorId));
       setExpandedColorIds((prev) => prev.filter((id) => id !== colorId));
     } else {
-      onChangeColorVariants([...colorVariants, { colorId, imageUrl: '' }]);
+      onChangeColorVariants([...colorVariants, { colorId, imageUrl: '', galleryImages: [] }]);
     }
   };
 
-  const updateVariantImage = (colorId: string, imageUrl: string) => {
+  const updateVariantImages = (colorId: string, nextImages: string[]) => {
     onChangeColorVariants(
-      colorVariants.map((v) => (v.colorId === colorId ? { ...v, imageUrl } : v)),
+      colorVariants.map((v) =>
+        v.colorId === colorId
+          ? { ...v, imageUrl: nextImages[0] || '', galleryImages: nextImages }
+          : v,
+      ),
     );
   };
 
@@ -121,11 +132,14 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
         {cutsError && <p className="text-[11px] text-red-600 font-semibold">{cutsError}</p>}
       </div>
 
-      <div className="p-4 rounded-2xl border border-[#e8e8e8] bg-[#fafafa] space-y-2">
-        <ProductImagePicker value={referenceImageUrl} onChange={onChangeReferenceImageUrl} />
-        <p className="text-[11px] text-neutral-500">
-          Foto de referencia única del modelo: todos los colores sin foto propia usarán automáticamente esta imagen.
-        </p>
+      <div className="p-4 rounded-2xl border border-[#e8e8e8] bg-[#fafafa]">
+        <ProductMultiImagePicker
+          label="Imágenes de la Prenda (Opcional)"
+          images={referenceImages}
+          onChange={onChangeReferenceImages}
+          maxImages={15}
+          helperText="Agrega una o varias fotos generales del modelo (por ejemplo, diseños o fotos donde salen varios colores juntos). Los colores sin fotos propias mostrarán esta galería."
+        />
       </div>
 
       <div className="p-4 rounded-2xl border border-[#e8e8e8] bg-[#fafafa] space-y-3">
@@ -135,7 +149,7 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
             <span>Colores Disponibles * ({colorVariants.length})</span>
           </label>
           <p className="text-[11px] text-neutral-500">
-            Mismo precio base para todos los colores y cortes. Si lo deseas, puedes añadir una foto específica por cada color.
+            Mismo precio base para todos los colores y cortes. Si lo deseas, puedes subir una o varias fotos/diseños específicos por cada color.
           </p>
         </div>
 
@@ -167,7 +181,8 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
           <div className="space-y-2 pt-1">
             {colorVariants.map((variant) => {
               const colorMeta = colors.find((c) => c.id === variant.colorId);
-              const isExpanded = expandedColorIds.includes(variant.colorId) || Boolean(variant.imageUrl);
+              const imgs = getVariantImages(variant);
+              const isExpanded = expandedColorIds.includes(variant.colorId);
               return (
                 <div key={variant.colorId} className="p-3 rounded-xl border border-[#e0e0e0] bg-white space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -177,9 +192,13 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
                         style={{ backgroundColor: colorMeta?.hexCode || '#121212' }}
                       />
                       <span className="text-xs font-bold text-[#121212]">{colorMeta?.name || 'Color'}</span>
-                      {!variant.imageUrl && (
+                      {imgs.length > 0 ? (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-50 border border-[#C9A45C]/40 text-[#9A7634] font-semibold">
+                          {imgs.length} {imgs.length === 1 ? 'foto' : 'fotos'}
+                        </span>
+                      ) : (
                         <span className="text-[10px] text-neutral-400 font-mono">
-                          (Usa foto de referencia)
+                          (Usa fotos generales)
                         </span>
                       )}
                     </div>
@@ -190,7 +209,13 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
                         onClick={() => toggleColorImageEditor(variant.colorId)}
                         className="px-2.5 py-1 rounded-lg border border-[#e2e2e2] hover:border-[#121212] text-[10px] font-semibold text-neutral-700 inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <span>{isExpanded ? 'Ocultar foto propia' : '+ Foto de este color'}</span>
+                        <span>
+                          {isExpanded
+                            ? 'Ocultar fotos'
+                            : imgs.length > 0
+                              ? `Gestionar fotos (${imgs.length})`
+                              : '+ Fotos de este color'}
+                        </span>
                         {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                       </button>
 
@@ -208,9 +233,11 @@ export const ProductVariantsConfigurator: React.FC<ProductVariantsConfiguratorPr
                   </div>
 
                   {isExpanded && (
-                    <ProductImagePicker
-                      value={variant.imageUrl || ''}
-                      onChange={(nextUrl) => updateVariantImage(variant.colorId, nextUrl)}
+                    <ProductMultiImagePicker
+                      label={`Fotos de ${colorMeta?.name || 'este color'}`}
+                      images={imgs}
+                      onChange={(nextImgs) => updateVariantImages(variant.colorId, nextImgs)}
+                      maxImages={12}
                     />
                   )}
                 </div>
