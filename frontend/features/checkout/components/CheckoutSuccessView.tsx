@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Check, MessageCircle } from 'lucide-react';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
 import { ConfirmedOrderSummary } from '../types/checkout.types';
+import { ChristmasSnowOverlay } from '../../../components/holiday/ChristmasDecor';
 
 interface CheckoutSuccessViewProps {
   successOrder: ConfirmedOrderSummary;
@@ -16,7 +17,8 @@ export const CheckoutSuccessView: React.FC<CheckoutSuccessViewProps> = ({
 }) => {
   return (
     <div className="max-w-2xl mx-auto bg-white border border-[#e5e5e5] rounded-3xl overflow-hidden shadow-sm font-sans animate-fade-up">
-      <div className="bg-[#121212] text-white px-6 sm:px-10 py-8 border-b border-[#C9A45C]/35 space-y-4">
+      <div className="relative overflow-hidden bg-[#121212] text-white px-6 sm:px-10 py-8 border-b border-[#C9A45C]/35 space-y-4">
+        <ChristmasSnowOverlay density="light" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#E6C987] font-semibold">
             <span className="w-4 h-4 rounded-full bg-[#C9A45C]/20 border border-[#C9A45C] inline-flex items-center justify-center">

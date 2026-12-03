@@ -1,6 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { BrandImage } from '../ui/BrandImage';
+import { ChristmasSantaSleigh, ChristmasSnowOverlay } from '../holiday/ChristmasDecor';
 
 const MARQUEE_TOKENS = [
   'ALGODÓN PERUANO 24/1',
@@ -13,7 +15,10 @@ const MARQUEE_TOKENS = [
 export const LandingHeroSection: React.FC = () => {
   return (
     <div>
-      <section className="w-full bg-[#0e0e0e] text-white border-b border-[#C9A45C]/30 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+      <section className="relative w-full bg-[#0e0e0e] text-white border-b border-[#C9A45C]/30 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <ChristmasSnowOverlay />
+        <ChristmasSantaSleigh />
+
         <div className="lg:col-span-6 relative p-6 sm:p-12 lg:p-16 flex flex-col items-center justify-center text-center bg-[radial-gradient(ellipse_at_top,rgba(201,164,92,0.14),transparent_60%)]">
           <div className="w-full max-w-md mx-auto space-y-6">
             <div className="space-y-3.5">
@@ -46,10 +51,13 @@ export const LandingHeroSection: React.FC = () => {
         </div>
 
         <div className="lg:col-span-6 relative bg-[#eaeaea] min-h-[360px] sm:min-h-[480px] lg:min-h-[600px] overflow-hidden group">
-          <img
+          <BrandImage
             src="/images/hero-boxy-studio.jpg"
             alt="Polos Boxy Oversize en algodón reactivo negro y blanco de AMIAS Textile Studio"
-            className="animate-scale-in w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="animate-scale-in object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
           <div className="absolute inset-x-0 bottom-0 bg-[#121212]/80 backdrop-blur-xs border-t border-[#C9A45C]/35 px-6 lg:px-10 py-3 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.18em]">
             <span className="text-[#E6C987] font-bold">Boxy Silhouette</span>

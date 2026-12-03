@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { Image as ImageIcon, Link2, Upload, X, ZoomIn } from 'lucide-react';
 import { ImageLightboxModal } from './ImageLightboxModal';
+import { getErrorMessage } from '../../../lib/utils/error-message';
 
 export interface ProductImagePickerProps {
   value: string;
@@ -56,8 +57,8 @@ export const ProductImagePicker: React.FC<ProductImagePickerProps> = ({ value, o
     try {
       const optimized = await compressToDataUrl(file);
       onChange(optimized);
-    } catch (err: any) {
-      setError(err.message || 'No se pudo procesar la imagen.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'No se pudo procesar la imagen.'));
     }
   };
 

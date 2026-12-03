@@ -6,6 +6,14 @@ import { MasterDataBundle, masterDataApi } from '../../../lib/api';
 import { PrintZonesCrudCard } from './PrintZonesCrudCard';
 import { ColorsCrudCard } from './ColorsCrudCard';
 import { CutsCrudCard, SizesCrudCard } from './CutsAndSizesCrudCards';
+import { ConfirmAlertDialog } from '../../../components/ui/ConfirmAlertDialog';
+
+export interface DeleteConfirmationRequest {
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  onConfirm: () => Promise<void>;
+}
 
 type AttributeSubTab = 'zones' | 'cuts' | 'colors' | 'sizes';
 
@@ -14,6 +22,19 @@ export const TextileAttributesCrudPanel: React.FC<{ authToken: string }> = ({ au
   const [bundle, setBundle] = useState<MasterDataBundle>({ colors: [], cuts: [], sizes: [], printZones: [] });
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<DeleteConfirmationRequest | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    try {
+      setDeleting(true);
+      await pendingDelete.onConfirm();
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
+    }
+  };
 
   const loadData = useCallback(async () => {
     const token = authToken || (typeof window !== 'undefined' ? localStorage.getItem('access_token') || '' : '');
@@ -123,20 +144,30 @@ export const TextileAttributesCrudPanel: React.FC<{ authToken: string }> = ({ au
         ) : (
           <>
             {subTab === 'zones' && (
-              <PrintZonesCrudCard authToken={token} zones={bundle.printZones} onRefresh={loadData} onNotify={setMsg} />
+              <PrintZonesCrudCard authToken={token} zones={bundle.printZones} onRefresh={loadData} onNotify={setMsg} onRequestDelete={setPendingDelete} />
             )}
             {subTab === 'cuts' && (
-              <CutsCrudCard authToken={token} cuts={bundle.cuts} onRefresh={loadData} onNotify={setMsg} />
+              <CutsCrudCard authToken={token} cuts={bundle.cuts} onRefresh={loadData} onNotify={setMsg} onRequestDelete={setPendingDelete} />
             )}
             {subTab === 'colors' && (
-              <ColorsCrudCard authToken={token} colors={bundle.colors} onRefresh={loadData} onNotify={setMsg} />
+              <ColorsCrudCard authToken={token} colors={bundle.colors} onRefresh={loadData} onNotify={setMsg} onRequestDelete={setPendingDelete} />
             )}
             {subTab === 'sizes' && (
-              <SizesCrudCard authToken={token} sizes={bundle.sizes} onRefresh={loadData} onNotify={setMsg} />
+              <SizesCrudCard authToken={token} sizes={bundle.sizes} onRefresh={loadData} onNotify={setMsg} onRequestDelete={setPendingDelete} />
             )}
           </>
         )}
       </div>
+
+      <ConfirmAlertDialog
+        open={Boolean(pendingDelete)}
+        title={pendingDelete?.title || ''}
+        description={pendingDelete?.description || ''}
+        confirmLabel={pendingDelete?.confirmLabel || 'Sí, eliminar'}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </section>
   );
 };

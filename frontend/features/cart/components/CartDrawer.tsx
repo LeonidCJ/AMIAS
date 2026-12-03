@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { X, ShoppingBag, Minus, Plus, Trash2, ArrowRight, Sparkles } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
+import { ChristmasCardCornerHolly } from '../../../components/holiday/ChristmasDecor';
+import { ConfirmAlertDialog } from '../../../components/ui/ConfirmAlertDialog';
 
 export const CartDrawer: React.FC = () => {
   const router = useRouter();
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const {
     items,
     totalItems,
@@ -20,13 +23,16 @@ export const CartDrawer: React.FC = () => {
   } = useCart();
 
   useEffect(() => {
-    if (!isDrawerOpen) return;
+    if (!isDrawerOpen) {
+      setConfirmClearOpen(false);
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeDrawer();
+      if (e.key === 'Escape' && !confirmClearOpen) closeDrawer();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isDrawerOpen, closeDrawer]);
+  }, [isDrawerOpen, confirmClearOpen, closeDrawer]);
 
   if (!isDrawerOpen) return null;
 
@@ -48,7 +54,8 @@ export const CartDrawer: React.FC = () => {
         aria-label="Bolsa de compras"
         className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl border-l border-[#e8e8e8] flex flex-col"
       >
-        <div className="px-6 py-5 border-b border-[#e8e8e8] flex items-center justify-between">
+        <div className="relative px-6 py-5 border-b border-[#e8e8e8] flex items-center justify-between">
+          <ChristmasCardCornerHolly position="top-left" />
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-5 h-5 text-[#121212]" />
             <div>
@@ -230,7 +237,7 @@ export const CartDrawer: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={clearCart}
+                onClick={() => setConfirmClearOpen(true)}
                 className="font-semibold text-neutral-400 hover:text-red-600 transition cursor-pointer"
               >
                 Vaciar bolsa
@@ -239,6 +246,18 @@ export const CartDrawer: React.FC = () => {
           </div>
         )}
       </aside>
+
+      <ConfirmAlertDialog
+        open={confirmClearOpen}
+        title="¿Vaciar tu bolsa de compras?"
+        description={`Se quitarán ${totalItems} ${totalItems === 1 ? 'prenda seleccionada' : 'prendas seleccionadas'} de tu bolsa actual.`}
+        confirmLabel="Sí, vaciar bolsa"
+        onConfirm={() => {
+          clearCart();
+          setConfirmClearOpen(false);
+        }}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </div>
   );
 };

@@ -8,6 +8,7 @@ import { QueueItem } from '../../../components/admin/ProductionQueueTable';
 import { DtfArtworkModalData } from '../../../components/admin/modals/DtfArtworkViewerModal';
 import { AdminTabKey } from '../components/AdminHeaderAndTabs';
 import { catalogApi, fetchAdminProductRequests, inventoryApi, ordersApi } from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/utils/error-message';
 import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
 import { PrefilledBatchData, triggerSalesDatasetJsonDownload } from '../../inventory/types/batch.types';
 
@@ -78,8 +79,8 @@ export function useAdminProduction() {
       setQueue(queueData);
       setPendingRequestsCount(reqData?.pendingCount || 0);
       hasLoadedOnceRef.current = true;
-    } catch (err: any) {
-      setError(err.message || 'Error al cargar datos del panel operativo.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Error al cargar datos del panel operativo.'));
     } finally {
       setLoading(false);
     }
@@ -127,8 +128,8 @@ export function useAdminProduction() {
       setFeedback({ type: 'success', text: `Evento '${eventToDelete.name}' eliminado correctamente.` });
       setEventToDelete(null);
       await loadAllAdminData(authToken);
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudo eliminar el concierto.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo eliminar el concierto.') });
     } finally {
       setDeletingEvent(false);
     }
@@ -146,8 +147,8 @@ export function useAdminProduction() {
       });
       setProductToDelete(null);
       await loadAllAdminData(authToken);
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudo eliminar la prenda.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo eliminar la prenda.') });
     } finally {
       setDeletingProduct(false);
     }
@@ -161,8 +162,8 @@ export function useAdminProduction() {
       if (res?.product) setProducts((prev) => prev.map((p) => (p.id === productId ? res.product : p)));
       else await loadAllAdminData(authToken);
       setFeedback({ type: 'success', text: res.message });
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudo actualizar el descuento.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo actualizar el descuento.') });
     } finally {
       setUpdatingDiscountId(null);
     }
@@ -182,9 +183,9 @@ export function useAdminProduction() {
       }
       setOrderToCancel(null);
       await loadAllAdminData(authToken);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setOrderToCancel(null);
-      setFeedback({ type: 'error', text: err.message || 'No se pudo cancelar el pedido.' });
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo cancelar el pedido.') });
     } finally {
       setCancellingOrder(false);
     }
@@ -199,9 +200,9 @@ export function useAdminProduction() {
       setFeedback({ type: 'success', text: res?.message || `Pedido ${orderToDelete.orderNumber} eliminado.` });
       setOrderToDelete(null);
       await loadAllAdminData(authToken);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setOrderToDelete(null);
-      setFeedback({ type: 'error', text: err.message || 'No se pudo eliminar el pedido.' });
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo eliminar el pedido.') });
     } finally {
       setDeletingOrder(false);
     }
@@ -222,8 +223,8 @@ export function useAdminProduction() {
       });
       setStockRefreshTick((prev) => prev + 1);
       await loadAllAdminData(authToken);
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudo iniciar la confección ni descontar el stock.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo iniciar la confección ni descontar el stock.') });
     } finally {
       setUpdatingOrderId(null);
     }
@@ -233,8 +234,8 @@ export function useAdminProduction() {
     try {
       const data = await ordersApi.getArtPresignedUrl(orderId, itemId, authToken);
       if (data) setSelectedArtItem(data);
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudo abrir el arte de estampado.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo abrir el arte de estampado.') });
     }
   };
 
@@ -256,8 +257,8 @@ export function useAdminProduction() {
             : `Estado del pedido actualizado a: ${ORDER_STAGE_LABELS[nextStatus] || nextStatus}.`,
       });
       await loadAllAdminData(authToken);
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudo actualizar el estado del pedido.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo actualizar el estado del pedido.') });
     } finally {
       setUpdatingOrderId(null);
     }

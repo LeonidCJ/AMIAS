@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X, Layers } from 'lucide-react';
+import { AlertCircle, X, Layers } from 'lucide-react';
+import { getErrorMessage } from '../../../lib/utils/error-message';
 
 export interface ReplenishStockModalProps {
   authToken: string;
@@ -23,6 +24,7 @@ export const ReplenishStockModal: React.FC<ReplenishStockModalProps> = ({
   const [selectedSizeId, setSelectedSizeId] = useState('');
   const [quantity, setQuantity] = useState(50);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadMasterData() {
@@ -51,6 +53,7 @@ export const ReplenishStockModal: React.FC<ReplenishStockModalProps> = ({
     if (!selectedCutId || !selectedColorId || !selectedSizeId || quantity <= 0) return;
 
     try {
+      setErrorMsg(null);
       setLoading(true);
       const res = await fetch(`${apiBase}/master-data/inventory/replenish`, {
         method: 'POST',
@@ -73,8 +76,8 @@ export const ReplenishStockModal: React.FC<ReplenishStockModalProps> = ({
 
       onSuccess();
       onClose();
-    } catch (err: any) {
-      alert(err.message || 'Error al reabastecer inventario.');
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, 'Error al reabastecer inventario.'));
     } finally {
       setLoading(false);
     }
@@ -101,6 +104,15 @@ export const ReplenishStockModal: React.FC<ReplenishStockModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
           <div className="space-y-1">
             <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">
               1. Silueta / Corte *

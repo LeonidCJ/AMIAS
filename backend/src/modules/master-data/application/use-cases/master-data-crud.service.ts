@@ -142,16 +142,25 @@ export class MasterDataCrudService {
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.textileColor.findUnique({ where: { id } });
       if (!existing) throw new NotFoundException('El color textil no fue encontrado.');
-      const [products, orderItems, hasStockOrBatches] = await Promise.all([
-        tx.product.count({ where: { colorId: id } }),
+      const [blockingProducts, orderItems, hasStockOrBatches] = await Promise.all([
+        tx.product.count({
+          where: {
+            colorId: id,
+            OR: [{ isActive: true }, { orderItems: { some: {} } }],
+          },
+        }),
         tx.orderItem.count({ where: { colorId: id } }),
         this.ensureNoBlockingInventory(tx, 'colorId', id),
       ]);
-      if (products > 0 || orderItems > 0 || hasStockOrBatches) {
+      if (blockingProducts > 0 || orderItems > 0 || hasStockOrBatches) {
         throw new ConflictException(
-          `No se puede eliminar '${existing.name}' porque está vinculado a productos, pedidos o stock físico mayor a 0.`,
+          `No se puede eliminar '${existing.name}' porque está vinculado a productos activos, pedidos o stock físico mayor a 0.`,
         );
       }
+      await tx.product.updateMany({
+        where: { colorId: id, isActive: false, orderItems: { none: {} } },
+        data: { colorId: null },
+      });
       await this.cleanupMasterStockAndPrefs(tx, 'colorId', id);
       await tx.textileColor.delete({ where: { id } });
       return { message: `Color '${existing.name}' eliminado.` };
@@ -176,15 +185,25 @@ export class MasterDataCrudService {
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.textileCut.findUnique({ where: { id } });
       if (!existing) throw new NotFoundException('La silueta textil no fue encontrada.');
-      const [products, hasStockOrBatches] = await Promise.all([
-        tx.product.count({ where: { cutId: id } }),
+      const [blockingProducts, orderItems, hasStockOrBatches] = await Promise.all([
+        tx.product.count({
+          where: {
+            cutId: id,
+            OR: [{ isActive: true }, { orderItems: { some: {} } }],
+          },
+        }),
+        tx.orderItem.count({ where: { cutId: id } }),
         this.ensureNoBlockingInventory(tx, 'cutId', id),
       ]);
-      if (products > 0 || hasStockOrBatches) {
+      if (blockingProducts > 0 || orderItems > 0 || hasStockOrBatches) {
         throw new ConflictException(
-          `No se puede eliminar '${existing.name}' porque tiene productos, lotes o stock físico mayor a 0.`,
+          `No se puede eliminar '${existing.name}' porque tiene productos activos, pedidos, lotes o stock físico mayor a 0.`,
         );
       }
+      // Limpia productos base inactivos (p. ej. placeholders DTF sin pedidos) antes de eliminar la silueta
+      await tx.product.deleteMany({
+        where: { cutId: id, isActive: false, orderItems: { none: {} } },
+      });
       await this.cleanupMasterStockAndPrefs(tx, 'cutId', id);
       await tx.textileCut.delete({ where: { id } });
       return { message: `Silueta '${existing.name}' eliminada.` };

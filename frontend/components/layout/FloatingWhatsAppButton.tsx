@@ -4,6 +4,7 @@ import React from 'react';
 import { usePathname } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { useStoreWhatsAppNumber } from '../../lib/utils/store-contact';
+import { ChristmasSantaHat } from '../holiday/ChristmasDecor';
 
 export const FloatingWhatsAppButton: React.FC = () => {
   const pathname = usePathname() || '/';
@@ -34,6 +35,7 @@ export const FloatingWhatsAppButton: React.FC = () => {
           : 'h-12 px-4 sm:px-5'
       }`}
     >
+      <ChristmasSantaHat />
       <span className="w-7 h-7 rounded-full bg-[#25D366]/15 text-[#25D366] inline-flex items-center justify-center shrink-0">
         <MessageCircle className="w-4 h-4" />
       </span>

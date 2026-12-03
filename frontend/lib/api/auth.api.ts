@@ -1,4 +1,5 @@
 import { apiRequest } from './http-client';
+import type { AdminUserDto, RoleAuditLogDto } from '../types/domain.types';
 
 export interface LoginChallengeResponse {
   requiresTwoFactor?: boolean;
@@ -12,6 +13,7 @@ export interface LoginChallengeResponse {
     email: string;
     role: string;
     customerName?: string;
+    alias?: string;
     customerPhone?: string;
   };
 }
@@ -63,7 +65,7 @@ export const authApi = {
 
   listAdminUsers(token: string, query?: string) {
     const qs = query?.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
-    return apiRequest<{ users: any[]; auditLogs: any[] }>(`/admin/users${qs}`, {
+    return apiRequest<{ users: AdminUserDto[]; auditLogs: RoleAuditLogDto[] }>(`/admin/users${qs}`, {
       token,
       defaultErrorMessage: 'Error al listar los usuarios del sistema.',
     });
@@ -74,7 +76,7 @@ export const authApi = {
     payload: { role: string; currentPassword: string; reason?: string },
     token: string,
   ) {
-    return apiRequest<{ message: string; user: any }>(`/admin/users/${targetUserId}/role`, {
+    return apiRequest<{ message: string; user: AdminUserDto }>(`/admin/users/${targetUserId}/role`, {
       method: 'PATCH',
       body: payload,
       token,
@@ -96,7 +98,7 @@ export const authApi = {
     },
     token: string,
   ) {
-    return apiRequest<{ message: string; user: any; updatedOrdersCount?: number }>(
+    return apiRequest<{ message: string; user: AdminUserDto; updatedOrdersCount?: number }>(
       `/admin/users/${targetUserId}`,
       {
         method: 'PATCH',

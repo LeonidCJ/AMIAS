@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, AlertCircle } from 'lucide-react';
 import { catalogApi, inventoryApi } from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/utils/error-message';
 import { ProductItem } from '../CatalogTab';
 import { ProductSizesSelector, TextileSizeOption } from '../../../features/catalog-admin/components/ProductSizesSelector';
 import { ProductVariantsConfigurator } from '../../../features/catalog-admin/components/ProductVariantsConfigurator';
@@ -81,6 +82,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
   const selectedCutIds = watch('cutIds') || [];
   const selectedVariants = watch('colorVariants') || [];
   const referenceImageUrl = watch('imageUrl') || '';
+  const initialSelectionRef = useRef({ hasCuts: initialCutIds.length > 0, hasColors: initialColorVariants.length > 0, hasSizes: Boolean(initialProduct?.sizes?.length) });
 
   useEffect(() => {
     let isMounted = true;
@@ -101,17 +103,18 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
         setColors(colorsData);
         setSizes(sizesData);
 
-        if (initialCutIds.length === 0 && cutsData.length > 0) {
+        const initial = initialSelectionRef.current;
+        if (!initial.hasCuts && cutsData.length > 0) {
           const poloCuts = cutsData.filter((c) => !c.name.toLowerCase().includes('hoodie'));
           const defaultCutIds = (poloCuts.length > 0 ? poloCuts : [cutsData[0]]).map((c) => c.id);
           setValue('cutIds', defaultCutIds);
           setValue('cutId', defaultCutIds[0]);
         }
-        if (initialColorVariants.length === 0 && colorsData.length > 0) {
+        if (!initial.hasColors && colorsData.length > 0) {
           setValue('colorVariants', [{ colorId: colorsData[0].id, imageUrl: '' }]);
           setValue('colorId', colorsData[0].id);
         }
-        if ((!initialProduct?.sizes || initialProduct.sizes.length === 0) && sizesData.length > 0) {
+        if (!initial.hasSizes && sizesData.length > 0) {
           setValue('sizeIds', sizesData.map((s) => s.id));
         }
       } catch {
@@ -164,19 +167,15 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({
 
       onSuccess(responseData?.product?.name || data.name.trim(), isEditing);
       onClose();
-    } catch (err: any) {
-      setSubmitError(err.message || 'Error inesperado al guardar la prenda.');
+    } catch (err: unknown) {
+      setSubmitError(getErrorMessage(err, 'Error inesperado al guardar la prenda.'));
     }
   };
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 flex items-center justify-center p-4 font-sans">
       <div className="bg-white border-2 border-[#121212] rounded-3xl w-full max-w-2xl p-6 sm:p-8 relative space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-6 right-6 text-neutral-400 hover:text-neutral-950 cursor-pointer"
-        >
+        <button type="button" onClick={onClose} className="absolute top-6 right-6 text-neutral-400 hover:text-neutral-950 cursor-pointer">
           <X className="w-5 h-5" />
         </button>
 

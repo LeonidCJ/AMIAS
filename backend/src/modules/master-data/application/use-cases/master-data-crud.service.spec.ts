@@ -6,7 +6,11 @@ function createPrismaMock() {
     textileColor: { findUnique: jest.fn(), delete: jest.fn() },
     textileCut: { findUnique: jest.fn(), delete: jest.fn() },
     textileSize: { findUnique: jest.fn(), delete: jest.fn() },
-    product: { count: jest.fn().mockResolvedValue(0) },
+    product: {
+      count: jest.fn().mockResolvedValue(0),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     productSize: { count: jest.fn().mockResolvedValue(0) },
     orderItem: { count: jest.fn().mockResolvedValue(0) },
     inventoryBatchItem: { count: jest.fn().mockResolvedValue(0) },
@@ -28,18 +32,25 @@ describe('MasterDataCrudService safe deletion', () => {
     const res = await service.deleteCut('cut-a');
 
     expect(tx.inventoryStock.count).toHaveBeenCalledWith({ where: { cutId: 'cut-a', quantity: { not: 0 } } });
+    expect(tx.product.deleteMany).toHaveBeenCalledWith({
+      where: { cutId: 'cut-a', isActive: false, orderItems: { none: {} } },
+    });
     expect(tx.user.updateMany).toHaveBeenCalledWith({ where: { preferredCutId: 'cut-a' }, data: { preferredCutId: null } });
     expect(tx.inventoryStock.deleteMany).toHaveBeenCalledWith({ where: { cutId: 'cut-a', quantity: 0 } });
     expect(tx.textileCut.delete).toHaveBeenCalledWith({ where: { id: 'cut-a' } });
     expect(res.message).toContain("'a'");
   });
 
-  it('blocks deleting a cut that has non-zero physical stock or linked products', async () => {
+  it('blocks deleting a cut that has non-zero physical stock, orders, or active products', async () => {
     const { prisma, tx } = createPrismaMock();
     tx.textileCut.findUnique.mockResolvedValue({ id: 'cut-1', name: 'Boxy' });
-    tx.inventoryStock.count.mockResolvedValue(1);
+    tx.inventoryStock.count.mockResolvedValueOnce(1);
     const service = new MasterDataCrudService(prisma as never);
 
+    await expect(service.deleteCut('cut-1')).rejects.toThrow(ConflictException);
+    expect(tx.textileCut.delete).not.toHaveBeenCalled();
+
+    tx.orderItem.count.mockResolvedValueOnce(1);
     await expect(service.deleteCut('cut-1')).rejects.toThrow(ConflictException);
     expect(tx.textileCut.delete).not.toHaveBeenCalled();
   });

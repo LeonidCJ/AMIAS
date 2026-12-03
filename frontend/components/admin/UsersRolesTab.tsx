@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Search,
@@ -56,23 +56,27 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ authToken }) => {
   const currentUserId =
     typeof window !== 'undefined' ? localStorage.getItem('user_id') || '' : '';
 
-  const fetchUsers = async (search = query) => {
-    if (!authToken) return;
-    try {
-      setLoading(true);
-      const data = await authApi.listAdminUsers(authToken, search);
-      setUsers(data.users || []);
-      setAuditLogs(data.auditLogs || []);
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudieron cargar los usuarios.' });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchUsers = useCallback(
+    async (search = '') => {
+      if (!authToken) return;
+      try {
+        setLoading(true);
+        const data = await authApi.listAdminUsers(authToken, search);
+        setUsers(data.users || []);
+        setAuditLogs(data.auditLogs || []);
+      } catch (err: unknown) {
+        const text = err instanceof Error ? err.message : 'No se pudieron cargar los usuarios.';
+        setFeedback({ type: 'error', text });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [authToken],
+  );
 
   useEffect(() => {
     fetchUsers('');
-  }, [authToken]);
+  }, [fetchUsers]);
 
   const handleConfirmChange = async (payload: {
     customerName?: string;
@@ -102,8 +106,9 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ authToken }) => {
       setFeedback({ type: 'success', text: res.message });
       setEditingUser(null);
       await fetchUsers(query);
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'Error al actualizar usuario.' });
+    } catch (err: unknown) {
+      const text = err instanceof Error ? err.message : 'Error al actualizar usuario.';
+      setFeedback({ type: 'error', text });
     } finally {
       setSubmitting(false);
     }

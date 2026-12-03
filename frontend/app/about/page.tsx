@@ -1,50 +1,33 @@
-'use client';
-
+import type { Metadata } from 'next';
 import React from 'react';
-import { useRouter } from 'next/navigation';
-import { Sparkles } from 'lucide-react';
-import { Header } from '../../components/layout/Header';
+import { StorefrontShell } from '../../components/layout/StorefrontShell';
 import { RevealOnScroll } from '../../components/ui/RevealOnScroll';
 import { AboutHeroSection } from '../../features/about/components/AboutHeroSection';
 import { AboutPipelineSection } from '../../features/about/components/AboutPipelineSection';
 import { AboutSizeChartSection } from '../../features/about/components/AboutSizeChartSection';
 import { AboutCareAndCtaSection } from '../../features/about/components/AboutCareAndCtaSection';
 
+export const metadata: Metadata = {
+  title: 'Nosotros y Guía de Tallas',
+  description:
+    'Conoce el estándar textil 20/1 y 24/1 de AMIAS Textile Studio, el proceso DTF en 4 etapas y la tabla oficial de medidas.',
+};
+
 export default function AboutPage() {
-  const router = useRouter();
-
   return (
-    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
-      <div className="bg-[#121212] text-white border-b border-[#C9A45C]/35 text-[10px] sm:text-[11px] tracking-[0.08em] sm:tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
-        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-        <span>Envíos garantizados antes del show • Lima 2026 • Algodón 24/1 Reactivo</span>
+    <StorefrontShell mainClassName="flex-1 w-full pb-16 space-y-16">
+      <AboutHeroSection />
+      <div className="max-w-[1440px] mx-auto px-6 lg:px-12 space-y-16">
+        <RevealOnScroll>
+          <AboutPipelineSection />
+        </RevealOnScroll>
+        <RevealOnScroll delayMs={80}>
+          <AboutSizeChartSection profileHref="/profile" />
+        </RevealOnScroll>
+        <RevealOnScroll delayMs={100}>
+          <AboutCareAndCtaSection />
+        </RevealOnScroll>
       </div>
-
-      <Header />
-
-      <main className="flex-1 w-full pb-16 space-y-16">
-        <AboutHeroSection />
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-12 space-y-16">
-          <RevealOnScroll>
-            <AboutPipelineSection />
-          </RevealOnScroll>
-          <RevealOnScroll delayMs={80}>
-            <AboutSizeChartSection
-              onNavigateProfile={() => router.push('/profile')}
-            />
-          </RevealOnScroll>
-          <RevealOnScroll delayMs={100}>
-            <AboutCareAndCtaSection
-              onNavigateCatalog={() => router.push('/catalog')}
-              onNavigateCustom={() => router.push('/custom')}
-            />
-          </RevealOnScroll>
-        </div>
-      </main>
-
-      <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-8 text-center text-[11px] text-neutral-400">
-        © 2026 AMIAS Textile Studio. Todos los derechos reservados. Lima, Perú.
-      </footer>
-    </div>
+    </StorefrontShell>
   );
 }

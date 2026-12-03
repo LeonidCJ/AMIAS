@@ -4,12 +4,15 @@ import React, { useState } from 'react';
 import { Edit3, Plus, Check, X, Trash2 } from 'lucide-react';
 import { MasterPrintZoneDto, masterDataApi } from '../../../lib/api';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
+import { getErrorMessage } from '../../../lib/utils/error-message';
+import type { DeleteConfirmationRequest } from './TextileAttributesCrudPanel';
 
 interface PrintZonesCrudCardProps {
   authToken: string;
   zones: MasterPrintZoneDto[];
   onRefresh: () => Promise<void>;
   onNotify: (msg: { type: 'success' | 'error'; text: string }) => void;
+  onRequestDelete: (req: DeleteConfirmationRequest) => void;
 }
 
 export const PrintZonesCrudCard: React.FC<PrintZonesCrudCardProps> = ({
@@ -17,6 +20,7 @@ export const PrintZonesCrudCard: React.FC<PrintZonesCrudCardProps> = ({
   zones,
   onRefresh,
   onNotify,
+  onRequestDelete,
 }) => {
   const [showNew, setShowNew] = useState(false);
   const [newCode, setNewCode] = useState('');
@@ -80,17 +84,24 @@ export const PrintZonesCrudCard: React.FC<PrintZonesCrudCardProps> = ({
     }
   };
 
-  const handleDelete = async (z: MasterPrintZoneDto) => {
-    try {
-      setBusy(true);
-      await masterDataApi.deletePrintZone(z.id, authToken);
-      onNotify({ type: 'success', text: `Zona '${z.label}' eliminada.` });
-      await onRefresh();
-    } catch (err: any) {
-      onNotify({ type: 'error', text: err.message || 'No se pudo eliminar la zona.' });
-    } finally {
-      setBusy(false);
-    }
+  const requestDelete = (z: MasterPrintZoneDto) => {
+    onRequestDelete({
+      title: `¿Eliminar la zona "${z.label}"?`,
+      description: 'Esta área de estampado dejará de estar disponible en el personalizador DTF. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar zona',
+      onConfirm: async () => {
+        try {
+          setBusy(true);
+          await masterDataApi.deletePrintZone(z.id, authToken);
+          onNotify({ type: 'success', text: `Zona '${z.label}' eliminada.` });
+          await onRefresh();
+        } catch (err: unknown) {
+          onNotify({ type: 'error', text: getErrorMessage(err, 'No se pudo eliminar la zona.') });
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   return (
@@ -214,7 +225,7 @@ export const PrintZonesCrudCard: React.FC<PrintZonesCrudCardProps> = ({
                           <button type="button" onClick={() => startEdit(z)} className="p-1.5 text-neutral-600 hover:text-[#121212] hover:bg-neutral-100 rounded-lg cursor-pointer" title="Editar zona">
                             <Edit3 className="w-4 h-4" />
                           </button>
-                          <button type="button" disabled={busy} onClick={() => handleDelete(z)} className="p-1.5 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer" title="Eliminar zona">
+                          <button type="button" disabled={busy} onClick={() => requestDelete(z)} className="p-1.5 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer" title="Eliminar zona">
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </>

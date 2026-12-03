@@ -2,16 +2,17 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { LogOut, LogIn, Menu, X, ShoppingBag } from 'lucide-react';
+import { LogOut, LogIn, Menu, X, ShoppingBag, Snowflake } from 'lucide-react';
 import { AUTH_CHANGE_EVENT, logout, resolveHeaderDisplayAlias } from '../../lib/auth/session';
 import { NotificationsBell } from './NotificationsBell';
 import { useCart } from '../../features/cart/context/CartContext';
+import { CHRISTMAS_DECOR_ENABLED } from '../../lib/config/seasonal-theme';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Inicio' },
   { href: '/catalog', label: 'Catálogo' },
   { href: '/custom', label: 'Personalizados' },
-  { href: '/about', label: 'About' },
+  { href: '/about', label: 'Nosotros' },
 ];
 
 export const Header: React.FC = () => {
@@ -89,8 +90,11 @@ export const Header: React.FC = () => {
             onClick={() => navigateTo('/')}
             className="text-left group cursor-pointer shrink-0"
           >
-            <span className="text-xl font-bold tracking-[-0.02em] uppercase block leading-none text-[#121212]">
-              AMIAS
+            <span className="text-xl font-bold tracking-[-0.02em] uppercase flex items-center gap-1.5 leading-none text-[#121212]">
+              <span>AMIAS</span>
+              {CHRISTMAS_DECOR_ENABLED && (
+                <Snowflake className="w-3.5 h-3.5 text-[#C9A45C] shrink-0" aria-hidden="true" />
+              )}
             </span>
             <span className="text-[9px] sm:text-[10px] tracking-[0.2em] text-[#9A7634] font-medium uppercase font-sans mt-1 block">
               Textile Studio Lima
@@ -123,7 +127,7 @@ export const Header: React.FC = () => {
 
         {/* Session Controls + Cart + Mobile Drawer Toggle */}
         {!isLoginRoute && (
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={openDrawer}
@@ -166,10 +170,11 @@ export const Header: React.FC = () => {
             ) : (
               <button
                 onClick={() => navigateTo('/login')}
-                className="btn-dawn-primary px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="btn-dawn-primary px-2.5 sm:px-5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <LogIn className="w-3.5 h-3.5 shrink-0" />
-                <span>Iniciar Sesión</span>
+                <span className="hidden min-[400px]:inline">Iniciar Sesión</span>
+                <span className="min-[400px]:hidden">Ingresar</span>
               </button>
             )}
 

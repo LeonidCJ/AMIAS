@@ -68,9 +68,9 @@ export async function apiRequest<T = any>(
     }
   }
 
-  let data: any = null;
+  let data: Record<string, unknown> | null = null;
   try {
-    data = await res.json();
+    data = (await res.json()) as Record<string, unknown> | null;
   } catch {
     data = null;
   }
@@ -78,8 +78,10 @@ export async function apiRequest<T = any>(
   if (!res.ok) {
     const rawMsg = data?.message;
     const formattedMsg = Array.isArray(rawMsg)
-      ? rawMsg.join(', ')
-      : rawMsg || defaultErrorMessage;
+      ? rawMsg.map(String).join(', ')
+      : typeof rawMsg === 'string' && rawMsg
+        ? rawMsg
+        : defaultErrorMessage;
     throw new ApiError(formattedMsg, res.status);
   }
 

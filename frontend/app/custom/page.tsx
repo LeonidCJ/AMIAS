@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { Header } from '../../components/layout/Header';
+import { StorefrontShell } from '../../components/layout/StorefrontShell';
 import { masterDataApi } from '../../lib/api';
 import { DtfSvgGarmentCanvas } from '../../features/customizer/components/DtfSvgGarmentCanvas';
 import { DtfCustomizerControlsPanel } from '../../features/customizer/components/DtfCustomizerControlsPanel';
@@ -135,15 +134,26 @@ export default function CustomizerPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
-      <div className="bg-[#121212] text-white border-b border-[#C9A45C]/35 text-[10px] sm:text-[11px] tracking-[0.08em] sm:tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
-        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-        <span>Estampado DTF a Medida • Tu Propio Diseño • Algodón Reactivo AMIAS</span>
-      </div>
-
-      <Header />
-
-      <main className="max-w-[1440px] mx-auto px-6 lg:px-12 py-10 flex-1 w-full">
+    <StorefrontShell
+      announcementText="Estampado DTF a Medida • Tu Propio Diseño • Algodón Reactivo AMIAS"
+      mainClassName="max-w-[1440px] mx-auto px-6 lg:px-12 py-10 flex-1 w-full"
+      footerPadding="compact"
+      overlays={
+        <>
+          <ProductRequestModal
+            open={requestColorOpen}
+            defaultCategory="COLOR"
+            allowedCategories={['MODEL', 'COLOR']}
+            onClose={() => setRequestColorOpen(false)}
+          />
+          <SizeGuideDrawer
+            open={sizeGuideOpen}
+            initialCutName={selectedCut.name}
+            onClose={() => setSizeGuideOpen(false)}
+          />
+        </>
+      }
+    >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           <DtfSvgGarmentCanvas
             cut={selectedCut}
@@ -183,23 +193,6 @@ export default function CustomizerPage() {
             onOpenSizeGuide={() => setSizeGuideOpen(true)}
           />
         </div>
-      </main>
-
-      <ProductRequestModal
-        open={requestColorOpen}
-        defaultCategory="COLOR"
-        allowedCategories={['MODEL', 'COLOR']}
-        onClose={() => setRequestColorOpen(false)}
-      />
-      <SizeGuideDrawer
-        open={sizeGuideOpen}
-        initialCutName={selectedCut.name}
-        onClose={() => setSizeGuideOpen(false)}
-      />
-
-      <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-6 text-center text-[11px] text-neutral-400">
-        © 2026 AMIAS Textile Studio. Todos los derechos reservados. Lima, Perú.
-      </footer>
-    </div>
+    </StorefrontShell>
   );
 }

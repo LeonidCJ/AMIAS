@@ -3,10 +3,43 @@
 import React, { useState } from 'react';
 import { Search, Ruler, Sparkles, AlertCircle } from 'lucide-react';
 import { ordersApi } from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/utils/error-message';
 import {
   CustomerPatternResults,
   PatternHistoryResponse,
 } from '../../../features/orders-history/components/CustomerPatternResults';
+
+interface ApiPatternCutRow {
+  name?: string;
+  cutName: string;
+  grammageGsm: number;
+  count: number;
+}
+
+interface ApiPatternOrderItemRow {
+  id?: string;
+  productName: string;
+  concertEventName?: string;
+  cutName?: string;
+  sizeLabel?: string;
+  chestCm?: number;
+  lengthCm?: number;
+  shoulderCm?: number;
+  quantity: number;
+  unitPrice: number;
+}
+
+interface ApiPatternOrderRow {
+  id: string;
+  orderNumber: string;
+  status: string;
+  totalAmount: number;
+  readyAt?: string | null;
+  estimatedDeliveryAt?: string | null;
+  updatedAt?: string | null;
+  createdAt: string;
+  items?: ApiPatternOrderItemRow[];
+}
 
 export default function CustomerHistoryPage() {
   const [phoneQuery, setPhonePhoneQuery] = useState('');
@@ -28,7 +61,7 @@ export default function CustomerHistoryPage() {
       setLoading(true);
       const responseData = await ordersApi.getCustomerProfileAndPattern(phoneQuery.trim());
 
-      const allOrders = [
+      const allOrders: ApiPatternOrderRow[] = [
         ...(responseData.activeOrder ? [responseData.activeOrder] : []),
         ...(responseData.completedOrdersHistory || []),
       ];
@@ -37,13 +70,13 @@ export default function CustomerHistoryPage() {
         customerPhone: responseData.profile?.customerPhone || phoneQuery.trim(),
         customerName: responseData.profile?.customerName || 'Cliente AMIAS',
         totalOrdersCount: allOrders.length,
-        preferredCuts: (responseData.preferredCuts || []).map((c: any) => ({
+        preferredCuts: (responseData.preferredCuts || []).map((c: ApiPatternCutRow) => ({
           cutName: c.name || c.cutName,
           grammageGsm: c.grammageGsm,
           count: c.count,
         })),
         anatomicalMeasurements: responseData.anatomicalMeasurements || [],
-        ordersHistory: allOrders.map((o: any) => ({
+        ordersHistory: allOrders.map((o) => ({
           id: o.id,
           orderNumber: o.orderNumber,
           status: o.status,
@@ -52,7 +85,7 @@ export default function CustomerHistoryPage() {
           estimatedDeliveryAt: o.estimatedDeliveryAt || null,
           updatedAt: o.updatedAt || null,
           createdAt: o.createdAt,
-          items: (o.items || []).map((i: any, idx: number) => ({
+          items: (o.items || []).map((i, idx) => ({
             id: i.id || `${o.id}-${idx}`,
             productName: i.productName,
             concertEvent: i.concertEventName || 'Gira Oficial',
@@ -66,8 +99,8 @@ export default function CustomerHistoryPage() {
           })),
         })),
       });
-    } catch (err: any) {
-      setError(err.message || 'Error inesperado al buscar tu historial.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Error inesperado al buscar tu historial.'));
     } finally {
       setLoading(false);
     }

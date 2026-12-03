@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { Header } from '../../components/layout/Header';
-import { catalogApi, ordersApi } from '../../lib/api';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { StorefrontShell } from '../../components/layout/StorefrontShell';
+import { catalogApi, DeliveryPreferencesPayload, ordersApi } from '../../lib/api';
+import { getErrorMessage } from '../../lib/utils/error-message';
 import { AUTH_CHANGE_EVENT } from '../../lib/auth/session';
 import {
   ActiveOrderData,
@@ -117,7 +118,13 @@ export default function ProfilePage() {
     try {
       const token = localStorage.getItem('access_token') || '';
 
-      let bodyPayload: any = {};
+      let bodyPayload: DeliveryPreferencesPayload & {
+        customerName?: string;
+        alias?: string;
+        customerPhone?: string;
+        preferredCutId?: string;
+        preferredSizeId?: string;
+      } = {};
       if (type === 'sizing') {
         bodyPayload = { preferredCutId: selectedCutId, preferredSizeId: selectedSizeId };
       } else if (type === 'personal') {
@@ -148,10 +155,10 @@ export default function ProfilePage() {
       window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
 
       await loadMasterDataAndProfile();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setServerFeedback({
         type: 'error',
-        text: err.message || 'Error al actualizar información.',
+        text: getErrorMessage(err, 'Error al actualizar información.'),
       });
     }
   };
@@ -171,10 +178,10 @@ export default function ProfilePage() {
       setServerFeedback({ type: 'success', text: res.message });
       await loadMasterDataAndProfile();
       return true;
-    } catch (err: any) {
+    } catch (err: unknown) {
       setServerFeedback({
         type: 'error',
-        text: err.message || 'No se pudieron actualizar las credenciales.',
+        text: getErrorMessage(err, 'No se pudieron actualizar las credenciales.'),
       });
       return false;
     } finally {
@@ -186,15 +193,7 @@ export default function ProfilePage() {
     sizes.find((s) => s.id === selectedSizeId) || profile.preferredSize || sizes[2];
 
   return (
-    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
-      <div className="bg-[#121212] text-white text-[11px] tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
-        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-        <span>Envíos garantizados antes del show • Lima 2026 • Algodón 24/1 Reactivo</span>
-      </div>
-
-      <Header />
-
-      <main className="max-w-7xl mx-auto px-6 lg:px-12 py-10 space-y-10 flex-1 w-full">
+    <StorefrontShell mainClassName="max-w-7xl mx-auto px-6 lg:px-12 py-10 space-y-10 flex-1 w-full">
         <div className="border-b border-[#e8e8e8] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-widest block font-bold">
@@ -268,11 +267,6 @@ export default function ProfilePage() {
             )}
           </section>
         </div>
-      </main>
-
-      <footer className="border-t border-[#e8e8e8] bg-[#fbfbfb] py-8 text-center text-[11px] text-neutral-400">
-        © 2026 AMIAS. Todos los derechos reservados. Lima, Perú.
-      </footer>
-    </div>
+    </StorefrontShell>
   );
 }

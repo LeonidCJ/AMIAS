@@ -4,12 +4,18 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrencyPEN } from '../../lib/utils/format-currency';
 import { catalogApi } from '../../lib/api';
+import type { ProductDto } from '../../lib/types/domain.types';
 import {
   getDiscountPercent,
   getEffectiveProductPrice,
   inferPoloRackVisual,
 } from '../../lib/utils/pricing';
 import { PoloRackGarmentVisual } from './PoloRackGarmentVisual';
+import {
+  ChristmasRackGarlandBack,
+  ChristmasRackGarlandFront,
+} from '../holiday/ChristmasRackGarland';
+import { CHRISTMAS_DECOR_ENABLED } from '../../lib/config/seasonal-theme';
 
 interface RackPoloItem {
   id: string;
@@ -25,58 +31,63 @@ interface RackPoloItem {
 }
 
 interface DiscountRackSectionProps {
-  initialProducts?: any[] | null;
+  initialProducts?: ProductDto[] | null;
+}
+
+function mapProductsToRackPolos(products: ProductDto[]): RackPoloItem[] {
+  const usedHexes = new Set<string>();
+  return products
+    .filter((p) => {
+      const pct = getDiscountPercent(p.discountPercent);
+      const cutText = `${p.name || ''} ${p.cut?.name || ''}`;
+      return pct > 0 && !/hoodie|polera|fleece/i.test(cutText);
+    })
+    .map((p, idx) => {
+      const pct = getDiscountPercent(p.discountPercent);
+      const visual = inferPoloRackVisual(p.name, p.cut?.name, {
+        color: p.color,
+        colorVariants: p.colorVariants,
+        defaultImageUrl: p.imageUrl || null,
+        rackIndex: idx,
+        usedHexes,
+      });
+      return {
+        id: p.id,
+        name: p.name,
+        eventName: p.concertEvent?.name || '',
+        imageUrl: visual.imageUrl || p.imageUrl || null,
+        discountBadge: `-${pct}%`,
+        originalPrice: p.basePrice,
+        promoPrice: getEffectiveProductPrice(p.basePrice, pct, p.promotionalPrice),
+        hexColor: visual.hexColor,
+        isDark: visual.isDark,
+        cutVariant: visual.cutVariant,
+      };
+    });
 }
 
 export const DiscountRackSection: React.FC<DiscountRackSectionProps> = ({
   initialProducts,
 }) => {
-  const [rackPolos, setRackPolos] = useState<RackPoloItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [rackPolos, setRackPolos] = useState<RackPoloItem[]>(() =>
+    Array.isArray(initialProducts) ? mapProductsToRackPolos(initialProducts) : [],
+  );
+  const [loading, setLoading] = useState(!Array.isArray(initialProducts));
   const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (Array.isArray(initialProducts)) {
+      setRackPolos(mapProductsToRackPolos(initialProducts));
+      setLoading(false);
+      return;
+    }
     if (initialProducts === null) return;
     let cancelled = false;
     async function loadDiscountedPolos() {
       try {
-        const products =
-          Array.isArray(initialProducts)
-            ? initialProducts
-            : await catalogApi.getProducts();
+        const products = await catalogApi.getProducts();
         if (cancelled || !Array.isArray(products)) return;
-
-        const usedHexes = new Set<string>();
-        const onSale: RackPoloItem[] = products
-          .filter((p: any) => {
-            const pct = getDiscountPercent(p.discountPercent);
-            const cutText = `${p.name || ''} ${p.cut?.name || ''}`;
-            return pct > 0 && !/hoodie|polera|fleece/i.test(cutText);
-          })
-          .map((p: any, idx: number) => {
-            const pct = getDiscountPercent(p.discountPercent);
-            const visual = inferPoloRackVisual(p.name, p.cut?.name, {
-              color: p.color,
-              colorVariants: p.colorVariants,
-              defaultImageUrl: p.imageUrl || null,
-              rackIndex: idx,
-              usedHexes,
-            });
-            return {
-              id: p.id,
-              name: p.name,
-              eventName: p.concertEvent?.name || '',
-              imageUrl: visual.imageUrl || p.imageUrl || null,
-              discountBadge: `-${pct}%`,
-              originalPrice: p.basePrice,
-              promoPrice: getEffectiveProductPrice(p.basePrice, pct, p.promotionalPrice),
-              hexColor: visual.hexColor,
-              isDark: visual.isDark,
-              cutVariant: visual.cutVariant,
-            };
-          });
-
-        setRackPolos(onSale);
+        setRackPolos(mapProductsToRackPolos(products));
       } catch {
         if (!cancelled) setRackPolos([]);
       } finally {
@@ -113,10 +124,16 @@ export const DiscountRackSection: React.FC<DiscountRackSectionProps> = ({
 
       <div
         onMouseLeave={() => setActiveId(null)}
-        className="w-full bg-white border-y border-[#e8e8e8] pt-8 overflow-x-auto lg:overflow-hidden"
+        className={`w-full bg-white border-y border-[#e8e8e8] ${
+          CHRISTMAS_DECOR_ENABLED ? 'pt-14' : 'pt-8'
+        } overflow-x-auto lg:overflow-hidden`}
       >
         <div className={rackPolos.length > 4 ? 'min-w-[760px] lg:min-w-0 w-full' : 'w-full'}>
-          <div className="h-2.5 w-full bg-gradient-to-b from-[#d6c299] via-[#f5efe2] to-[#b5995d] border-y border-[#C9A45C]/60 shadow-xs" />
+          <div className="relative">
+            <ChristmasRackGarlandBack />
+            <div className="relative z-10 h-3 w-full bg-gradient-to-b from-[#d6c299] via-[#f5efe2] to-[#b5995d] border-y border-[#C9A45C]/70 shadow-sm" />
+            <ChristmasRackGarlandFront />
+          </div>
 
           {loading ? (
             <div className="max-w-[1440px] mx-auto px-6 py-20 text-center text-xs font-mono uppercase tracking-widest text-neutral-400">
@@ -155,7 +172,11 @@ export const DiscountRackSection: React.FC<DiscountRackSectionProps> = ({
                     }`}
                   >
                     <div className="relative flex flex-col items-center -mt-[1px]">
-                      <span className="w-[1.5px] h-5 bg-[#C9A45C]/70 block" />
+                      <span
+                        className={`w-[1.5px] ${
+                          CHRISTMAS_DECOR_ENABLED ? 'h-11' : 'h-5'
+                        } bg-[#C9A45C]/70 block`}
+                      />
                       <span
                         className={`relative z-10 border shadow-xs font-mono font-extrabold tracking-tight transition-all duration-300 ${
                           isActive

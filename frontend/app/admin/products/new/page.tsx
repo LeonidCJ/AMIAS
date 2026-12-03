@@ -75,7 +75,7 @@ export default function NewProductAdminPage() {
       }
     }
     loadMasterAndEvents();
-  }, [router]);
+  }, [router, setValue]);
 
   const handleSizeToggle = (sizeId: string) => {
     const current = [...selectedSizeIds];
@@ -114,10 +114,10 @@ export default function NewProductAdminPage() {
         text: `¡Prenda '${responseData?.product?.name || data.name.trim()}' publicada exitosamente en el catálogo!`,
       });
       reset();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setServerFeedback({
         type: 'error',
-        text: err.message || 'Error inesperado al conectar con el servidor.',
+        text: err instanceof Error ? err.message : 'Error inesperado al conectar con el servidor.',
       });
     }
   };

@@ -3,6 +3,13 @@ import {
   ConcertDeficitPredictionResponse,
   SalesSnapshotItem,
 } from '../../features/inventory/types/batch.types';
+import type {
+  SalesDatasetExportDto,
+  StockMonitorResponse,
+  TextileColorDto,
+  TextileCutDto,
+  TextileSizeDto,
+} from '../types/domain.types';
 
 export interface StockFilterQuery {
   cutId?: string;
@@ -36,30 +43,26 @@ export const inventoryApi = {
     if (query.onlyCritical) params.set('isCritical', 'true');
     const qs = params.toString();
 
-    return apiRequest<{
-      stocks?: any[];
-      items?: any[];
-      summary?: any;
-    }>(`/inventory/stocks${qs ? `?${qs}` : ''}`, {
+    return apiRequest<StockMonitorResponse>(`/inventory/stocks${qs ? `?${qs}` : ''}`, {
       ...(token ? { token } : {}),
       defaultErrorMessage: 'No se pudo obtener el monitor de inventario desde el servidor.',
     });
   },
 
   getParameterCuts() {
-    return apiRequest<any[]>('/inventory/parameters/cuts', {
+    return apiRequest<TextileCutDto[]>('/inventory/parameters/cuts', {
       defaultErrorMessage: 'No se pudieron cargar las siluetas/cortes.',
     });
   },
 
   getParameterColors() {
-    return apiRequest<any[]>('/inventory/parameters/colors', {
+    return apiRequest<TextileColorDto[]>('/inventory/parameters/colors', {
       defaultErrorMessage: 'No se pudieron cargar los colores reactivos.',
     });
   },
 
   getOfficialSizes() {
-    return apiRequest<any[]>('/inventory/parameters/sizes', {
+    return apiRequest<TextileSizeDto[]>('/inventory/parameters/sizes', {
       defaultErrorMessage: 'No se pudieron cargar las tallas oficiales.',
     });
   },
@@ -74,9 +77,9 @@ export const inventoryApi = {
       return { cuts, colors, sizes };
     } catch {
       const master = await apiRequest<{
-        cuts: any[];
-        colors: any[];
-        sizes: any[];
+        cuts: TextileCutDto[];
+        colors: TextileColorDto[];
+        sizes: TextileSizeDto[];
       }>('/master-data', {
         defaultErrorMessage: 'No se pudieron cargar los parámetros textiles maestros.',
       });
@@ -89,7 +92,7 @@ export const inventoryApi = {
   },
 
   registerBatchInflow(payload: RegisterBatchInflowPayload, token: string) {
-    return apiRequest<any>('/inventory/stocks/batch', {
+    return apiRequest<{ message?: string; batchNumber?: string }>('/inventory/stocks/batch', {
       method: 'POST',
       body: payload,
       token,
@@ -142,7 +145,7 @@ export const inventoryApi = {
   },
 
   exportSalesDataset(token?: string) {
-    return apiRequest<any>('/inventory/analytics/dataset/export', {
+    return apiRequest<SalesDatasetExportDto>('/inventory/analytics/dataset/export', {
       token,
       defaultErrorMessage: 'No se pudo exportar el dataset estructurado de ventas.',
     });

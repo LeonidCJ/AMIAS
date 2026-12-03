@@ -19,9 +19,9 @@ export interface CutSizeChartSpec {
 export const CUT_SIZE_CHARTS: Record<CutFitKey, CutSizeChartSpec> = {
   boxy: {
     key: 'boxy',
-    title: 'BOXY FIT T-Shirt',
+    title: 'Polo Boxy Fit',
     shortLabel: 'Boxy Fit',
-    subtitle: 'Corte cuadrado amplio y largo estructurado al torso (240g).',
+    subtitle: 'Silueta cuadrada amplia y largo estructurado al torso (240g).',
     rows: [
       { label: 'S', chestCm: 58, lengthCm: 64, heightGuide: '1.55 m - 1.65 m', fitNote: 'Caída boxy compacta' },
       { label: 'M', chestCm: 62, lengthCm: 67, heightGuide: '1.65 m - 1.72 m', fitNote: 'Volumen ancho balanceado' },
@@ -31,7 +31,7 @@ export const CUT_SIZE_CHARTS: Record<CutFitKey, CutSizeChartSpec> = {
   },
   oversize: {
     key: 'oversize',
-    title: 'Oversized T-Shirt',
+    title: 'Polo Oversize',
     shortLabel: 'Oversize',
     subtitle: 'Hombros caídos con caída amplia y largo extendido (240g).',
     rows: [
@@ -43,7 +43,7 @@ export const CUT_SIZE_CHARTS: Record<CutFitKey, CutSizeChartSpec> = {
   },
   regular: {
     key: 'regular',
-    title: 'REGULAR T-Shirt',
+    title: 'Polo Regular Fit',
     shortLabel: 'Regular',
     subtitle: 'Silueta clásica recta y cómoda para uso diario (200g).',
     rows: [

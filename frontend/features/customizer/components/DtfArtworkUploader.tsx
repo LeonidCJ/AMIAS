@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Upload, X } from 'lucide-react';
+import { Upload, X, Snowflake } from 'lucide-react';
 import { DtfArtworkAsset, DtfZoneId, PRESET_DTF_ARTWORKS } from '../types/customizer.types';
+import { HOLIDAY_DTF_PRESETS } from '../data/holiday-presets';
+import { CHRISTMAS_DECOR_ENABLED } from '../../../lib/config/seasonal-theme';
 
 export interface DtfArtworkUploaderProps {
   artwork: DtfArtworkAsset | null;
@@ -125,6 +127,31 @@ export const DtfArtworkUploader: React.FC<DtfArtworkUploaderProps> = ({
           </button>
         ))}
       </div>
+
+      {CHRISTMAS_DECOR_ENABLED && (
+        <div className="space-y-2 pt-1">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-semibold">
+            <Snowflake className="w-3 h-3 text-[#C9A45C]" />
+            <span>Diseños de Temporada</span>
+          </span>
+          <div className="grid grid-cols-3 gap-2">
+            {HOLIDAY_DTF_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                onClick={() => onSelectArtwork(preset)}
+                className={`h-9 px-2.5 rounded-xl border text-[11px] font-semibold text-center truncate transition cursor-pointer ${
+                  artwork?.name === preset.name
+                    ? 'border-[#C9A45C] bg-[#121212] text-[#E6C987]'
+                    : 'border-[#e8e8e8] bg-[#fafafa] text-neutral-700 hover:border-[#C9A45C]'
+                }`}
+              >
+                {preset.name.replace('.svg', '')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

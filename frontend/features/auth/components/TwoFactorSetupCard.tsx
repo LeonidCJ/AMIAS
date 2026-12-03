@@ -9,6 +9,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { authApi } from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/utils/error-message';
 import { BackupCodesBox, TwoFactorQrEnrollForm } from './TwoFactorEnrollSection';
 
 interface TwoFactorSetupCardProps {
@@ -74,8 +75,8 @@ export const TwoFactorSetupCard: React.FC<TwoFactorSetupCardProps> = ({ token })
       setBusy(true);
       const data = await authApi.beginTwoFactorSetup(resolveToken());
       setSetupData(data);
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudo generar el QR.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo generar el QR.') });
     } finally {
       setBusy(false);
     }
@@ -93,8 +94,8 @@ export const TwoFactorSetupCard: React.FC<TwoFactorSetupCardProps> = ({ token })
       setSetupData(null);
       setVerifyCode('');
       setFeedback({ type: 'success', text: res.message });
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'Código inválido.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'Código inválido.') });
     } finally {
       setBusy(false);
     }
@@ -117,8 +118,8 @@ export const TwoFactorSetupCard: React.FC<TwoFactorSetupCardProps> = ({ token })
       setDisablePassword('');
       setDisableCode('');
       setFeedback({ type: 'success', text: res.message });
-    } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'No se pudo desactivar el 2FA.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo desactivar el 2FA.') });
     } finally {
       setBusy(false);
     }

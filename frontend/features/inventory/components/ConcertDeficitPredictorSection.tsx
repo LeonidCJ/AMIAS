@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Zap, RefreshCw, AlertTriangle, CheckCircle2, TrendingUp } from 'lucide-react';
 import { catalogApi, inventoryApi } from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/utils/error-message';
 import { ColorOption, ConcertDeficitPredictionResponse, CutOption, PrefilledBatchData, buildDeficitBatchPrefill } from '../types/batch.types';
 
 export interface ConcertEventSelectorOption {
@@ -41,15 +42,15 @@ export const ConcertDeficitPredictorSection: React.FC<ConcertDeficitPredictorSec
           inventoryApi.getParameters(),
         ]);
         if (cancelled) return;
-        const concertEventsOnly = (eventsList || []).filter((e: any) => e.eventType !== 'SPECIAL_EVENT');
+        const concertEventsOnly = (eventsList || []).filter((e) => e.eventType !== 'SPECIAL_EVENT');
         setEvents(concertEventsOnly);
         setCuts(params.cuts || []);
         setColors(params.colors || []);
         if (concertEventsOnly[0]?.id) setSelectedEventId((prev) => prev || concertEventsOnly[0].id);
         if (params.cuts?.[0]?.id) setSelectedCutId((prev) => prev || params.cuts[0].id);
         if (params.colors?.[0]?.id) setSelectedColorId((prev) => prev || params.colors[0].id);
-      } catch (err: any) {
-        if (!cancelled) setErrorMsg(err.message || 'No se pudieron inicializar los selectores predictivos.');
+      } catch (err: unknown) {
+        if (!cancelled) setErrorMsg(getErrorMessage(err, 'No se pudieron inicializar los selectores predictivos.'));
       } finally {
         if (!cancelled) setLoadingSelectors(false);
       }
@@ -66,8 +67,8 @@ export const ConcertDeficitPredictorSection: React.FC<ConcertDeficitPredictorSec
       setErrorMsg(null);
       const data = await inventoryApi.getConcertDeficitPrediction(selectedEventId, { cutId: selectedCutId || undefined, colorId: selectedColorId || undefined }, token);
       setPrediction(data);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Error al calcular el balance predictivo de demanda vs. stock físico.');
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, 'Error al calcular el balance predictivo de demanda vs. stock físico.'));
     } finally {
       setLoadingPrediction(false);
     }

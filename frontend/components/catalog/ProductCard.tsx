@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { formatCurrencyPEN } from '../../lib/utils/format-currency';
 import { getDiscountPercent, getEffectiveProductPrice } from '../../lib/utils/pricing';
 import { Sparkles, Tag, Scissors } from 'lucide-react';
+import { BrandImage } from '../ui/BrandImage';
+import { ChristmasCardCornerHolly } from '../holiday/ChristmasDecor';
+import { sortSizeRecords } from '../../lib/utils/size-order';
 
 export interface ProductCardProps {
   product: {
@@ -19,7 +22,7 @@ export interface ProductCardProps {
     colorVariants?: { id?: string; colorId: string; imageUrl?: string | null; color?: { id: string; name: string; hexCode: string } }[];
     sizes?: { sizeId: string; label?: string }[];
   };
-  onSelect?: (id: string) => void;
+  onSelect?: (id: string, colorId?: string) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) => {
@@ -43,29 +46,36 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
   const activeVariant = variantsList[activeVariantIdx] || variantsList[0];
   const activeImage = activeVariant?.imageUrl || product.imageUrl;
 
+  const sortedSizes = sortSizeRecords(product.sizes || []);
+
   return (
     <div
-      onClick={() => onSelect && onSelect(product.id)}
-      className="catalog-item group cursor-pointer font-sans bg-white p-2.5 rounded-2xl border border-[#e8e8e8] hover:border-[#C9A45C] shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+      onClick={() => onSelect && onSelect(product.id, activeVariant?.colorId)}
+      className="catalog-item relative group cursor-pointer font-sans bg-white p-2.5 rounded-2xl border border-[#e8e8e8] hover:border-[#C9A45C] shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
     >
+      <ChristmasCardCornerHolly />
       <div className="relative bg-[#f7f7f7] aspect-[4/5] border border-[#f0f0f0] rounded-xl flex items-center justify-center overflow-hidden transition group-hover:border-[#C9A45C]/40">
-        <span className="absolute top-2.5 left-2.5 bg-[#121212]/90 backdrop-blur-sm border border-[#C9A45C]/40 text-white text-[9px] uppercase tracking-widest font-semibold px-2.5 py-1 rounded-lg z-10 flex items-center gap-1 shadow-sm">
-          <Sparkles className="w-2.5 h-2.5 text-[#E6C987]" />
-          <span>{product.concertEvent?.name || 'Colección Estudio'}</span>
-        </span>
-
-        {discountPct > 0 && (
-          <span className="absolute top-2.5 right-2.5 bg-[#121212] border border-[#C9A45C] text-[#E6C987] text-[10px] font-mono font-extrabold px-2 py-1 rounded-lg z-10 shadow-sm">
-            -{discountPct}%
+        <div className="absolute top-2.5 inset-x-2.5 z-10 flex items-start justify-between gap-2 pointer-events-none">
+          <span className="min-w-0 bg-[#121212]/90 backdrop-blur-sm border border-[#C9A45C]/40 text-white text-[9px] uppercase tracking-[0.12em] font-semibold px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 shadow-sm">
+            <Sparkles className="w-2.5 h-2.5 text-[#E6C987] shrink-0" />
+            <span className="truncate">{product.concertEvent?.name || 'Colección Estudio'}</span>
           </span>
-        )}
+
+          {discountPct > 0 && (
+            <span className="shrink-0 bg-[#121212] border border-[#C9A45C] text-[#E6C987] text-[10px] font-mono font-extrabold px-2 py-1 rounded-lg shadow-sm">
+              -{discountPct}%
+            </span>
+          )}
+        </div>
 
         {activeImage && !imgBroken ? (
-          <img
+          <BrandImage
             src={activeImage}
             alt={product.name}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             onError={() => setImgBroken(true)}
-            className="w-full h-full object-cover transition transform group-hover:scale-105 rounded-xl"
+            className="object-cover transition transform group-hover:scale-105 rounded-xl"
           />
         ) : (
           <div className="w-28 h-36 bg-[#121212] text-white rounded-xl flex flex-col items-center justify-center p-3 text-center transition transform group-hover:scale-105 shadow-md">
@@ -89,35 +99,42 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
         </p>
 
         {variantsList.length > 0 && (
-          <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
-            {variantsList.map((v, idx) => (
-              <button
-                key={v.colorId || idx}
-                type="button"
-                title={v.color?.name || 'Color'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setImgBroken(false);
-                  setActiveVariantIdx(idx);
-                }}
-                className={`w-4 h-4 rounded-full border transition cursor-pointer ${
-                  idx === activeVariantIdx
-                    ? 'border-[#121212] ring-1 ring-[#C9A45C] scale-110'
-                    : 'border-neutral-300 hover:scale-110'
-                }`}
-                style={{ backgroundColor: v.color?.hexCode || '#121212' }}
-                aria-label={`Ver color ${v.color?.name || idx + 1}`}
-              />
-            ))}
-            <span className="text-[11px] text-neutral-600 truncate pl-0.5">
+          <div className="flex items-center justify-between gap-2 pt-0.5 min-h-[20px]">
+            <div className="flex items-center gap-1.5 shrink-0">
+              {variantsList.slice(0, 4).map((v, idx) => (
+                <button
+                  key={v.colorId || idx}
+                  type="button"
+                  title={v.color?.name || 'Color'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setImgBroken(false);
+                    setActiveVariantIdx(idx);
+                  }}
+                  className={`w-4 h-4 rounded-full border transition cursor-pointer shrink-0 ${
+                    idx === activeVariantIdx
+                      ? 'border-[#121212] ring-2 ring-[#C9A45C]/80 ring-offset-1 scale-105'
+                      : 'border-neutral-300 hover:scale-110'
+                  }`}
+                  style={{ backgroundColor: v.color?.hexCode || '#121212' }}
+                  aria-label={`Ver color ${v.color?.name || idx + 1}`}
+                />
+              ))}
+              {variantsList.length > 4 && (
+                <span className="text-[10px] font-mono font-bold text-neutral-500 bg-neutral-100 border border-neutral-200 px-1.5 py-0.5 rounded-full leading-none">
+                  +{variantsList.length - 4}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] font-medium text-neutral-600 truncate text-right">
               {activeVariant?.color?.name || `${variantsList.length} colores`}
             </span>
           </div>
         )}
 
-        {product.sizes && product.sizes.length > 0 && (
+        {sortedSizes.length > 0 && (
           <div className="flex flex-wrap gap-1 pt-1">
-            {product.sizes.map((s, idx) => (
+            {sortedSizes.map((s, idx) => (
               <span
                 key={s.sizeId || idx}
                 className="text-[9px] font-mono border border-neutral-200 bg-neutral-50 px-2 py-0.5 rounded-md text-neutral-700 font-semibold"

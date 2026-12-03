@@ -1,4 +1,7 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Ruler, Sliders } from 'lucide-react';
 import {
   CUT_SIZE_CHARTS,
@@ -12,6 +15,7 @@ interface AboutSizeChartSectionProps {
   initialCutKey?: CutFitKey;
   compact?: boolean;
   onNavigateProfile?: () => void;
+  profileHref?: string;
 }
 
 const CUT_SVG_PATHS: Record<CutFitKey, string> = {
@@ -24,6 +28,7 @@ export const AboutSizeChartSection: React.FC<AboutSizeChartSectionProps> = ({
   initialCutKey = 'boxy',
   compact = false,
   onNavigateProfile,
+  profileHref,
 }) => {
   const [activeCut, setActiveCut] = useState<CutFitKey>(initialCutKey);
   const [activeSizePreview, setActiveSizePreview] = useState<string>('L');
@@ -111,31 +116,34 @@ export const AboutSizeChartSection: React.FC<AboutSizeChartSectionProps> = ({
 
   return (
     <section
+      id={!compact ? 'tabla-tallas' : undefined}
       className={
         compact
           ? 'space-y-4 bg-white font-sans'
-          : 'border-2 border-[#121212] rounded-3xl p-6 sm:p-10 space-y-7 bg-white shadow-sm'
+          : 'scroll-mt-24 border-2 border-[#121212] rounded-3xl p-6 sm:p-10 space-y-7 bg-white shadow-sm'
       }
     >
-      <div
-        className={`flex flex-col ${
-          compact ? 'gap-3.5' : 'lg:flex-row lg:items-end justify-between gap-4'
-        } border-b border-[#e8e8e8] pb-4`}
-      >
-        <div className="space-y-1">
-          <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-bold block">
-            TABLA OFICIAL AMIAS · 3 CORTES DISPONIBLES
-          </span>
-          <h2 className="font-display text-lg sm:text-xl font-bold tracking-normal text-[#121212] flex items-center gap-2">
-            <Ruler className="w-4 h-4 text-[#9A7634] shrink-0" />
-            <span>{cutSpec.title}</span>
+      <div className="flex flex-col items-center text-center gap-4 border-b border-[#e8e8e8] pb-5">
+        <div className="space-y-2 max-w-xl mx-auto">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF6EC] border border-[#E6C987]/70 text-[10px] font-mono uppercase tracking-[0.16em] text-[#8A6728] font-bold">
+            <Ruler className="w-3 h-3 text-[#9A7634] shrink-0" />
+            <span>TABLA OFICIAL AMIAS · 3 CORTES DISPONIBLES</span>
+          </div>
+          <h2
+            className={`font-display font-extrabold tracking-tight text-[#121212] ${
+              compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[28px]'
+            }`}
+          >
+            {cutSpec.title}
           </h2>
-          <p className="text-xs text-neutral-500 leading-relaxed">{cutSpec.subtitle}</p>
+          <p className="text-xs sm:text-[13px] text-neutral-500 leading-relaxed max-w-md mx-auto">
+            {cutSpec.subtitle}
+          </p>
         </div>
 
         <div
-          className={`grid grid-cols-3 gap-1 bg-[#f4f4f5] p-1 rounded-xl border border-[#e5e5e5] ${
-            compact ? 'w-full' : 'w-full lg:w-auto lg:min-w-[320px] shrink-0'
+          className={`grid grid-cols-3 gap-1 bg-[#f4f4f5] p-1 rounded-xl border border-[#e5e5e5] w-full ${
+            compact ? 'max-w-sm' : 'max-w-md'
           }`}
         >
           {ORDERED_CUT_CHARTS.map((chart) => (
@@ -207,7 +215,14 @@ export const AboutSizeChartSection: React.FC<AboutSizeChartSectionProps> = ({
           <Sliders className="w-4 h-4 text-[#9A7634] shrink-0 mt-0.5 sm:mt-0" />
           <span>{SIZE_APPROX_DISCLAIMER}</span>
         </div>
-        {onNavigateProfile && (
+        {profileHref ? (
+          <Link
+            href={profileHref}
+            className="text-xs font-bold uppercase tracking-wider text-[#121212] hover:underline whitespace-nowrap self-start sm:self-auto"
+          >
+            Configurar Mi Talla →
+          </Link>
+        ) : onNavigateProfile ? (
           <button
             type="button"
             onClick={onNavigateProfile}
@@ -215,7 +230,7 @@ export const AboutSizeChartSection: React.FC<AboutSizeChartSectionProps> = ({
           >
             Configurar Mi Talla →
           </button>
-        )}
+        ) : null}
       </div>
     </section>
   );

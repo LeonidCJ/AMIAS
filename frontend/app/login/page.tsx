@@ -10,8 +10,13 @@ import {
   LogIn,
 } from 'lucide-react';
 import { Header } from '../../components/layout/Header';
+import {
+  ChristmasHeaderLightsStrip,
+  ChristmasSnowOverlay,
+} from '../../components/holiday/ChristmasDecor';
 import { sanitizeNextPath } from '../../lib/auth/session';
-import { API_BASE, authApi } from '../../lib/api';
+import { API_BASE, authApi, LoginChallengeResponse } from '../../lib/api';
+import { getErrorMessage } from '../../lib/utils/error-message';
 import { LoginForm, RegisterForm } from '../../features/auth/components/AuthForms';
 import { TwoFactorVerifyForm } from '../../features/auth/components/TwoFactorVerifyForm';
 
@@ -35,7 +40,7 @@ export default function LoginPage() {
   } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const completeAuthenticatedLogin = (data: any) => {
+  const completeAuthenticatedLogin = (data: LoginChallengeResponse) => {
     if (data.accessToken) {
       const userName = data.user?.customerName || data.user?.email?.split('@')[0] || 'Mi Cuenta';
       localStorage.setItem('access_token', data.accessToken);
@@ -94,11 +99,8 @@ export default function LoginPage() {
       }
 
       completeAuthenticatedLogin(data);
-    } catch (err: any) {
-      setFeedback({
-        type: 'error',
-        text: err.message || 'Error al conectar con el servidor de autenticación.',
-      });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'Error al conectar con el servidor de autenticación.') });
     } finally {
       setIsSubmitting(false);
     }
@@ -111,11 +113,8 @@ export default function LoginPage() {
       setIsSubmitting(true);
       const data = await authApi.verifyTwoFactorLogin(twoFactorChallenge.tempToken, code);
       completeAuthenticatedLogin(data);
-    } catch (err: any) {
-      setFeedback({
-        type: 'error',
-        text: err.message || 'Código de verificación incorrecto o expirado.',
-      });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'Código de verificación incorrecto o expirado.') });
     } finally {
       setIsSubmitting(false);
     }
@@ -185,11 +184,8 @@ export default function LoginPage() {
       setTimeout(() => {
         router.replace(sanitizeNextPath(new URLSearchParams(window.location.search).get('next')) || '/');
       }, 1000);
-    } catch (err: any) {
-      setFeedback({
-        type: 'error',
-        text: err.message || 'Error al registrar usuario.',
-      });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'Error al registrar usuario.') });
     } finally {
       setIsSubmitting(false);
     }
@@ -203,8 +199,10 @@ export default function LoginPage() {
       </div>
 
       <Header />
+      <ChristmasHeaderLightsStrip />
 
       <main className="flex-1 relative overflow-hidden flex items-center justify-center px-5 sm:px-6 py-12 sm:py-16">
+        <ChristmasSnowOverlay density="light" />
         <img
           src="/images/cotton-craft-stack.jpg"
           alt="Fondo textil AMIAS Textile Studio"

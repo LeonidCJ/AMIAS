@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Camera, Eye, EyeOff, Loader2, MapPin, Plus, Trash2, Upload, X } from 'lucide-react';
 import { catalogApi, DeliveryShowcaseItem } from '../../lib/api';
+import { getErrorMessage } from '../../lib/utils/error-message';
 
 interface DeliveryShowcaseTabProps {
   authToken: string;
@@ -29,8 +30,8 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
       setLoading(true);
       const data = await catalogApi.getAdminDeliveryShowcase(authToken);
       setItems(Array.isArray(data) ? data : []);
-    } catch (err: any) {
-      onFeedback({ type: 'error', text: err?.message || 'No se pudo cargar la galería de entregas.' });
+    } catch (err: unknown) {
+      onFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo cargar la galería de entregas.') });
     } finally {
       setLoading(false);
     }
@@ -79,8 +80,8 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
       setLocation('');
       onFeedback({ type: 'success', text: 'Foto de entrega publicada en la portada.' });
       await loadItems();
-    } catch (err: any) {
-      onFeedback({ type: 'error', text: err?.message || 'Error al publicar foto de entrega.' });
+    } catch (err: unknown) {
+      onFeedback({ type: 'error', text: getErrorMessage(err, 'Error al publicar foto de entrega.') });
     } finally {
       setSubmitting(false);
     }
@@ -97,8 +98,8 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
         type: 'success',
         text: item.isActive ? 'Foto ocultada del inicio.' : 'Foto visible nuevamente en el inicio.',
       });
-    } catch (err: any) {
-      onFeedback({ type: 'error', text: err?.message || 'No se pudo actualizar visibilidad.' });
+    } catch (err: unknown) {
+      onFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo actualizar visibilidad.') });
     } finally {
       setBusyId(null);
     }
@@ -111,8 +112,8 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
       setItems((prev) => prev.filter((row) => row.id !== id));
       setConfirmDeleteId(null);
       onFeedback({ type: 'success', text: 'Foto eliminada de la galería.' });
-    } catch (err: any) {
-      onFeedback({ type: 'error', text: err?.message || 'No se pudo eliminar la fotografía.' });
+    } catch (err: unknown) {
+      onFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo eliminar la fotografía.') });
     } finally {
       setBusyId(null);
     }

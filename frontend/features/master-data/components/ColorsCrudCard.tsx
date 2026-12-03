@@ -3,12 +3,15 @@
 import React, { useState } from 'react';
 import { Plus, Edit3, Trash2, Check, X } from 'lucide-react';
 import { MasterColorDto, masterDataApi } from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/utils/error-message';
+import type { DeleteConfirmationRequest } from './TextileAttributesCrudPanel';
 
 interface ColorsCrudCardProps {
   authToken: string;
   colors: MasterColorDto[];
   onRefresh: () => Promise<void>;
   onNotify: (msg: { type: 'success' | 'error'; text: string }) => void;
+  onRequestDelete: (req: DeleteConfirmationRequest) => void;
 }
 
 export const ColorsCrudCard: React.FC<ColorsCrudCardProps> = ({
@@ -16,6 +19,7 @@ export const ColorsCrudCard: React.FC<ColorsCrudCardProps> = ({
   colors,
   onRefresh,
   onNotify,
+  onRequestDelete,
 }) => {
   const [showNew, setShowNew] = useState(false);
   const [name, setName] = useState('');
@@ -39,8 +43,8 @@ export const ColorsCrudCard: React.FC<ColorsCrudCardProps> = ({
       setShowNew(false);
       onNotify({ type: 'success', text: 'Color reactivo registrado en la paleta.' });
       await onRefresh();
-    } catch (err: any) {
-      onNotify({ type: 'error', text: err.message || 'No se pudo registrar el color.' });
+    } catch (err: unknown) {
+      onNotify({ type: 'error', text: getErrorMessage(err, 'No se pudo registrar el color.') });
     } finally {
       setBusy(false);
     }
@@ -53,24 +57,31 @@ export const ColorsCrudCard: React.FC<ColorsCrudCardProps> = ({
       setEditingId(null);
       onNotify({ type: 'success', text: 'Color actualizado correctamente.' });
       await onRefresh();
-    } catch (err: any) {
-      onNotify({ type: 'error', text: err.message || 'Error al actualizar color.' });
+    } catch (err: unknown) {
+      onNotify({ type: 'error', text: getErrorMessage(err, 'Error al actualizar color.') });
     } finally {
       setBusy(false);
     }
   };
 
-  const handleDelete = async (c: MasterColorDto) => {
-    try {
-      setBusy(true);
-      await masterDataApi.deleteColor(c.id, authToken);
-      onNotify({ type: 'success', text: `Color '${c.name}' eliminado.` });
-      await onRefresh();
-    } catch (err: any) {
-      onNotify({ type: 'error', text: err.message || 'El color está en uso.' });
-    } finally {
-      setBusy(false);
-    }
+  const requestDelete = (c: MasterColorDto) => {
+    onRequestDelete({
+      title: `¿Eliminar el color "${c.name}"?`,
+      description: 'Se eliminará permanentemente de la paleta textil y del personalizador. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar color',
+      onConfirm: async () => {
+        try {
+          setBusy(true);
+          await masterDataApi.deleteColor(c.id, authToken);
+          onNotify({ type: 'success', text: `Color '${c.name}' eliminado.` });
+          await onRefresh();
+        } catch (err: unknown) {
+          onNotify({ type: 'error', text: getErrorMessage(err, 'El color está en uso.') });
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   return (
@@ -136,7 +147,7 @@ export const ColorsCrudCard: React.FC<ColorsCrudCardProps> = ({
                 ) : (
                   <>
                     <button type="button" onClick={() => { setEditingId(c.id); setEditName(c.name); setEditHex(c.hexCode); }} className="p-1.5 text-neutral-600 hover:bg-neutral-100 rounded-lg cursor-pointer"><Edit3 className="w-4 h-4" /></button>
-                    <button type="button" disabled={busy} onClick={() => handleDelete(c)} className="p-1.5 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" disabled={busy} onClick={() => requestDelete(c)} aria-label={`Eliminar color ${c.name}`} className="p-1.5 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </>
                 )}
               </div>

@@ -11,6 +11,7 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { catalogApi, inventoryApi } from '../../../lib/api';
+import { getErrorMessage } from '../../../lib/utils/error-message';
 import {
   SalesSnapshotItem,
   triggerSalesDatasetJsonDownload,
@@ -57,10 +58,10 @@ export const SalesSnapshotsCalibrationSection: React.FC<
       setEvents(eventsData);
       if (eventsData[0]?.id) setSelectedEventId((prev) => prev || eventsData[0].id);
       setSnapshots(Array.isArray(snapshotsRes) ? snapshotsRes : snapshotsRes.snapshots || []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setLocalMsg({
         type: 'error',
-        text: err.message || 'No se pudieron sincronizar los snapshots históricos de ventas.',
+        text: getErrorMessage(err, 'No se pudieron sincronizar los snapshots históricos de ventas.'),
       });
     } finally {
       setLoading(false);
@@ -84,10 +85,10 @@ export const SalesSnapshotsCalibrationSection: React.FC<
       setLocalMsg(feedback);
       onNotify?.(feedback);
       await loadSnapshotsAndEvents();
-    } catch (err: any) {
+    } catch (err: unknown) {
       const feedback = {
         type: 'error' as const,
-        text: err.message || 'Error al congelar el snapshot de ventas.',
+        text: getErrorMessage(err, 'Error al congelar el snapshot de ventas.'),
       };
       setLocalMsg(feedback);
       onNotify?.(feedback);
@@ -117,10 +118,10 @@ export const SalesSnapshotsCalibrationSection: React.FC<
       };
       setLocalMsg(feedback);
       onNotify?.(feedback);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const feedback = {
         type: 'error' as const,
-        text: err.message || 'Error al exportar el dataset JSON de ventas.',
+        text: getErrorMessage(err, 'Error al exportar el dataset JSON de ventas.'),
       };
       setLocalMsg(feedback);
       onNotify?.(feedback);

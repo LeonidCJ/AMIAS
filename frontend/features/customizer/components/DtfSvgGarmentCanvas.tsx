@@ -3,6 +3,10 @@
 import React, { useId, useRef, useState } from 'react';
 import { Eye, EyeOff, RotateCcw, Download } from 'lucide-react';
 import {
+  ChristmasCardCornerHolly,
+  ChristmasSnowOverlay,
+} from '../../../components/holiday/ChristmasDecor';
+import {
   CustomizerColorOption,
   CustomizerCutOption,
   DtfArtworkAsset,
@@ -88,7 +92,9 @@ export const DtfSvgGarmentCanvas: React.FC<DtfSvgGarmentCanvasProps> = ({
   const showOverlayGuides = showGuides || dragging;
 
   return (
-    <div className="lg:col-span-6 bg-[#f7f7f7] border border-[#e8e8e8] rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+    <div className="lg:col-span-6 relative bg-[#f7f7f7] border border-[#e8e8e8] rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+      <ChristmasCardCornerHolly position="top-left" />
+      <ChristmasCardCornerHolly position="top-right" />
       <div className="flex items-center justify-between border-b border-[#e8e8e8] pb-3.5">
         <div className="inline-flex items-center bg-white border border-[#e8e8e8] p-1 rounded-full">
           <button
@@ -141,7 +147,8 @@ export const DtfSvgGarmentCanvas: React.FC<DtfSvgGarmentCanvasProps> = ({
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center py-2">
+      <div className="relative flex-1 flex flex-col items-center justify-center py-2 overflow-hidden rounded-2xl">
+        <ChristmasSnowOverlay density="light" />
         <svg
           ref={svgRef}
           viewBox="0 0 240 240"

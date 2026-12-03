@@ -10,6 +10,8 @@ import {
   RequestStatus,
   reviewProductRequest,
 } from '@/lib/api';
+import { getErrorMessage } from '@/lib/utils/error-message';
+import { ConfirmAlertDialog } from '@/components/ui/ConfirmAlertDialog';
 
 interface ProductRequestsTabProps {
   authToken: string;
@@ -35,6 +37,7 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ProductRequestItem | null>(null);
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
 
   const showToast = useCallback((msg: string, err = false) => {
@@ -55,8 +58,8 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
       setRequests(data.requests || []);
       setPendingCount(nextPending);
       onPendingCountChange?.(nextPending);
-    } catch (err: any) {
-      showToast(err.message || 'No pudimos cargar las solicitudes.', true);
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'No pudimos cargar las solicitudes.'), true);
     } finally {
       setLoading(false);
     }
@@ -73,21 +76,23 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
       await reviewProductRequest(id, { status, adminNote }, authToken);
       showToast(status === 'APPROVED' ? 'Solicitud aprobada y cliente notificado.' : 'Solicitud descartada.');
       await loadRequests();
-    } catch (err: any) {
-      showToast(err.message || 'No se pudo actualizar la solicitud.', true);
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'No se pudo actualizar la solicitud.'), true);
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    setBusyId(id);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setBusyId(deleteTarget.id);
     try {
-      await deleteProductRequest(id, authToken);
+      await deleteProductRequest(deleteTarget.id, authToken);
+      setDeleteTarget(null);
       showToast('Solicitud eliminada.');
       await loadRequests();
-    } catch (err: any) {
-      showToast(err.message || 'No se pudo eliminar.', true);
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'No se pudo eliminar.'), true);
     } finally {
       setBusyId(null);
     }
@@ -173,7 +178,7 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
                       <button
                         type="button"
                         disabled={busyId === item.id}
-                        onClick={() => handleDelete(item.id)}
+                        onClick={() => setDeleteTarget(item)}
                         title="Eliminar solicitud"
                         aria-label="Eliminar solicitud"
                         className="w-7 h-7 rounded-full text-neutral-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition cursor-pointer"
@@ -270,6 +275,15 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
           <span>{toast.msg}</span>
         </div>
       )}
+      <ConfirmAlertDialog
+        open={Boolean(deleteTarget)}
+        title={`¿Eliminar la solicitud "${deleteTarget?.requestedTitle || ''}"?`}
+        description="Esta sugerencia se borrará permanentemente del listado administrativo. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar solicitud"
+        loading={Boolean(deleteTarget && busyId === deleteTarget.id)}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </section>
   );
 }

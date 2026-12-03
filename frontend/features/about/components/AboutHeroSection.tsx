@@ -1,57 +1,93 @@
 import React from 'react';
+import { BrandImage } from '../../../components/ui/BrandImage';
 
-const STUDIO_SPECS = [
-  { value: '240g', label: 'Gramaje Real' },
-  { value: '300 DPI', label: 'DTF Industrial' },
-  { value: '2.8 cm', label: 'Cuello Rib 2×1' },
-  { value: '< 48h', label: 'Prioridad Show' },
+const MARQUEE_RIBBON_ITEMS = [
+  { label: 'Algodón Peruano 20/1 y 24/1', image: '/images/about-atelier-hero.jpg' },
+  { label: 'Gramaje Real 240g', image: '/images/polo-charcoal-studio.jpg' },
+  { label: 'Estampado DTF 300 DPI', image: '/images/polo-indigo-lookbook.jpg' },
+  { label: 'Cuello Rib 2.8 cm', image: '/images/lookbook-boxy-black.jpg' },
+  { label: 'Control por Lote', image: '/images/polo-olive-lookbook.jpg' },
+  { label: 'Despacho Pre-Show Lima', image: '/images/about-standard-tee.jpg' },
 ];
 
 export const AboutHeroSection: React.FC = () => {
   return (
-    <section className="w-full bg-[#121212] text-white overflow-hidden border-b border-[#C9A45C]/35 grid grid-cols-1 lg:grid-cols-12 items-stretch group">
-      <div className="lg:col-span-6 p-6 sm:p-12 lg:p-16 flex flex-col items-center justify-center text-center">
-        <div className="w-full max-w-lg mx-auto space-y-6">
-          <span className="animate-fade-up inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-[#E6C987] font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C9A45C]" />
-            <span>AMIAS TEXTILE STUDIO • LIMA, PERÚ</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C9A45C]" />
-          </span>
-
-          <h1 className="animate-fade-up animate-delay-100 font-display text-2xl sm:text-3xl lg:text-[2.2rem] font-semibold tracking-[-0.015em] leading-[1.12] text-white">
-            Indumentaria diseñada para resistir el show.
-          </h1>
-
-          <p className="animate-fade-up animate-delay-200 text-xs sm:text-sm text-neutral-300 leading-relaxed max-w-md mx-auto">
-            En AMIAS fusionamos algodón peruano peinado reactivo con patronaje Boxy de alto gramaje. Cada polo se corta bajo especificaciones anatómicas exactas, se estampa en DTF a 300 DPI a 165 °C y se prioriza según la fecha del evento.
-          </p>
-
-          <div className="animate-fade-up animate-delay-300 grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 border-t border-[#C9A45C]/25 text-center w-full">
-            {STUDIO_SPECS.map((spec) => (
-              <div key={spec.label} className="space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
-                <span className="text-base sm:text-lg font-semibold font-mono text-[#E6C987] block tabular-nums">
-                  {spec.value}
-                </span>
-                <span className="text-[10px] uppercase tracking-[0.14em] font-medium text-neutral-400 block">
-                  {spec.label}
-                </span>
-              </div>
-            ))}
+    <div>
+      <section className="w-full bg-white grid grid-cols-1 md:grid-cols-2 gap-[3px] border-b border-[#121212]">
+        <div className="relative min-h-[380px] sm:min-h-[460px] lg:min-h-[560px] overflow-hidden bg-[#121212] group">
+          <BrandImage
+            src="/images/about-atelier-hero.jpg"
+            alt="Taller textil AMIAS en concreto arquitectónico con perchero de polos Boxy Fit y mesa de corte"
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="animate-scale-in object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
+          <div className="relative z-10 h-full min-h-[380px] sm:min-h-[460px] lg:min-h-[560px] flex items-end pb-10 sm:pb-12 px-7 sm:px-10 lg:px-14">
+            <div className="animate-fade-up space-y-1.5 text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+              <h1 className="font-display text-xl sm:text-2xl lg:text-[1.75rem] font-bold uppercase tracking-[0.02em] leading-tight">
+                Nuestro Taller
+              </h1>
+              <a
+                href="#proceso-taller"
+                className="inline-block text-xs sm:text-[13px] font-medium text-white/95 hover:text-[#E6C987] underline underline-offset-4 decoration-white/65 hover:decoration-[#E6C987] transition"
+              >
+                Ver proceso en 4 etapas
+              </a>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="lg:col-span-6 relative min-h-[300px] sm:min-h-[400px] lg:min-h-[500px] overflow-hidden">
-        <img
-          src="/images/cotton-craft-stack.jpg"
-          alt="Polos en algodón peruano peinado reactivo negro, blanco óptico y beige crudo de AMIAS"
-          className="animate-scale-in w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-        />
-        <div className="absolute inset-x-0 bottom-0 bg-[#121212]/80 backdrop-blur-xs border-t border-[#C9A45C]/35 px-6 lg:px-10 py-3 flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-neutral-200">
-          <span>Algodón Peruano 20/1 y 24/1</span>
-          <span className="text-[#E6C987]">Control por Lote</span>
+        <div className="relative min-h-[380px] sm:min-h-[460px] lg:min-h-[560px] overflow-hidden bg-[#121212] group">
+          <BrandImage
+            src="/images/about-standard-tee.jpg"
+            alt="Polo Boxy Fit lavado carbón AMIAS sobre losa de concreto arquitectónico con luz natural"
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="animate-scale-in object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent pointer-events-none" />
+          <div className="relative z-10 h-full min-h-[380px] sm:min-h-[460px] lg:min-h-[560px] flex items-end pb-10 sm:pb-12 px-7 sm:px-10 lg:px-14">
+            <div className="animate-fade-up animate-delay-100 space-y-1.5 text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+              <span className="font-display text-xl sm:text-2xl lg:text-[1.75rem] font-bold uppercase tracking-[0.02em] leading-tight block">
+                Nuestro Estándar
+              </span>
+              <a
+                href="#tabla-tallas"
+                className="inline-block text-xs sm:text-[13px] font-medium text-white/95 hover:text-[#E6C987] underline underline-offset-4 decoration-white/65 hover:decoration-[#E6C987] transition"
+              >
+                Ver guía de tallas
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="marquee-pause bg-[#121212] text-white border-b border-[#C9A45C]/30 py-2.5 overflow-hidden">
+        <div className="animate-marquee flex items-center gap-8 sm:gap-12 whitespace-nowrap">
+          {[...MARQUEE_RIBBON_ITEMS, ...MARQUEE_RIBBON_ITEMS].map((item, idx) => (
+            <div
+              key={`${item.label}-${idx}`}
+              className="inline-flex items-center gap-3.5 sm:gap-4"
+            >
+              <div className="relative w-7 h-8 sm:w-8 sm:h-9 overflow-hidden bg-neutral-900 border border-white/15 shrink-0">
+                <BrandImage
+                  src={item.image}
+                  alt={item.label}
+                  fill
+                  sizes="36px"
+                  className="object-cover"
+                />
+              </div>
+              <span className="font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.05em] text-white">
+                {item.label}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 };

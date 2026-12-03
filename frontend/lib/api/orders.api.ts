@@ -139,7 +139,17 @@ export const ordersApi = {
     payload: { currentPassword: string; newEmail?: string; newPassword?: string; newPhone?: string },
     token: string,
   ) {
-    return apiRequest<{ message: string; accessToken: string; user: any }>(
+    return apiRequest<{
+      message: string;
+      accessToken: string;
+      user: {
+        id?: string;
+        email?: string;
+        customerName?: string | null;
+        customerPhone?: string | null;
+        role?: string;
+      };
+    }>(
       '/auth/account-credentials',
       {
         method: 'PATCH',
@@ -151,7 +161,18 @@ export const ordersApi = {
   },
 
   getMyNotifications(token: string) {
-    return apiRequest<{ unreadCount: number; notifications: any[] }>('/notifications/me', {
+    return apiRequest<{
+      unreadCount: number;
+      notifications: {
+        id: string;
+        title: string;
+        message: string;
+        type: string;
+        isRead: boolean;
+        orderId?: string | null;
+        createdAt: string;
+      }[];
+    }>('/notifications/me', {
       token,
       defaultErrorMessage: 'Error al obtener tus notificaciones.',
     });

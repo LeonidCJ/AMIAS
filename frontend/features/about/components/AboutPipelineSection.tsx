@@ -3,7 +3,7 @@ import { ShieldCheck, Scissors, Printer, PackageCheck } from 'lucide-react';
 
 export const AboutPipelineSection: React.FC = () => {
   return (
-    <section className="space-y-8">
+    <section id="proceso-taller" className="scroll-mt-24 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#e8e8e8] pb-4 gap-4">
         <div>
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-400 font-bold block">

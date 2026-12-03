@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { BrandImage } from '../ui/BrandImage';
 
 interface PoloRackGarmentVisualProps {
   hexColor: string;
@@ -28,12 +29,14 @@ export const PoloRackGarmentVisual: React.FC<PoloRackGarmentVisualProps> = ({
   if (isActive) {
     if (imageUrl && !imgBroken) {
       return (
-        <div className="w-[150px] sm:w-[168px] h-44 sm:h-48 lg:h-52 rounded-2xl overflow-hidden border border-[#C9A45C] bg-[#fafafa] shadow-[0_14px_24px_rgba(0,0,0,0.14)] transition-all duration-300">
-          <img
+        <div className="relative w-[150px] sm:w-[168px] h-44 sm:h-48 lg:h-52 rounded-2xl overflow-hidden border border-[#C9A45C] bg-[#fafafa] shadow-[0_14px_24px_rgba(0,0,0,0.14)] transition-all duration-300">
+          <BrandImage
             src={imageUrl}
             alt={name || 'Polo de concierto AMIAS'}
+            fill
+            sizes="168px"
             onError={() => setImgBroken(true)}
-            className="w-full h-full object-cover"
+            className="object-cover"
           />
         </div>
       );

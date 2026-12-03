@@ -1,6 +1,14 @@
 import { apiRequest } from './http-client';
+import type {
+  ConcertEventDto,
+  ConcertEventType,
+  ProductDto,
+  TextileColorDto,
+  TextileCutDto,
+  TextileSizeDto,
+} from '../types/domain.types';
 
-export type ConcertEventType = 'CONCERT' | 'SPECIAL_EVENT';
+export type { ConcertEventType };
 
 export interface CreateConcertEventPayload {
   name: string;
@@ -52,7 +60,7 @@ export interface CreateProductPayload {
 
 export const catalogApi = {
   getConcertEvents() {
-    return apiRequest<any[]>('/concert-events', {
+    return apiRequest<ConcertEventDto[]>('/concert-events', {
       defaultErrorMessage: 'Error al obtener la cartelera de conciertos.',
     });
   },
@@ -134,25 +142,25 @@ export const catalogApi = {
   },
 
   getProducts() {
-    return apiRequest<any[]>('/products', {
+    return apiRequest<ProductDto[]>('/products', {
       defaultErrorMessage: 'Error al obtener el catálogo de prendas.',
     });
   },
 
   getProductById(productId: string) {
-    return apiRequest<any>(`/products/${encodeURIComponent(productId)}`, {
+    return apiRequest<ProductDto>(`/products/${encodeURIComponent(productId)}`, {
       defaultErrorMessage: 'Error al obtener la ficha de la prenda.',
     });
   },
 
   getBestSellers(limit = 3) {
-    return apiRequest<any[]>(`/products/best-sellers?limit=${limit}`, {
+    return apiRequest<ProductDto[]>(`/products/best-sellers?limit=${limit}`, {
       defaultErrorMessage: 'Error al obtener los productos más vendidos.',
     });
   },
 
   createProduct(payload: CreateProductPayload, token: string) {
-    return apiRequest('/products', {
+    return apiRequest<{ product?: ProductDto; message?: string }>('/products', {
       method: 'POST',
       body: payload,
       token,
@@ -161,7 +169,7 @@ export const catalogApi = {
   },
 
   updateProduct(productId: string, payload: Partial<CreateProductPayload>, token: string) {
-    return apiRequest(`/products/${encodeURIComponent(productId)}`, {
+    return apiRequest<{ product?: ProductDto; message?: string }>(`/products/${encodeURIComponent(productId)}`, {
       method: 'PATCH',
       body: payload,
       token,
@@ -183,7 +191,7 @@ export const catalogApi = {
     token: string,
   ) {
     const body = typeof input === 'number' ? { discountPercent: input, promotionalPrice: null } : input;
-    return apiRequest<{ message: string; product: any }>(`/products/${productId}/discount`, {
+    return apiRequest<{ message: string; product: ProductDto }>(`/products/${productId}/discount`, {
       method: 'PATCH',
       body,
       token,
@@ -193,9 +201,9 @@ export const catalogApi = {
 
   getMasterData() {
     return apiRequest<{
-      colors: any[];
-      cuts: any[];
-      sizes: any[];
+      colors: TextileColorDto[];
+      cuts: TextileCutDto[];
+      sizes: TextileSizeDto[];
     }>('/master-data', {
       defaultErrorMessage: 'Error al cargar parámetros textiles maestros.',
     });

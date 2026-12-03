@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Camera, CheckCircle2, MapPin, ZoomIn, X, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, MapPin, ZoomIn, X } from 'lucide-react';
 import { catalogApi, DeliveryShowcaseItem } from '../../../lib/api';
+import { BrandImage } from '../../../components/ui/BrandImage';
 
 const FALLBACK_SHOWCASE: DeliveryShowcaseItem[] = [
   {
     id: 'fallback-1',
-    imageUrl: '/images/studio/black-tee-front.jpg',
+    imageUrl: '/images/polo-charcoal-studio.jpg',
     caption: 'Polo Boxy Fit Personalizado DTF · Entrega Express Lima',
     location: 'Miraflores, Lima',
     isActive: true,
@@ -18,7 +19,7 @@ const FALLBACK_SHOWCASE: DeliveryShowcaseItem[] = [
   },
   {
     id: 'fallback-2',
-    imageUrl: '/images/studio/white-tee-front.jpg',
+    imageUrl: '/images/polo-indigo-lookbook.jpg',
     caption: 'Edición Tour 2026 en Algodón 24/1 Reactivo · Listo para concierto',
     location: 'San Isidro, Lima',
     isActive: true,
@@ -28,7 +29,7 @@ const FALLBACK_SHOWCASE: DeliveryShowcaseItem[] = [
   },
   {
     id: 'fallback-3',
-    imageUrl: '/images/studio/beige-tee-side.jpg',
+    imageUrl: '/images/polo-olive-lookbook.jpg',
     caption: 'Pedido confirmado y embalado · Envío asegurado por Shalom',
     location: 'Arequipa · Shalom',
     isActive: true,
@@ -38,12 +39,19 @@ const FALLBACK_SHOWCASE: DeliveryShowcaseItem[] = [
   },
 ];
 
-export const HomeDeliveriesGallerySection: React.FC = () => {
-  const [items, setItems] = useState<DeliveryShowcaseItem[]>([]);
-  const [loading, setLoading] = useState(true);
+interface HomeDeliveriesGallerySectionProps {
+  initialItems?: DeliveryShowcaseItem[] | null;
+}
+
+export const HomeDeliveriesGallerySection: React.FC<HomeDeliveriesGallerySectionProps> = ({
+  initialItems = null,
+}) => {
+  const [items, setItems] = useState<DeliveryShowcaseItem[]>(initialItems ?? []);
+  const [loading, setLoading] = useState(initialItems === null);
   const [activeLightbox, setActiveLightbox] = useState<DeliveryShowcaseItem | null>(null);
 
   useEffect(() => {
+    if (initialItems !== null) return;
     let mounted = true;
     catalogApi
       .getDeliveryShowcase()
@@ -61,34 +69,27 @@ export const HomeDeliveriesGallerySection: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialItems]);
 
   const usingLivePhotos = items.length > 0;
   const visibleItems = (usingLivePhotos ? items : FALLBACK_SHOWCASE).slice(0, 6);
 
   return (
     <section className="max-w-[1440px] mx-auto px-6 lg:px-12 space-y-10">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#ececec] pb-6">
-        <div className="space-y-2 max-w-xl">
-          <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#9A7634] font-semibold">
-            <Camera className="w-3.5 h-3.5" />
-            <span>Evidencia Real de Despachos</span>
-          </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#121212]">
-            Nuestros pedidos en acción
-          </h2>
-          <p className="text-xs sm:text-sm text-[#555555] leading-relaxed">
-            Entregas verificadas a clientes en Lima y envíos a provincia por Shalom. Cada polo sale de taller inspeccionado en confección y estampado.
-          </p>
+      <div className="max-w-xl mx-auto text-center space-y-2.5">
+        <div className="flex items-center justify-center gap-3 text-[10px] font-mono uppercase tracking-[0.22em] text-[#9A7634] font-semibold">
+          <span className="w-6 h-px bg-[#C9A45C]/70" />
+          <span>Evidencia Real de Despachos</span>
+          <span className="w-6 h-px bg-[#C9A45C]/70" />
         </div>
 
-        <Link
-          href="/custom"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#121212] hover:bg-neutral-900 border border-[#121212] hover:border-[#C9A45C] text-white text-[11px] font-bold uppercase tracking-wider transition shrink-0 self-start md:self-auto"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-[#E6C987]" />
-          <span>Diseñar el Mío</span>
-        </Link>
+        <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#121212]">
+          Nuestros pedidos <span className="text-[#9A7634]">en acción</span>
+        </h2>
+
+        <p className="text-xs sm:text-sm text-neutral-500 leading-relaxed">
+          Entregas verificadas en Lima y envíos asegurados por Shalom a todo el Perú.
+        </p>
       </div>
 
       {loading && items.length === 0 ? (
@@ -106,10 +107,12 @@ export const HomeDeliveriesGallerySection: React.FC = () => {
               onClick={() => setActiveLightbox(entry)}
               className="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-[#f4f4f5] border border-[#e8e8e8] hover:border-[#C9A45C] text-left transition-all duration-300 shadow-xs hover:shadow-lg cursor-pointer"
             >
-              <img
+              <BrandImage
                 src={entry.imageUrl}
                 alt={entry.caption || 'Entrega verificada AMIAS'}
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
 
@@ -138,6 +141,16 @@ export const HomeDeliveriesGallerySection: React.FC = () => {
         </div>
       )}
 
+      <div className="flex justify-center pt-1">
+        <Link
+          href="/custom"
+          className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-[#d4d4d4] hover:border-[#121212] bg-white hover:bg-[#121212] text-[#121212] hover:text-white text-[11px] font-bold uppercase tracking-wider transition"
+        >
+          <span>Personalizar mi propio polo</span>
+          <ArrowRight className="w-3.5 h-3.5 text-[#9A7634] group-hover:text-[#E6C987] group-hover:translate-x-0.5 transition-all" />
+        </Link>
+      </div>
+
       {activeLightbox && (
         <div
           onClick={() => setActiveLightbox(null)}
@@ -148,10 +161,13 @@ export const HomeDeliveriesGallerySection: React.FC = () => {
             className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-[#222222]"
           >
             <div className="relative bg-[#121212] max-h-[72vh] flex items-center justify-center overflow-hidden">
-              <img
+              <BrandImage
                 src={activeLightbox.imageUrl}
                 alt={activeLightbox.caption || 'Entrega AMIAS'}
-                className="max-h-[72vh] w-auto object-contain"
+                width={1200}
+                height={1500}
+                sizes="(max-width: 768px) 95vw, 672px"
+                className="max-h-[72vh] w-auto h-auto object-contain"
               />
               <button
                 type="button"

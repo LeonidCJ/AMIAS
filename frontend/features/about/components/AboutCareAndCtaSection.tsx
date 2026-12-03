@@ -1,12 +1,17 @@
 import React from 'react';
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 interface AboutCareAndCtaSectionProps {
-  onNavigateCatalog: () => void;
-  onNavigateCustom: () => void;
+  catalogHref?: string;
+  customHref?: string;
+  onNavigateCatalog?: () => void;
+  onNavigateCustom?: () => void;
 }
 
 export const AboutCareAndCtaSection: React.FC<AboutCareAndCtaSectionProps> = ({
+  catalogHref = '/catalog',
+  customHref = '/custom',
   onNavigateCatalog,
   onNavigateCustom,
 }) => {
@@ -25,14 +30,24 @@ export const AboutCareAndCtaSection: React.FC<AboutCareAndCtaSectionProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onNavigateCatalog}
-          className="h-12 px-7 rounded-full bg-white text-[#121212] hover:bg-[#E6C987] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition cursor-pointer"
-        >
-          <span>Explorar Catálogo</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
+        {onNavigateCatalog ? (
+          <button
+            type="button"
+            onClick={onNavigateCatalog}
+            className="h-12 px-7 rounded-full bg-white text-[#121212] hover:bg-[#E6C987] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <span>Explorar Catálogo</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        ) : (
+          <Link
+            href={catalogHref}
+            className="h-12 px-7 rounded-full bg-white text-[#121212] hover:bg-[#E6C987] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition"
+          >
+            <span>Explorar Catálogo</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        )}
       </div>
 
       <div className="bg-[#f7f7f7] text-[#121212] border border-[#e8e8e8] hover:border-[#C9A45C] transition rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-between text-center gap-7">
@@ -48,14 +63,24 @@ export const AboutCareAndCtaSection: React.FC<AboutCareAndCtaSectionProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onNavigateCustom}
-          className="h-12 px-7 rounded-full bg-[#121212] text-white hover:bg-neutral-800 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition cursor-pointer"
-        >
-          <span>Ir a Personalizados</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
+        {onNavigateCustom ? (
+          <button
+            type="button"
+            onClick={onNavigateCustom}
+            className="h-12 px-7 rounded-full bg-[#121212] text-white hover:bg-neutral-800 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <span>Ir a Personalizados</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        ) : (
+          <Link
+            href={customHref}
+            className="h-12 px-7 rounded-full bg-[#121212] text-white hover:bg-neutral-800 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition"
+          >
+            <span>Ir a Personalizados</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        )}
       </div>
     </section>
   );
