@@ -76,14 +76,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
         </div>
 
         {activeImage && !imgBroken ? (
-          <BrandImage
-            src={activeImage}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            onError={() => setImgBroken(true)}
-            className="object-cover transition transform group-hover:scale-105 rounded-xl"
-          />
+          <>
+            <BrandImage
+              src={activeImage}
+              alt=""
+              fill
+              sizes="64px"
+              aria-hidden="true"
+              className="object-cover scale-110 blur-xl opacity-25 pointer-events-none select-none"
+            />
+            <BrandImage
+              src={activeImage}
+              alt={product.name}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              onError={() => setImgBroken(true)}
+              className="object-contain transition transform group-hover:scale-[1.03] rounded-xl"
+            />
+          </>
         ) : (
           <div className="w-28 h-36 bg-[#121212] text-white rounded-xl flex flex-col items-center justify-center p-3 text-center transition transform group-hover:scale-105 shadow-md">
             <span className="text-[9px] tracking-widest font-mono text-neutral-400 uppercase flex items-center gap-1">

@@ -45,7 +45,7 @@ export const GarmentGalleryColumn: React.FC<GarmentGalleryColumnProps> = ({
             type="button"
             onClick={onOpenLightbox}
             aria-label="Ampliar fotografía de la prenda"
-            className="relative block w-full aspect-[4/5] max-h-[600px] rounded-2xl overflow-hidden bg-[#171717] border border-white/10 group-hover:border-[#E6C987]/50 transition cursor-zoom-in text-left"
+            className="relative block w-full aspect-[4/5] max-h-[460px] rounded-2xl overflow-hidden bg-[#171717] border border-white/10 group-hover:border-[#E6C987]/50 transition cursor-zoom-in text-left"
           >
             <BrandImage
               src={displayImage}
@@ -105,7 +105,7 @@ export const GarmentGalleryColumn: React.FC<GarmentGalleryColumnProps> = ({
       )}
 
       {slides.length > 1 && (
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="flex flex-nowrap items-center gap-2 pt-0.5 pb-1.5 overflow-x-auto">
           {slides.map((slide, idx) => {
             const isSelected = idx === safeIdx;
             return (
@@ -113,7 +113,7 @@ export const GarmentGalleryColumn: React.FC<GarmentGalleryColumnProps> = ({
                 key={`${idx}-${slide.imageUrl.slice(0, 40)}`}
                 type="button"
                 onClick={() => onSelectPhotoIdx(idx)}
-                className={`relative w-14 h-16 rounded-xl overflow-hidden border transition cursor-pointer ${
+                className={`relative w-12 h-14 sm:w-14 sm:h-16 rounded-xl overflow-hidden border shrink-0 transition cursor-pointer bg-[#171717] ${
                   isSelected ? 'border-[#E6C987] ring-1 ring-[#E6C987]' : 'border-white/15 opacity-70 hover:opacity-100'
                 }`}
                 title={`${slide.label} (${idx + 1}/${slides.length})`}
@@ -123,7 +123,7 @@ export const GarmentGalleryColumn: React.FC<GarmentGalleryColumnProps> = ({
                   alt={`${productName} · ${slide.label} ${idx + 1}`}
                   fill
                   sizes="64px"
-                  className="object-cover"
+                  className="object-contain"
                 />
               </button>
             );

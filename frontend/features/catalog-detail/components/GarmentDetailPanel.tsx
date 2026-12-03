@@ -69,9 +69,9 @@ export const GarmentDetailPanel: React.FC<GarmentDetailPanelProps> = ({
   const effectivePrice = getEffectiveProductPrice(product.basePrice, product.discountPercent, product.promotionalPrice);
 
   return (
-    <div className="relative overflow-hidden bg-[#111111] text-white p-4 sm:p-10 lg:p-12 border border-[#262626] rounded-2xl sm:rounded-3xl shadow-xl">
+    <div className="relative overflow-hidden bg-[#111111] text-white p-4 sm:p-7 lg:p-9 border border-[#262626] rounded-2xl sm:rounded-3xl shadow-xl">
       <ChristmasSnowOverlay density="light" />
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
         <GarmentGalleryColumn
           productName={product.name}
           slides={gallerySlides}

@@ -18,7 +18,7 @@ export const RelatedProductsSection: React.FC<RelatedProductsSectionProps> = ({
   if (!products.length) return null;
 
   return (
-    <section className="pt-8 border-t border-[#eaeaea] space-y-5">
+    <section className="pt-6 border-t border-[#eaeaea] space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div className="space-y-1">
           <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#9A7634] font-semibold block">

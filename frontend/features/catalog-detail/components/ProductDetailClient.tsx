@@ -186,7 +186,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
   return (
     <StorefrontShell
       announcementText="Confección oficial AMIAS · Algodón reactivo 24/1"
-      mainClassName="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10 space-y-6 sm:space-y-8 flex-1 w-full"
+      mainClassName="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-5 sm:py-6 space-y-5 sm:space-y-6 flex-1 w-full"
       footerPadding="compact"
       overlays={
         <>
