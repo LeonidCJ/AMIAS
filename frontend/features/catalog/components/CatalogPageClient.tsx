@@ -7,8 +7,7 @@ import { StorefrontShell } from '../../../components/layout/StorefrontShell';
 import { ChristmasSnowOverlay } from '../../../components/holiday/ChristmasDecor';
 import { ProductCard } from '../../../components/catalog/ProductCard';
 import { CatalogFilterBar } from '../../../components/catalog/CatalogFilterBar';
-import {
-  CatalogCutFilterChips,
+import type {
   CatalogCutFilterKey,
   CatalogSortKey,
 } from '../../../components/catalog/CatalogCutFilterChips';
@@ -180,21 +179,18 @@ export const CatalogPageClient: React.FC<CatalogPageClientProps> = ({
         <CatalogFilterBar
           tours={tours}
           activeTourId={activeTourId}
+          activeCutKey={activeCutKey}
+          cutCounts={cutCounts}
+          sortKey={sortKey}
           searchQuery={searchQuery}
           discountedCount={discountedCount}
           permanentCount={permanentCount}
           specialEventsProductCount={specialEventsProductCount}
           filteredCount={filteredProducts.length}
           onSelectTour={setActiveTourId}
-          onChangeSearch={setSearchQuery}
-        />
-
-        <CatalogCutFilterChips
-          activeCutKey={activeCutKey}
-          counts={cutCounts}
-          sortKey={sortKey}
           onSelectCut={setActiveCutKey}
           onChangeSort={setSortKey}
+          onChangeSearch={setSearchQuery}
         />
 
         {loading && <ProductGridSkeleton count={8} />}

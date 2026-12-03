@@ -1,7 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarHeart, Check, ChevronDown, Filter, Music2, Search, Sparkles, X } from 'lucide-react';
+import { CalendarHeart, ChevronDown, Filter, Search, Sparkles, X } from 'lucide-react';
+import {
+  CatalogCutDropdown,
+  CatalogCutFilterKey,
+  CatalogSortDropdown,
+  CatalogSortKey,
+} from './CatalogCutFilterChips';
+import { CatalogTourDropdown } from './CatalogTourDropdown';
 
 export interface CatalogTourOption {
   id: string;
@@ -14,46 +21,47 @@ export interface CatalogTourOption {
 interface CatalogFilterBarProps {
   tours: CatalogTourOption[];
   activeTourId: string;
+  activeCutKey: CatalogCutFilterKey;
+  cutCounts: Record<CatalogCutFilterKey, number>;
+  sortKey: CatalogSortKey;
   searchQuery: string;
   discountedCount: number;
   permanentCount: number;
   specialEventsProductCount: number;
   filteredCount: number;
   onSelectTour: (tourId: string) => void;
+  onSelectCut: (cutKey: CatalogCutFilterKey) => void;
+  onChangeSort: (sortKey: CatalogSortKey) => void;
   onChangeSearch: (q: string) => void;
 }
 
 export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
   tours,
   activeTourId,
+  activeCutKey,
+  cutCounts,
+  sortKey,
   searchQuery,
   discountedCount,
   permanentCount,
   specialEventsProductCount,
   filteredCount,
   onSelectTour,
+  onSelectCut,
+  onChangeSort,
   onChangeSearch,
 }) => {
-  const [toursDropdownOpen, setToursDropdownOpen] = useState(false);
   const [specialDropdownOpen, setSpecialDropdownOpen] = useState(false);
-  const [tourFilter, setTourFilter] = useState('');
-  const toursRef = useRef<HTMLDivElement | null>(null);
   const specialRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
-      if (toursRef.current && !toursRef.current.contains(e.target as Node)) {
-        setToursDropdownOpen(false);
-      }
       if (specialRef.current && !specialRef.current.contains(e.target as Node)) {
         setSpecialDropdownOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setToursDropdownOpen(false);
-        setSpecialDropdownOpen(false);
-      }
+      if (e.key === 'Escape') setSpecialDropdownOpen(false);
     };
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('keydown', handleEsc);
@@ -65,11 +73,7 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
 
   const concertTours = tours.filter((t) => t.eventType !== 'SPECIAL_EVENT');
   const specialEvents = tours.filter((t) => t.eventType === 'SPECIAL_EVENT');
-  const activeConcertTour = concertTours.find((t) => t.id === activeTourId);
   const activeSpecialEvent = specialEvents.find((s) => s.id === activeTourId);
-  const visibleConcertTours = concertTours.filter((t) =>
-    t.name.toLowerCase().includes(tourFilter.trim().toLowerCase()),
-  );
 
   return (
     <div className="border-b border-[#e8e8e8] pb-3.5">
@@ -119,93 +123,11 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
             </button>
           )}
 
-          {concertTours.length > 0 && (
-            <div ref={toursRef} className="relative">
-              <button
-                type="button"
-                aria-expanded={toursDropdownOpen}
-                aria-haspopup="listbox"
-                onClick={() => setToursDropdownOpen((prev) => !prev)}
-                className={`h-8 sm:h-9 px-3 sm:px-3.5 rounded-full border transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                  activeConcertTour || toursDropdownOpen
-                    ? 'border-[#C9A45C] bg-[#121212] text-[#E6C987]'
-                    : 'border-[#e5e5e5] bg-[#fafafa] text-[#121212] hover:border-[#121212]'
-                }`}
-              >
-                <Music2 className="w-3 h-3 shrink-0" />
-                <span className="max-w-[130px] sm:max-w-[180px] truncate">
-                  {activeConcertTour ? activeConcertTour.name : `Giras (${concertTours.length})`}
-                </span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 shrink-0 transition-transform ${toursDropdownOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-
-              {toursDropdownOpen && (
-                <div className="absolute left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white border border-[#d4d4d4] rounded-2xl shadow-xl z-40 overflow-hidden">
-                  {concertTours.length > 5 && (
-                    <div className="p-2.5 border-b border-[#efefef] bg-[#fafafa]">
-                      <input
-                        type="text"
-                        value={tourFilter}
-                        onChange={(e) => setTourFilter(e.target.value)}
-                        placeholder="Filtrar gira o artista..."
-                        className="w-full px-3 py-1.5 bg-white border border-[#d4d4d4] rounded-xl text-xs font-normal focus:outline-none focus:border-[#121212]"
-                      />
-                    </div>
-                  )}
-
-                  <div className="max-h-64 overflow-y-auto divide-y divide-[#f3f3f3]">
-                    {activeConcertTour && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onSelectTour('all');
-                          setToursDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-xs font-semibold text-neutral-500 hover:text-[#121212] hover:bg-[#fafafa] transition cursor-pointer"
-                      >
-                        Ver todas las giras
-                      </button>
-                    )}
-
-                    {visibleConcertTours.length === 0 ? (
-                      <p className="p-4 text-center text-xs text-neutral-400 font-normal">
-                        Sin coincidencias.
-                      </p>
-                    ) : (
-                      visibleConcertTours.map((tour) => {
-                        const selected = activeTourId === tour.id;
-                        return (
-                          <button
-                            key={tour.id}
-                            type="button"
-                            onClick={() => {
-                              onSelectTour(tour.id);
-                              setToursDropdownOpen(false);
-                            }}
-                            className={`w-full text-left px-4 py-2.5 hover:bg-[#fafafa] transition cursor-pointer flex items-center justify-between gap-2 ${
-                              selected ? 'bg-amber-50/50 text-[#9A7634]' : 'text-[#121212]'
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <span className="text-xs font-semibold block truncate">{tour.name}</span>
-                              {tour.venue && (
-                                <span className="text-[11px] text-neutral-400 font-normal block truncate">
-                                  {tour.venue}
-                                </span>
-                              )}
-                            </div>
-                            {selected && <Check className="w-3.5 h-3.5 shrink-0 text-[#9A7634]" />}
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          <CatalogTourDropdown
+            tours={concertTours}
+            activeTourId={activeTourId}
+            onSelectTour={onSelectTour}
+          />
 
           {specialEventsProductCount > 0 && (
             <div ref={specialRef} className="relative">
@@ -263,10 +185,24 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
               )}
             </div>
           )}
+
+          <CatalogCutDropdown
+            activeCutKey={activeCutKey}
+            counts={cutCounts}
+            onSelectCut={onSelectCut}
+          />
+
+          <div className="lg:hidden">
+            <CatalogSortDropdown sortKey={sortKey} onChangeSort={onChangeSort} />
+          </div>
         </div>
 
         <div className="flex items-center gap-2.5 w-full lg:w-auto">
-          <div className="relative flex-1 lg:w-64">
+          <div className="hidden lg:block">
+            <CatalogSortDropdown sortKey={sortKey} onChangeSort={onChangeSort} />
+          </div>
+
+          <div className="relative flex-1 lg:w-60">
             <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
