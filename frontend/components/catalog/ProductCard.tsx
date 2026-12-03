@@ -62,19 +62,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
     >
       <ChristmasCardCornerHolly />
       <div className="relative bg-[#f7f7f7] aspect-[4/5] border border-[#f0f0f0] rounded-xl flex items-center justify-center overflow-hidden transition group-hover:border-[#C9A45C]/40">
-        <div className="absolute top-2.5 inset-x-2.5 z-10 flex items-start justify-between gap-2 pointer-events-none">
-          <span className="min-w-0 bg-[#121212]/90 backdrop-blur-sm border border-[#C9A45C]/40 text-white text-[9px] uppercase tracking-[0.12em] font-semibold px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 shadow-sm">
-            <Sparkles className="w-2.5 h-2.5 text-[#E6C987] shrink-0" />
-            <span className="truncate">{product.concertEvent?.name || 'Colección Estudio'}</span>
-          </span>
-
-          {discountPct > 0 && (
-            <span className="shrink-0 bg-[#121212] border border-[#C9A45C] text-[#E6C987] text-[10px] font-mono font-extrabold px-2 py-1 rounded-lg shadow-sm">
-              -{discountPct}%
-            </span>
-          )}
-        </div>
-
         {activeImage && !imgBroken ? (
           <>
             <BrandImage
@@ -104,6 +91,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
           </div>
         )}
 
+        {discountPct > 0 && (
+          <span className="absolute bottom-2.5 left-2.5 z-10 bg-[#121212]/90 border border-[#C9A45C] text-[#E6C987] text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-lg shadow-sm pointer-events-none">
+            -{discountPct}%
+          </span>
+        )}
+
         {totalPhotos > 1 && (
           <span className="absolute bottom-2.5 right-2.5 z-10 bg-[#121212]/80 backdrop-blur-sm border border-white/15 text-white text-[9px] font-mono font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 pointer-events-none">
             <Images className="w-2.5 h-2.5 text-[#E6C987]" />
@@ -113,6 +106,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
       </div>
 
       <div className="pt-3 px-1 space-y-1">
+        <span className="text-[10px] uppercase tracking-[0.14em] font-semibold text-[#9A7634] flex items-center gap-1">
+          <Sparkles className="w-2.5 h-2.5 shrink-0" />
+          <span className="truncate">{product.concertEvent?.name || 'Colección Estudio'}</span>
+        </span>
+
         <h3 className="text-xs font-bold uppercase tracking-wider text-[#121212] group-hover:underline">
           {product.name}
         </h3>

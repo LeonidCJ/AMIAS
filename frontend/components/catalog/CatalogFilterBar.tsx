@@ -207,7 +207,7 @@ export const CatalogFilterBar: React.FC<CatalogFilterBarProps> = ({
             </div>
           )}
 
-          {(specialEvents.length > 0 || specialEventsProductCount > 0) && (
+          {specialEventsProductCount > 0 && (
             <div ref={specialRef} className="relative">
               <button
                 type="button"

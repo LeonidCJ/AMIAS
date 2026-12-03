@@ -157,8 +157,11 @@ export const CatalogPageClient: React.FC<CatalogPageClientProps> = ({
             Catálogo de Conciertos
           </h1>
           <p className="text-xs text-neutral-300">
-            {activeConcertsCount} giras activas
-            {activeSpecialEventsCount > 0 ? ` · ${activeSpecialEventsCount} eventos especiales` : ''} · {products.length} prendas disponibles
+            {activeConcertsCount} {activeConcertsCount === 1 ? 'gira activa' : 'giras activas'}
+            {specialEventsProductCount > 0 && activeSpecialEventsCount > 0
+              ? ` · ${activeSpecialEventsCount} ${activeSpecialEventsCount === 1 ? 'evento especial' : 'eventos especiales'}`
+              : ''}{' '}
+            · {products.length} {products.length === 1 ? 'prenda disponible' : 'prendas disponibles'}
           </p>
           <div className="pt-1 flex justify-center">
             <button
