@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Search, Ruler, Sparkles, AlertCircle } from 'lucide-react';
 import { ordersApi } from '../../../lib/api';
 import { getErrorMessage } from '../../../lib/utils/error-message';
@@ -107,39 +108,39 @@ export default function CustomerHistoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white">
-      <div className="bg-[#121212] text-white text-[11px] tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2">
-        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white overflow-x-clip">
+      <div className="bg-[#121212] text-white text-[9.5px] sm:text-[11px] tracking-[0.06em] sm:tracking-[0.15em] uppercase text-center py-2 sm:py-2.5 px-3 sm:px-4 font-semibold flex items-center justify-center gap-1.5 sm:gap-2">
+        <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
         <span>SEGUIMIENTO DE PEDIDOS Y PATRONAJE ANATÓMICO HISTÓRICO • AMIAS</span>
       </div>
 
       <header className="border-b border-[#e8e8e8] bg-white sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
-          <div>
-            <span className="text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-3">
+          <Link href="/" className="text-left shrink-0">
+            <span className="text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none text-[#121212]">
               AMIAS
             </span>
-            <span className="text-[10px] tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">
+            <span className="text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">
               Textile Studio Lima
             </span>
-          </div>
-          <div className="text-xs uppercase font-semibold text-neutral-700 flex items-center gap-1.5">
-            <Ruler className="w-4 h-4 text-neutral-900" />
+          </Link>
+          <div className="text-[11px] sm:text-xs uppercase font-semibold text-neutral-700 flex items-center gap-1.5 text-right">
+            <Ruler className="w-4 h-4 text-neutral-900 shrink-0" />
             <span>Mis Medidas y Pedidos</span>
           </div>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-10 space-y-10">
-        <section className="bg-[#f6f6f6] border border-[#e8e8e8] rounded-3xl p-8 sm:p-12 space-y-4 shadow-sm">
-          <div className="space-y-1">
-            <span className="text-xs uppercase tracking-[0.25em] font-semibold text-neutral-500 block">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6 sm:space-y-10">
+        <section className="bg-[#f6f6f6] border border-[#e8e8e8] rounded-3xl p-5 sm:p-10 space-y-4 shadow-sm">
+          <div className="space-y-1.5 text-center sm:text-left">
+            <span className="text-[10px] sm:text-xs uppercase tracking-[0.2em] sm:tracking-[0.25em] font-semibold text-neutral-500 block">
               CONSULTA EN TIEMPO REAL • AMIAS STUDIO
             </span>
-            <h1 className="text-3xl font-bold uppercase tracking-tight text-[#121212]">
+            <h1 className="text-2xl sm:text-3xl font-bold uppercase tracking-tight text-[#121212]">
               Historial de Patronaje y Rastreo de Pedidos
             </h1>
-            <p className="text-xs text-neutral-600 leading-relaxed max-w-xl">
+            <p className="text-xs text-neutral-600 leading-relaxed max-w-xl mx-auto sm:mx-0">
               Ingresa tu número de teléfono registrado en WhatsApp para ver el estado de tu pedido en tiempo real y consultar tus medidas corporales de referencia.
             </p>
           </div>

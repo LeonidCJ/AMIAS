@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { generateWhatsAppOrderLink } from '../../../lib/utils/whatsapp-link';
+import { rotateImageDataUrl } from '../../../lib/utils/rotate-image';
 import { useStoreWhatsAppNumber } from '../../../lib/utils/store-contact';
 import { ordersApi, paymentsApi } from '../../../lib/api';
 import { useCart } from '../../cart/context/CartContext';
@@ -150,6 +151,17 @@ export function useCheckoutPage() {
     reader.readAsDataURL(selectedFile);
   };
 
+  const handleRotateVoucher = async (deltaDegrees: 90 | -90) => {
+    if (!voucherDataUrl || !voucherDataUrl.startsWith('data:image/')) return;
+    try {
+      const { dataUrl, file } = await rotateImageDataUrl(voucherDataUrl, deltaDegrees, voucherFile?.name || 'voucher.jpg', voucherFile?.type || 'image/jpeg');
+      setVoucherDataUrl(dataUrl);
+      setVoucherFile(file);
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'No se pudo rotar la imagen del voucher.');
+    }
+  };
+
   const handleSubmitCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -279,6 +291,7 @@ export function useCheckoutPage() {
     updateQuantity,
     removeItem,
     handleFileChange,
+    handleRotateVoucher,
     handleSubmitCheckout,
   };
 }

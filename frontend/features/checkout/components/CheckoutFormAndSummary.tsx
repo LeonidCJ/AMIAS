@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Upload, AlertCircle, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Upload, AlertCircle, ShieldCheck, ArrowRight, CheckCircle2, RotateCcw, RotateCw } from 'lucide-react';
 import { CartItem } from '../types/checkout.types';
 import { DeliverySelectorSection } from '../../../components/delivery/DeliverySelectorSection';
 import { DeliveryFormValues } from '../../../lib/delivery/delivery-policy';
@@ -29,6 +29,7 @@ export interface CheckoutFormAndSummaryProps {
   onChangeDeliveryForm: (next: DeliveryFormValues) => void;
   onChangeOperationCode: (val: string) => void;
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onRotateVoucher?: (deltaDegrees: 90 | -90) => void;
   onUpdateItemQuantity?: (index: number, nextQuantity: number) => void;
   onRemoveItem?: (index: number) => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -55,6 +56,7 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
   onChangeDeliveryForm,
   onChangeOperationCode,
   onFileChange,
+  onRotateVoucher,
   onUpdateItemQuantity,
   onRemoveItem,
   onSubmit,
@@ -208,6 +210,27 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
                   Se calculará la firma criptográfica SHA-256 en memoria para validar la constancia.
                 </span>
               </label>
+
+              {voucherDataUrl && voucherDataUrl.startsWith('data:image/') && onRotateVoucher && (
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-3 mt-3 border-t border-neutral-200">
+                  <button
+                    type="button"
+                    onClick={() => onRotateVoucher(-90)}
+                    className="h-8 px-3 rounded-full bg-white border border-neutral-300 hover:border-[#121212] text-[11px] font-semibold text-[#121212] inline-flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Girar izquierda</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRotateVoucher(90)}
+                    className="h-8 px-3 rounded-full bg-white border border-neutral-300 hover:border-[#121212] text-[11px] font-semibold text-[#121212] inline-flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <RotateCw className="w-3.5 h-3.5" />
+                    <span>Girar derecha</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

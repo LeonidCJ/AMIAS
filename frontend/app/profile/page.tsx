@@ -193,13 +193,13 @@ export default function ProfilePage() {
     sizes.find((s) => s.id === selectedSizeId) || profile.preferredSize || sizes[2];
 
   return (
-    <StorefrontShell mainClassName="max-w-7xl mx-auto px-6 lg:px-12 py-10 space-y-10 flex-1 w-full">
-        <div className="border-b border-[#e8e8e8] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <StorefrontShell mainClassName="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-6 sm:py-10 space-y-6 sm:space-y-10 flex-1 w-full">
+        <div className="border-b border-[#e8e8e8] pb-5 sm:pb-6 flex flex-col items-center text-center sm:flex-row sm:items-end sm:text-left justify-between gap-4">
           <div>
             <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-widest block font-bold">
               PORTAL PRIVADO DEL CLIENTE
             </span>
-            <h1 className="text-3xl font-bold uppercase tracking-tight text-[#121212] mt-0.5">
+            <h1 className="text-2xl sm:text-3xl font-bold uppercase tracking-tight text-[#121212] mt-0.5">
               Mi Perfil &amp; Pedidos
             </h1>
             <p className="text-xs text-neutral-500 mt-1">

@@ -63,8 +63,8 @@ export const ProfilePreferencesSubtabs: React.FC<ProfilePreferencesSubtabsProps>
 }) => {
   if (activeTab === 'sizing') {
     return (
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
-        <div>
+      <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
+        <div className="text-center sm:text-left">
           <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-widest block font-bold">
             PATRONAJE TEXTIL ANATÓMICO
           </span>
@@ -148,7 +148,7 @@ export const ProfilePreferencesSubtabs: React.FC<ProfilePreferencesSubtabsProps>
 
         <button
           onClick={() => onSavePreferences('sizing')}
-          className="btn-dawn-primary px-6 py-3 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+          className="btn-dawn-primary w-full sm:w-auto justify-center px-6 py-3 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
         >
           <Save className="w-4 h-4" />
           <span>Guardar Talla Predeterminada</span>
@@ -160,8 +160,8 @@ export const ProfilePreferencesSubtabs: React.FC<ProfilePreferencesSubtabsProps>
   if (activeTab === 'personal') {
     return (
       <div className="space-y-6">
-        <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
-          <h2 className="font-display text-lg sm:text-xl font-semibold text-[#121212]">
+        <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
+          <h2 className="font-display text-lg sm:text-xl font-semibold text-[#121212] text-center sm:text-left">
             Datos Personales
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-sans">
@@ -207,7 +207,7 @@ export const ProfilePreferencesSubtabs: React.FC<ProfilePreferencesSubtabsProps>
 
           <button
             onClick={() => onSavePreferences('personal')}
-            className="btn-dawn-primary px-6 py-3 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+            className="btn-dawn-primary w-full sm:w-auto justify-center px-6 py-3 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>Actualizar Datos</span>

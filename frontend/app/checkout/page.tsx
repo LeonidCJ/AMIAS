@@ -32,6 +32,7 @@ function CheckoutContent() {
     updateQuantity,
     removeItem,
     handleFileChange,
+    handleRotateVoucher,
     handleSubmitCheckout,
   } = useCheckoutPage();
 
@@ -65,6 +66,7 @@ function CheckoutContent() {
           onChangeDeliveryForm={setDeliveryForm}
           onChangeOperationCode={setOperationCode}
           onFileChange={handleFileChange}
+          onRotateVoucher={handleRotateVoucher}
           onUpdateItemQuantity={updateQuantity}
           onRemoveItem={removeItem}
           onSubmit={handleSubmitCheckout}

@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import {
   ExternalLink,
   Image as ImageIcon,
+  RefreshCcw,
   RotateCcw,
+  RotateCw,
   Upload,
   ZoomIn,
   ZoomOut,
@@ -53,6 +55,8 @@ export const ReceiptImageStage: React.FC<ReceiptImageStageProps> = ({
   onAttachLegacyImage,
 }) => {
   const [zoom, setZoom] = useState<number>(1);
+  const [rotation, setRotation] = useState<number>(0);
+  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
 
   const isRemoteHttp = Boolean(resolvedUrl && /^https?:\/\//i.test(resolvedUrl));
   const isRemotePdf =
@@ -68,8 +72,32 @@ export const ReceiptImageStage: React.FC<ReceiptImageStageProps> = ({
 
   const zoomIn = () => setZoom((prev) => Math.min(3, Number((prev + 0.5).toFixed(1))));
   const zoomOut = () => setZoom((prev) => Math.max(1, Number((prev - 0.5).toFixed(1))));
-  const resetZoom = () => setZoom(1);
+  const rotateLeft = () => setRotation((prev) => (prev + 270) % 360);
+  const rotateRight = () => setRotation((prev) => (prev + 90) % 360);
+  const resetView = () => {
+    setZoom(1);
+    setRotation(0);
+  };
   const toggleImageZoom = () => setZoom((prev) => (prev === 1 ? 2 : 1));
+
+  const isQuarterTurn = rotation % 180 !== 0;
+  const baseBox = 430;
+  const imageLayout = (() => {
+    if (!naturalSize || naturalSize.w === 0 || naturalSize.h === 0) {
+      return null;
+    }
+    const maxW = isQuarterTurn ? baseBox : 540;
+    const maxH = isQuarterTurn ? 540 : baseBox;
+    const fitScale = Math.min(maxW / naturalSize.w, maxH / naturalSize.h, 1);
+    const dispW = Math.round(naturalSize.w * fitScale * zoom);
+    const dispH = Math.round(naturalSize.h * fitScale * zoom);
+    return {
+      dispW,
+      dispH,
+      boxW: isQuarterTurn ? dispH : dispW,
+      boxH: isQuarterTurn ? dispW : dispH,
+    };
+  })();
 
   return (
     <div className="lg:col-span-7 bg-[#fafafa] border border-[#e5e5e5] rounded-2xl p-4 flex flex-col">
@@ -82,39 +110,65 @@ export const ReceiptImageStage: React.FC<ReceiptImageStageProps> = ({
         {hasDocument && (
           <div className="flex items-center gap-1.5 flex-wrap">
             {isDataImage && (
-              <div className="inline-flex items-center bg-white border border-[#d4d4d4] rounded-full p-0.5 shadow-2xs">
-                <button
-                  type="button"
-                  onClick={zoomOut}
-                  disabled={zoom <= 1}
-                  title="Alejar"
-                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#121212] hover:bg-[#f5f5f5] disabled:opacity-35 transition cursor-pointer"
-                >
-                  <ZoomOut className="w-3.5 h-3.5" />
-                </button>
-                <span className="px-2 text-[11px] font-mono font-semibold text-[#121212] tabular-nums min-w-[44px] text-center">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <button
-                  type="button"
-                  onClick={zoomIn}
-                  disabled={zoom >= 3}
-                  title="Acercar"
-                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#121212] hover:bg-[#f5f5f5] disabled:opacity-35 transition cursor-pointer"
-                >
-                  <ZoomIn className="w-3.5 h-3.5" />
-                </button>
-                {zoom > 1 && (
+              <>
+                <div className="inline-flex items-center bg-white border border-[#d4d4d4] rounded-full p-0.5 shadow-2xs">
                   <button
                     type="button"
-                    onClick={resetZoom}
-                    title="Restablecer zoom"
-                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#737373] hover:text-[#121212] hover:bg-[#f5f5f5] transition cursor-pointer"
+                    onClick={rotateLeft}
+                    title="Girar 90° a la izquierda"
+                    aria-label="Girar 90 grados a la izquierda"
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#121212] hover:bg-[#f5f5f5] transition cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
-                )}
-              </div>
+                  <span className="px-1.5 text-[11px] font-mono font-semibold text-[#121212] tabular-nums min-w-[34px] text-center">
+                    {rotation}°
+                  </span>
+                  <button
+                    type="button"
+                    onClick={rotateRight}
+                    title="Girar 90° a la derecha"
+                    aria-label="Girar 90 grados a la derecha"
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#121212] hover:bg-[#f5f5f5] transition cursor-pointer"
+                  >
+                    <RotateCw className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="inline-flex items-center bg-white border border-[#d4d4d4] rounded-full p-0.5 shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={zoomOut}
+                    disabled={zoom <= 1}
+                    title="Alejar"
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#121212] hover:bg-[#f5f5f5] disabled:opacity-35 transition cursor-pointer"
+                  >
+                    <ZoomOut className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="px-2 text-[11px] font-mono font-semibold text-[#121212] tabular-nums min-w-[44px] text-center">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={zoomIn}
+                    disabled={zoom >= 3}
+                    title="Acercar"
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#121212] hover:bg-[#f5f5f5] disabled:opacity-35 transition cursor-pointer"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                  </button>
+                  {(zoom > 1 || rotation !== 0) && (
+                    <button
+                      type="button"
+                      onClick={resetView}
+                      title="Restablecer zoom y rotación"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#737373] hover:text-[#121212] hover:bg-[#f5f5f5] transition cursor-pointer"
+                    >
+                      <RefreshCcw className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </>
             )}
 
             <button
@@ -140,20 +194,44 @@ export const ReceiptImageStage: React.FC<ReceiptImageStageProps> = ({
             zoom === 1 ? 'items-center justify-center' : 'items-start justify-start'
           }`}
         >
-          <img
-            src={resolvedUrl}
-            alt={`Voucher de pago ${orderNumber}`}
-            onClick={toggleImageZoom}
-            title={zoom === 1 ? 'Clic para ampliar 2x' : 'Clic para volver a 1x'}
+          <div
             style={
-              zoom === 1
-                ? { maxHeight: '440px', width: 'auto' }
-                : { height: `${Math.round(440 * zoom)}px`, maxWidth: 'none' }
+              imageLayout
+                ? { width: `${imageLayout.boxW}px`, height: `${imageLayout.boxH}px` }
+                : undefined
             }
-            className={`object-contain rounded-lg select-none m-auto transition-all duration-150 ${
-              zoom < 2 ? 'cursor-zoom-in' : 'cursor-zoom-out'
-            }`}
-          />
+            className="relative flex items-center justify-center shrink-0 m-auto"
+          >
+            <img
+              src={resolvedUrl}
+              alt={`Voucher de pago ${orderNumber}`}
+              onLoad={(e) => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth > 0 && naturalHeight > 0) {
+                  setNaturalSize({ w: naturalWidth, h: naturalHeight });
+                }
+              }}
+              onClick={toggleImageZoom}
+              title={zoom === 1 ? 'Clic para ampliar 2x' : 'Clic para volver a 1x'}
+              style={
+                imageLayout
+                  ? {
+                      width: `${imageLayout.dispW}px`,
+                      height: `${imageLayout.dispH}px`,
+                      maxWidth: 'none',
+                      transform: `rotate(${rotation}deg)`,
+                    }
+                  : {
+                      maxHeight: '430px',
+                      width: 'auto',
+                      transform: `rotate(${rotation}deg)`,
+                    }
+              }
+              className={`object-contain rounded-lg select-none transition-transform duration-150 ${
+                zoom < 2 ? 'cursor-zoom-in' : 'cursor-zoom-out'
+              }`}
+            />
+          </div>
         </div>
       ) : isDataPdf && resolvedUrl ? (
         <iframe
@@ -190,7 +268,7 @@ export const ReceiptImageStage: React.FC<ReceiptImageStageProps> = ({
 
       {isDataImage && (
         <p className="text-[11px] text-[#8a8a8a] mt-2.5 text-center">
-          Haz clic en la imagen para alternar el zoom o usa &ldquo;Abrir en pestaña&rdquo; para verla en tamaño completo.
+          Usa los botones de giro (90°), haz clic en la imagen para alternar el zoom o &ldquo;Abrir en pestaña&rdquo; para verla en tamaño completo.
         </p>
       )}
     </div>

@@ -44,11 +44,11 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
           return (
           <div
             key={activeOrder.id}
-            className="border border-[#e8e8e8] rounded-3xl p-6 lg:p-8 bg-white space-y-6 shadow-sm"
+            className="border border-[#e8e8e8] rounded-3xl p-4 sm:p-6 lg:p-8 bg-white space-y-5 sm:space-y-6 shadow-sm"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-2">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-base text-[#121212] font-mono">
                     {activeOrder.orderNumber}
                   </span>
@@ -206,7 +206,7 @@ export const ProfileOrdersSubtab: React.FC<ProfileOrdersSubtabProps> = ({
         </div>
       )}
 
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-4 shadow-sm">
+      <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-4 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#121212]">
             Historial de Pedidos
