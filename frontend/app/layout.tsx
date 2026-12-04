@@ -56,11 +56,18 @@ export const metadata: Metadata = {
     siteName: 'AMIAS Textile Studio',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: '/images/hero-boxy-studio.jpg',
+        alt: SITE_TITLE,
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
+    images: ['/images/hero-boxy-studio.jpg'],
   },
 };
 

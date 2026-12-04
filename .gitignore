@@ -4,6 +4,8 @@ dist/
 coverage/
 .next/
 frontend/.next/
+*.tsbuildinfo
+tests/load/results/
 
 # Environment variables
 .env

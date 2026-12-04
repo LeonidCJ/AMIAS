@@ -24,16 +24,22 @@ export class LoginUserUseCase {
   ) {}
 
   async execute(email: string, password: string): Promise<LoginResult> {
+    const invalidCredentialsMessage =
+      'Credenciales inválidas. Verifica tu correo y contraseña.';
     const user = await this.userRepository.findByEmail(email);
     if (!user) {
-      throw new UnauthorizedException(
-        'Credenciales inválidas. Verifica tu correo y contraseña o regístrate en la pestaña "Crear Cuenta".',
-      );
+      throw new UnauthorizedException(invalidCredentialsMessage);
     }
 
-    const isPasswordValid = await argon2.verify(user.passwordHash, password);
+    let isPasswordValid = false;
+    try {
+      isPasswordValid = await argon2.verify(user.passwordHash, password);
+    } catch {
+      isPasswordValid = false;
+    }
+
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Credenciales inválidas. Verifica tu correo y contraseña.');
+      throw new UnauthorizedException(invalidCredentialsMessage);
     }
 
     const securityRecord = await this.prisma.user.findUnique({

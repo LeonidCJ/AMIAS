@@ -5,6 +5,7 @@ import { PaymentMethodTab } from '../types/checkout.types';
 const ACCOUNT_HOLDER = 'ANA MARIA HUAMANI CALUA';
 const YAPE_PHONE_DISPLAY = '910 421 655';
 const YAPE_PHONE_RAW = '910421655';
+const YAPE_QR_IMAGE_URL = (process.env.NEXT_PUBLIC_YAPE_QR_URL || '').trim();
 const BCP_ACCOUNT = '19170436230005';
 const INTERBANK_CCI = '00219117043623000551';
 
@@ -17,6 +18,7 @@ const TAB_LABELS: { id: PaymentMethodTab; label: string }[] = [
 export const CheckoutPaymentMethodsBox: React.FC = () => {
   const [activePaymentTab, setActivePaymentTab] = useState<PaymentMethodTab>('yape');
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [qrImageError, setQrImageError] = useState(false);
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -45,15 +47,26 @@ export const CheckoutPaymentMethodsBox: React.FC = () => {
 
       <div className="p-6 sm:p-8 space-y-6">
         {activePaymentTab === 'yape' && (
-          <div className="flex flex-col sm:flex-row items-center gap-8">
-            <div className="w-44 h-44 bg-[#121212] text-white p-4 rounded-2xl flex flex-col items-center justify-center border border-[#C9A45C]/40 shadow-inner text-center shrink-0">
-              <QrCode className="w-24 h-24 text-[#E6C987]" />
-              <span className="text-[10px] uppercase font-bold tracking-widest mt-2 text-[#E6C987]">
-                YAPE OFICIAL AMIAS
-              </span>
-            </div>
+          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+            {YAPE_QR_IMAGE_URL && !qrImageError ? (
+              <div className="w-44 h-44 bg-white p-2 rounded-2xl flex items-center justify-center border border-[#C9A45C]/50 shadow-xs shrink-0 overflow-hidden">
+                <img
+                  src={YAPE_QR_IMAGE_URL}
+                  alt={`QR Yape oficial ${ACCOUNT_HOLDER}`}
+                  onError={() => setQrImageError(true)}
+                  className="w-full h-full object-contain rounded-xl"
+                />
+              </div>
+            ) : (
+              <div className="w-44 h-44 bg-[#121212] text-white p-4 rounded-2xl flex flex-col items-center justify-center border border-[#C9A45C]/40 shadow-inner text-center shrink-0">
+                <QrCode className="w-24 h-24 text-[#E6C987]" />
+                <span className="text-[10px] uppercase font-bold tracking-widest mt-2 text-[#E6C987]">
+                  YAPE OFICIAL AMIAS
+                </span>
+              </div>
+            )}
 
-            <div className="space-y-4 text-xs font-sans flex-1 w-full">
+            <div className="space-y-4 text-xs font-sans flex-1 w-full text-center sm:text-left">
               <div>
                 <span className="text-[10px] text-neutral-400 uppercase tracking-widest font-semibold block">
                   Titular de la cuenta
@@ -65,7 +78,7 @@ export const CheckoutPaymentMethodsBox: React.FC = () => {
                 <span className="text-[10px] text-neutral-400 uppercase tracking-widest font-semibold block">
                   Número Yape
                 </span>
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex items-center justify-center sm:justify-start gap-2 mt-1">
                   <span className="text-base font-mono font-bold text-[#121212]">
                     {YAPE_PHONE_DISPLAY}
                   </span>
