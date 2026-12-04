@@ -90,6 +90,15 @@ export class PrismaPaymentReceiptRepository implements PaymentReceiptRepository 
     return this.toDomain(record);
   }
 
+  async findByOperationCodeVariants(operationCodes: string[]): Promise<PaymentReceiptEntity | null> {
+    if (!operationCodes.length) return null;
+    const record = await this.prisma.paymentReceipt.findFirst({
+      where: { operationCode: { in: operationCodes } },
+    });
+    if (!record) return null;
+    return this.toDomain(record);
+  }
+
   async findByFileHash(fileHash: string): Promise<PaymentReceiptEntity | null> {
     const record = await this.prisma.paymentReceipt.findUnique({ where: { fileHash } });
     if (!record) return null;

@@ -13,6 +13,10 @@ import {
   PaymentReceiptRepository,
 } from '../../domain/payment-receipt.repository';
 import { PaymentReceiptEntity } from '../../domain/payment-receipt.entity';
+import {
+  buildOperationCodeLookupVariants,
+  normalizeOperationCode,
+} from '../../domain/operation-code.util';
 import { CloudinaryMediaService } from '../../../../core/storage/cloudinary-media.service';
 
 @Injectable()
@@ -51,15 +55,25 @@ export class UploadReceiptUseCase {
       throw new ConflictException('Esta orden ya tiene un comprobante registrado.');
     }
 
+    const normalizedOperationCode = normalizeOperationCode(operationCode);
+    if (normalizedOperationCode.length < 3) {
+      throw new BadRequestException(
+        'Ingresa un número de operación válido del voucher (mínimo 3 caracteres).',
+      );
+    }
+
     // 2. TR-024: Calculate in-memory SHA-256 cryptographic hash from file buffer
     const fileHash = crypto
       .createHash('sha256')
       .update(fileBuffer as unknown as Uint8Array)
       .digest('hex');
 
-    // 3. TR-025: Check duplicate operation code or file hash via repository port
+    // 3. TR-025: Check duplicate operation code (normalized + variants) or file hash
+    const opVariants = buildOperationCodeLookupVariants(operationCode, normalizedOperationCode);
     const [existingCode, existingHash] = await Promise.all([
-      this.paymentReceiptRepository.findByOperationCode(operationCode.trim()),
+      this.paymentReceiptRepository.findByOperationCodeVariants
+        ? this.paymentReceiptRepository.findByOperationCodeVariants(opVariants)
+        : this.paymentReceiptRepository.findByOperationCode(normalizedOperationCode),
       this.paymentReceiptRepository.findByFileHash(fileHash),
     ]);
 
@@ -91,13 +105,22 @@ export class UploadReceiptUseCase {
     const receiptEntity = new PaymentReceiptEntity(
       '',
       orderId,
-      operationCode.trim(),
+      normalizedOperationCode,
       fileHash,
       receiptUrl,
       new Date(),
     );
 
-    return this.paymentReceiptRepository.saveAndConfirmOrder(receiptEntity);
+    try {
+      return await this.paymentReceiptRepository.saveAndConfirmOrder(receiptEntity);
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        throw new ConflictException(
+          'Este comprobante o número de operación ya fue registrado en otro pedido.',
+        );
+      }
+      throw err;
+    }
   }
 
   async attachReceiptImageByOrderId(orderId: string, receiptDataUri: string) {

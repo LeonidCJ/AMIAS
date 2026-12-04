@@ -14,6 +14,7 @@ export interface PaymentReceiptRepository {
     fallbackHash: string,
   ): Promise<{ receiptUrl: string }>;
   findByOperationCode(operationCode: string): Promise<PaymentReceiptEntity | null>;
+  findByOperationCodeVariants?(operationCodes: string[]): Promise<PaymentReceiptEntity | null>;
   findByFileHash(fileHash: string): Promise<PaymentReceiptEntity | null>;
   findByOrderId(orderId: string): Promise<PaymentReceiptEntity | null>;
 }
