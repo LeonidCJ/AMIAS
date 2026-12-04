@@ -1,6 +1,6 @@
 export function normalizeOperationCode(raw: string): string {
   const trimmed = (raw || '').trim().toUpperCase();
-  const withoutPrefix = trimmed.replace(/^(?:OP(?:ERACION|ERACIÓN)?|N[°ºO.]?)\s*[:.#\-]*\s*/i, '');
+  const withoutPrefix = trimmed.replace(/^(?:OP(?:ERACION|ERACIÓN)?|N[°ºO.]?)\s*[:.#-]*\s*/i, '');
   return withoutPrefix.replace(/[\s\-_./#]+/g, '');
 }
 
