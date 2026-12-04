@@ -95,7 +95,7 @@ export default function AdminProductionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
+    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between overflow-x-clip">
       <AdminHeaderAndTabs
         activeTab={activeTab}
         userRole={userRole}
@@ -120,7 +120,7 @@ export default function AdminProductionPage() {
         onLogoClick={() => router.push('/admin/production')}
       />
 
-      <main className="max-w-7xl mx-auto px-6 lg:px-12 py-8 space-y-8 flex-1 w-full min-w-0">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-6 sm:py-8 space-y-6 sm:space-y-8 flex-1 w-full min-w-0">
         {error && (
           <ConnectionFallbackCard
             title="Error al cargar la consola del taller"
@@ -130,7 +130,7 @@ export default function AdminProductionPage() {
         )}
 
         {loading ? (
-          <div className="min-h-[600px] border border-[#e8e8e8] bg-white rounded-3xl p-6 lg:p-8 shadow-sm flex items-center justify-center">
+          <div className="min-h-[600px] border border-[#e8e8e8] bg-white rounded-3xl p-4 sm:p-6 lg:p-8 shadow-sm flex items-center justify-center">
             <BrandFullScreenLoader label="Cargando módulos del taller..." compact />
           </div>
         ) : (

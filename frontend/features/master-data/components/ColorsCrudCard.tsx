@@ -86,14 +86,14 @@ export const ColorsCrudCard: React.FC<ColorsCrudCardProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-3.5 sm:px-4 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-3">
         <p className="text-xs text-neutral-600">
           Paleta oficial de algodón reactivo disponible para catálogo, inventario y personalizador.
         </p>
         <button
           type="button"
           onClick={() => setShowNew((v) => !v)}
-          className="btn-dawn-primary px-4 py-2 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+          className="btn-dawn-primary w-full sm:w-auto justify-center px-4 py-2 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
         >
           {showNew ? <X className="w-3.5 h-3.5 text-amber-300" /> : <Plus className="w-3.5 h-3.5 text-amber-300" />}
           <span>{showNew ? 'Cerrar' : 'Nuevo Color'}</span>

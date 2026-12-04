@@ -121,8 +121,8 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
-        <div className="border-b border-[#f0f0f0] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
+        <div className="border-b border-[#f0f0f0] pb-4 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-3">
           <div className="space-y-1">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
               Portada Pública · Confianza
@@ -134,12 +134,12 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
               Las fotos activas se muestran automáticamente en «Nuestros pedidos en acción» de la página de inicio.
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-neutral-100 border border-[#e5e5e5] text-xs font-mono font-bold text-[#121212] self-start sm:self-auto">
+          <span className="px-3 py-1 rounded-full bg-neutral-100 border border-[#e5e5e5] text-xs font-mono font-bold text-[#121212] self-center sm:self-auto shrink-0">
             {items.filter((i) => i.isActive).length} visibles / {items.length} total
           </span>
         </div>
 
-        <form onSubmit={handleCreate} className="grid grid-cols-1 lg:grid-cols-12 gap-5 bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-5">
+        <form onSubmit={handleCreate} className="grid grid-cols-1 lg:grid-cols-12 gap-5 bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-4 sm:p-5">
           <div className="lg:col-span-4 space-y-2">
             <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-700">
               Fotografía del pedido *

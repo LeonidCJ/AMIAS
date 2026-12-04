@@ -26,8 +26,8 @@ export const EventsTab: React.FC<EventsTabProps> = ({
 }) => {
   return (
     <div className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-4">
+      <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
+        <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
               Calendario y Temporadas
@@ -42,7 +42,7 @@ export const EventsTab: React.FC<EventsTabProps> = ({
 
           <button
             onClick={onOpenCreateModal}
-            className="btn-dawn-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+            className="btn-dawn-primary w-full sm:w-auto justify-center px-5 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Registrar Evento</span>

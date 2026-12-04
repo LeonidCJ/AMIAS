@@ -83,7 +83,7 @@ export const GarmentDetailPanel: React.FC<GarmentDetailPanelProps> = ({
         />
 
         <div className="lg:col-span-6 space-y-6">
-          <div className="space-y-2">
+          <div className="space-y-2 text-center lg:text-left">
             <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#E6C987] block">
               {product.concertEvent?.name || 'Colección Estudio'}
             </span>
@@ -92,7 +92,7 @@ export const GarmentDetailPanel: React.FC<GarmentDetailPanelProps> = ({
               <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed pt-1">{product.description}</p>
             )}
 
-            <div className="pt-2 flex flex-wrap items-center gap-2.5">
+            <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
               <span className="inline-block bg-white/5 border border-[#C9A45C] text-[#E6C987] text-sm font-bold px-4 py-1.5 rounded-full font-mono tabular-nums">
                 {formatCurrencyPEN(effectivePrice)}
               </span>

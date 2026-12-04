@@ -75,7 +75,7 @@ export const HomeDeliveriesGallerySection: React.FC<HomeDeliveriesGallerySection
   const visibleItems = (usingLivePhotos ? items : FALLBACK_SHOWCASE).slice(0, 6);
 
   return (
-    <section className="max-w-[1440px] mx-auto px-6 lg:px-12 space-y-10">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 space-y-8 sm:space-y-10">
       <div className="max-w-xl mx-auto text-center space-y-2.5">
         <div className="flex items-center justify-center gap-3 text-[10px] font-mono uppercase tracking-[0.22em] text-[#9A7634] font-semibold">
           <span className="w-6 h-px bg-[#C9A45C]/70" />

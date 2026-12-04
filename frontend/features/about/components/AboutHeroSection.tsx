@@ -14,7 +14,7 @@ export const AboutHeroSection: React.FC = () => {
   return (
     <div>
       <section className="w-full bg-white grid grid-cols-1 md:grid-cols-2 gap-[3px] border-b border-[#121212]">
-        <div className="relative min-h-[380px] sm:min-h-[460px] lg:min-h-[560px] overflow-hidden bg-[#121212] group">
+        <div className="relative min-h-[320px] sm:min-h-[460px] lg:min-h-[560px] overflow-hidden bg-[#121212] group">
           <BrandImage
             src="/images/about-atelier-hero.jpg"
             alt="Taller textil AMIAS en concreto arquitectónico con perchero de polos Boxy Fit y mesa de corte"
@@ -24,7 +24,7 @@ export const AboutHeroSection: React.FC = () => {
             className="animate-scale-in object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
-          <div className="relative z-10 h-full min-h-[380px] sm:min-h-[460px] lg:min-h-[560px] flex items-end pb-10 sm:pb-12 px-7 sm:px-10 lg:px-14">
+          <div className="relative z-10 h-full min-h-[320px] sm:min-h-[460px] lg:min-h-[560px] flex items-end justify-center md:justify-start text-center md:text-left pb-9 sm:pb-12 px-6 sm:px-10 lg:px-14">
             <div className="animate-fade-up space-y-1.5 text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
               <h1 className="font-display text-xl sm:text-2xl lg:text-[1.75rem] font-bold uppercase tracking-[0.02em] leading-tight">
                 Nuestro Taller
@@ -39,7 +39,7 @@ export const AboutHeroSection: React.FC = () => {
           </div>
         </div>
 
-        <div className="relative min-h-[380px] sm:min-h-[460px] lg:min-h-[560px] overflow-hidden bg-[#121212] group">
+        <div className="relative min-h-[320px] sm:min-h-[460px] lg:min-h-[560px] overflow-hidden bg-[#121212] group">
           <BrandImage
             src="/images/about-standard-tee.jpg"
             alt="Polo Boxy Fit lavado carbón AMIAS sobre losa de concreto arquitectónico con luz natural"
@@ -49,7 +49,7 @@ export const AboutHeroSection: React.FC = () => {
             className="animate-scale-in object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent pointer-events-none" />
-          <div className="relative z-10 h-full min-h-[380px] sm:min-h-[460px] lg:min-h-[560px] flex items-end pb-10 sm:pb-12 px-7 sm:px-10 lg:px-14">
+          <div className="relative z-10 h-full min-h-[320px] sm:min-h-[460px] lg:min-h-[560px] flex items-end justify-center md:justify-start text-center md:text-left pb-9 sm:pb-12 px-6 sm:px-10 lg:px-14">
             <div className="animate-fade-up animate-delay-100 space-y-1.5 text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
               <span className="font-display text-xl sm:text-2xl lg:text-[1.75rem] font-bold uppercase tracking-[0.02em] leading-tight block">
                 Nuestro Estándar

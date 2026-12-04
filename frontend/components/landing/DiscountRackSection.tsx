@@ -102,7 +102,7 @@ export const DiscountRackSection: React.FC<DiscountRackSectionProps> = ({
 
   return (
     <section className="w-full space-y-10">
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-12 text-center space-y-2.5">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 text-center space-y-2.5">
         <span className="text-[10px] uppercase tracking-[0.22em] text-[#9A7634] font-semibold block">
           Oportunidades de Temporada
         </span>

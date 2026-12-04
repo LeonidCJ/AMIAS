@@ -118,8 +118,8 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ authToken }) => {
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-4">
+      <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
+        <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
               Permisos del taller

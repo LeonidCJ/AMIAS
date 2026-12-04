@@ -73,8 +73,8 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-4">
+      <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
+        <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
               Tienda online
@@ -89,7 +89,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
 
           <button
             onClick={onOpenCreateModal}
-            className="btn-dawn-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+            className="btn-dawn-primary w-full sm:w-auto justify-center px-5 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Agregar Nueva Prenda</span>
@@ -97,7 +97,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 w-full lg:max-w-md">
             <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -118,7 +118,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             {([
               ['all', `Todas (${products.length})`],
               ['discounted', `Con descuento (${discountedCount})`],

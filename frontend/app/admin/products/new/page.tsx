@@ -126,15 +126,15 @@ export default function NewProductAdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white">
+    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white overflow-x-clip">
       <header className="border-b border-[#e8e8e8] bg-white sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
-          <button onClick={() => router.push('/admin/production')} className="text-left cursor-pointer">
-            <span className="text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none">AMIAS</span>
-            <span className="text-[10px] tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">Textile Studio Lima</span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-3">
+          <button onClick={() => router.push('/admin/production')} className="text-left cursor-pointer shrink-0">
+            <span className="text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none">AMIAS</span>
+            <span className="text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">Textile Studio Lima</span>
           </button>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4 sm:gap-6">
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-neutral-100 border border-neutral-200 rounded-full text-xs font-semibold text-neutral-600 uppercase">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               <span>Alta de Prendas (ADMIN)</span>
@@ -153,7 +153,7 @@ export default function NewProductAdminPage() {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-6 py-10 space-y-8">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6 sm:space-y-8">
         <button
           onClick={() => router.push('/admin/production')}
           className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-600 hover:text-neutral-950 transition cursor-pointer"
@@ -162,12 +162,12 @@ export default function NewProductAdminPage() {
           <span>Volver a Consola de Taller</span>
         </button>
 
-        <div className="border-b border-[#e8e8e8] pb-4">
+        <div className="border-b border-[#e8e8e8] pb-4 text-center sm:text-left">
           <span className="text-[11px] uppercase tracking-widest font-bold text-neutral-400 block">
             MÓDULO 2 — PUBLICACIÓN DE PRENDAS
           </span>
-          <h1 className="text-2xl font-bold uppercase tracking-tight text-[#121212] flex items-center gap-2 mt-1">
-            <Package className="w-6 h-6 text-neutral-800" />
+          <h1 className="text-xl sm:text-2xl font-bold uppercase tracking-tight text-[#121212] flex items-center justify-center sm:justify-start gap-2 mt-1">
+            <Package className="w-5 h-5 sm:w-6 sm:h-6 text-neutral-800 shrink-0" />
             Publicar Nueva Prenda en Catálogo
           </h1>
         </div>
@@ -179,7 +179,7 @@ export default function NewProductAdminPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 border border-[#e8e8e8] p-8 rounded-2xl shadow-sm bg-white">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 border border-[#e8e8e8] p-4 sm:p-8 rounded-2xl shadow-sm bg-white">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div className="sm:col-span-2 space-y-1.5">
               <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 flex items-center gap-1.5">

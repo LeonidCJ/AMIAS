@@ -85,14 +85,14 @@ export const DtfCustomizerControlsPanel: React.FC<DtfCustomizerControlsPanelProp
   };
 
   return (
-    <div className="lg:col-span-6 bg-white border border-[#e8e8e8] rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#f0f0f0] pb-4">
+    <div className="lg:col-span-6 bg-white border border-[#e8e8e8] rounded-3xl p-4 sm:p-8 flex flex-col justify-between space-y-5 sm:space-y-6">
+      <div className="space-y-5 sm:space-y-6">
+        <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:justify-between sm:text-left gap-3 sm:gap-4 border-b border-[#f0f0f0] pb-4">
           <div className="space-y-1">
             <span className="text-[11px] uppercase tracking-[0.2em] font-bold text-[#9A7634] block">Estudio a Medida</span>
             <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">Prenda Personalizada DTF</h1>
           </div>
-          <div className="text-right">
+          <div className="text-center sm:text-right">
             <span className="inline-block bg-[#121212] text-[#E6C987] border border-[#C9A45C]/50 text-sm font-bold px-4 py-1.5 rounded-full font-mono tabular-nums">
               {formatCurrencyPEN(totalPrice)}
             </span>

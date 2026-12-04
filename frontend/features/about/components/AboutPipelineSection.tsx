@@ -3,8 +3,8 @@ import { ShieldCheck, Scissors, Printer, PackageCheck } from 'lucide-react';
 
 export const AboutPipelineSection: React.FC = () => {
   return (
-    <section id="proceso-taller" className="scroll-mt-24 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#e8e8e8] pb-4 gap-4">
+    <section id="proceso-taller" className="scroll-mt-24 space-y-6 sm:space-y-8">
+      <div className="flex flex-col items-center text-center sm:flex-row sm:items-end sm:text-left justify-between border-b border-[#e8e8e8] pb-4 gap-3 sm:gap-4">
         <div>
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-400 font-bold block">
             TRAZABILIDAD DE PRINCIPIO A FIN

@@ -120,12 +120,12 @@ export const AboutSizeChartSection: React.FC<AboutSizeChartSectionProps> = ({
       className={
         compact
           ? 'space-y-4 bg-white font-sans'
-          : 'scroll-mt-24 border-2 border-[#121212] rounded-3xl p-6 sm:p-10 space-y-7 bg-white shadow-sm'
+          : 'scroll-mt-24 border-2 border-[#121212] rounded-3xl p-4 sm:p-10 space-y-6 sm:space-y-7 bg-white shadow-sm'
       }
     >
       <div className="flex flex-col items-center text-center gap-4 border-b border-[#e8e8e8] pb-5">
         <div className="space-y-2 max-w-xl mx-auto">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF6EC] border border-[#E6C987]/70 text-[10px] font-mono uppercase tracking-[0.16em] text-[#8A6728] font-bold">
+          <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-[#FAF6EC] border border-[#E6C987]/70 text-[9.5px] sm:text-[10px] font-mono uppercase tracking-[0.11em] sm:tracking-[0.16em] text-[#8A6728] font-bold">
             <Ruler className="w-3 h-3 text-[#9A7634] shrink-0" />
             <span>TABLA OFICIAL AMIAS · 3 CORTES DISPONIBLES</span>
           </div>

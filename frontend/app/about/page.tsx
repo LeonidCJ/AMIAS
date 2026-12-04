@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <StorefrontShell mainClassName="flex-1 w-full pb-16 space-y-16">
+    <StorefrontShell mainClassName="flex-1 w-full pb-12 sm:pb-16 space-y-12 sm:space-y-16">
       <AboutHeroSection />
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-12 space-y-16">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 space-y-12 sm:space-y-16">
         <RevealOnScroll>
           <AboutPipelineSection />
         </RevealOnScroll>

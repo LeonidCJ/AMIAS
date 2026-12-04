@@ -150,14 +150,14 @@ export const HomePageClient: React.FC<HomePageClientProps> = ({
         }));
 
   return (
-    <StorefrontShell mainClassName="flex-1 space-y-20">
+    <StorefrontShell mainClassName="flex-1 space-y-14 sm:space-y-20">
       <LandingHeroSection />
 
       <RevealOnScroll>
         <DiscountRackSection initialProducts={allProducts} />
       </RevealOnScroll>
 
-      <section className="max-w-[1440px] mx-auto px-6 lg:px-12 space-y-10">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 space-y-8 sm:space-y-10">
         <RevealOnScroll>
           <div className="text-center space-y-2.5 max-w-xl mx-auto">
             <h2 className="font-display text-xl sm:text-2xl font-semibold uppercase tracking-[0.04em] text-[#121212]">
@@ -173,23 +173,31 @@ export const HomePageClient: React.FC<HomePageClientProps> = ({
               <div className="relative h-full group hover:-translate-y-1.5 transition-transform duration-300">
                 <ChristmasCardCornerHolly />
                 <article className="h-full bg-white border border-[#e8e8e8] rounded-2xl overflow-hidden flex flex-col justify-between group-hover:border-[#C9A45C] transition-all duration-300 shadow-xs group-hover:shadow-lg">
-                <Link href={card.href} className="relative block aspect-[3/4] bg-[#f4f4f5] overflow-hidden">
+                <Link href={card.href} className="relative block aspect-[4/5] bg-[#f4f4f5] overflow-hidden">
                   {card.soldUnits > 0 && (
-                    <span className="absolute top-3 left-3 z-10 bg-white/95 backdrop-blur-xs border border-[#e8e8e8] text-[#121212] text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg shadow-xs">
+                    <span className="absolute bottom-3 left-3 z-10 bg-white/95 backdrop-blur-xs border border-[#e8e8e8] text-[#121212] text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg shadow-xs">
                       #{card.rank} • {card.soldUnits} vendido{card.soldUnits === 1 ? '' : 's'}
                     </span>
                   )}
                   {card.discountPct > 0 && (
-                    <span className="absolute top-3 right-3 z-10 bg-[#121212] border border-[#C9A45C] text-[#E6C987] text-[10px] font-mono font-extrabold px-2.5 py-1 rounded-lg">
+                    <span className="absolute bottom-3 right-3 z-10 bg-[#121212] border border-[#C9A45C] text-[#E6C987] text-[10px] font-mono font-extrabold px-2.5 py-1 rounded-lg">
                       -{card.discountPct}%
                     </span>
                   )}
                   <BrandImage
                     src={card.image}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    aria-hidden="true"
+                    className="object-cover scale-110 blur-xl opacity-25 pointer-events-none select-none"
+                  />
+                  <BrandImage
+                    src={card.image}
                     alt={card.alt}
                     fill
                     sizes="(max-width: 640px) 100vw, 33vw"
-                    className="object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
+                    className="object-contain group-hover:scale-[1.03] transition-transform duration-700 ease-out"
                   />
                 </Link>
 
@@ -231,7 +239,7 @@ export const HomePageClient: React.FC<HomePageClientProps> = ({
         </div>
       </section>
 
-      <section className="max-w-[1440px] mx-auto px-6 lg:px-12">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 py-12 border-y border-[#e8e8e8] text-center">
           {QUALITY_PILLARS.map((pillar, index) => (
             <RevealOnScroll key={pillar.code} delayMs={index * 80}>

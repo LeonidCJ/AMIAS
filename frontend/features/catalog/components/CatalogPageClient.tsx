@@ -245,7 +245,7 @@ export const CatalogPageClient: React.FC<CatalogPageClientProps> = ({
 
               {specialSectionProducts.length > 0 && (
                 <div className="space-y-5 pt-4 border-t border-[#efefef]">
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                  <div className="flex flex-col items-center text-center sm:flex-row sm:items-end sm:text-left justify-between gap-2">
                     <div className="space-y-1">
                       <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-semibold block">
                         Temporadas y Festividades
@@ -257,7 +257,7 @@ export const CatalogPageClient: React.FC<CatalogPageClientProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveTourId('__special_events__')}
-                      className="text-xs font-semibold text-[#9A7634] hover:text-[#121212] transition self-start sm:self-auto cursor-pointer"
+                      className="text-xs font-semibold text-[#9A7634] hover:text-[#121212] transition self-center sm:self-auto cursor-pointer"
                     >
                       Ver solo eventos especiales ({specialSectionProducts.length}) →
                     </button>

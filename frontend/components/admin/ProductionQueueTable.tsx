@@ -142,8 +142,8 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-5 lg:p-6 bg-white rounded-3xl space-y-5 shadow-sm min-h-[600px]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-4">
+      <div className="border border-[#e8e8e8] p-4 sm:p-5 lg:p-6 bg-white rounded-3xl space-y-5 shadow-sm min-h-[600px]">
+        <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
               Cola del taller
@@ -156,7 +156,7 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 w-full sm:w-auto">
             {onOpenCleanupModal && (
               <button
                 type="button"
@@ -202,14 +202,14 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
             })}
           </div>
 
-          <span className="text-[11px] font-mono text-neutral-500 px-1">
+          <span className="text-[11px] font-mono text-neutral-500 px-1 text-center lg:text-right">
             Mostrando <strong className="text-[#121212]">{visibleQueue.length}</strong> de{' '}
             <strong className="text-[#121212]">{sortedQueue.length}</strong> registros
           </span>
         </div>
 
         {/* Mobile Cards View */}
-        <div className="lg:hidden max-h-[560px] overflow-y-auto pr-2 py-1">
+        <div className="lg:hidden max-h-[560px] overflow-y-auto pr-0 sm:pr-2 py-1">
           <div className="grid grid-cols-1 gap-4">
           {visibleQueue.length === 0 ? (
             <p className="p-8 text-center text-xs text-neutral-400 border border-dashed border-neutral-200 rounded-2xl">

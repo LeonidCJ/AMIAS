@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { BrandImage } from '../ui/BrandImage';
 import { ChristmasSantaSleigh, ChristmasSnowOverlay } from '../holiday/ChristmasDecor';
+import { CHRISTMAS_DECOR_ENABLED } from '../../lib/config/seasonal-theme';
 
 const MARQUEE_TOKENS = [
   'ALGODÓN PERUANO 24/1',
@@ -19,7 +20,11 @@ export const LandingHeroSection: React.FC = () => {
         <ChristmasSnowOverlay />
         <ChristmasSantaSleigh />
 
-        <div className="lg:col-span-6 relative p-6 sm:p-12 lg:p-16 flex flex-col items-center justify-center text-center bg-[radial-gradient(ellipse_at_top,rgba(201,164,92,0.14),transparent_60%)]">
+        <div
+          className={`lg:col-span-6 relative px-5 pb-10 sm:px-12 sm:pb-12 lg:p-16 flex flex-col items-center justify-center text-center bg-[radial-gradient(ellipse_at_top,rgba(201,164,92,0.14),transparent_60%)] ${
+            CHRISTMAS_DECOR_ENABLED ? 'pt-28 sm:pt-32 lg:pt-16' : 'pt-10 sm:pt-12 lg:pt-16'
+          }`}
+        >
           <div className="w-full max-w-md mx-auto space-y-6">
             <div className="space-y-3.5">
               <h1 className="animate-fade-up font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold tracking-[-0.02em] leading-[1.1] text-white">
@@ -59,7 +64,7 @@ export const LandingHeroSection: React.FC = () => {
             sizes="(max-width: 1024px) 100vw, 50vw"
             className="animate-scale-in object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
-          <div className="absolute inset-x-0 bottom-0 bg-[#121212]/80 backdrop-blur-xs border-t border-[#C9A45C]/35 px-6 lg:px-10 py-3 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.18em]">
+          <div className="absolute inset-x-0 bottom-0 bg-[#121212]/80 backdrop-blur-xs border-t border-[#C9A45C]/35 px-4 sm:px-6 lg:px-10 py-2.5 sm:py-3 flex items-center justify-between gap-2 text-[9.5px] sm:text-[11px] font-mono uppercase tracking-[0.08em] sm:tracking-[0.18em] whitespace-nowrap">
             <span className="text-[#E6C987] font-bold">Boxy Silhouette</span>
             <span className="text-neutral-300">Algodón Reactivo 240g</span>
           </div>

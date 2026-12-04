@@ -98,8 +98,8 @@ export const ConcertDeficitPredictorSection: React.FC<ConcertDeficitPredictorSec
   };
 
   return (
-    <div className="border border-[#e8e8e8] rounded-3xl p-6 lg:p-8 bg-white shadow-sm space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#f0f0f0] pb-4">
+    <div className="border border-[#e8e8e8] rounded-3xl p-4 sm:p-6 lg:p-8 bg-white shadow-sm space-y-5">
+      <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-4 border-b border-[#f0f0f0] pb-4">
         <div className="space-y-0.5">
           <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
             Estimación por aforo
@@ -115,7 +115,7 @@ export const ConcertDeficitPredictorSection: React.FC<ConcertDeficitPredictorSec
           type="button"
           onClick={fetchPrediction}
           disabled={loadingPrediction || !selectedEventId}
-          className="btn-dawn-secondary px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 self-start lg:self-auto cursor-pointer disabled:opacity-50"
+          className="btn-dawn-secondary px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 self-center sm:self-auto cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loadingPrediction ? 'animate-spin' : ''}`} />
           <span>Recalcular Balance</span>
@@ -208,8 +208,8 @@ export const ConcertDeficitPredictorSection: React.FC<ConcertDeficitPredictorSec
         </div>
       </div>
 
-      <div className="bg-white border border-[#e8e8e8] rounded-2xl p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white border border-[#e8e8e8] rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-3">
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#121212]">
               Tabla Reactiva de Balance: Demanda Empírica vs. Stock Físico
@@ -223,7 +223,7 @@ export const ConcertDeficitPredictorSection: React.FC<ConcertDeficitPredictorSec
             disabled={!canAutoFill || loadingPrediction || isPrefilling}
             onClick={handleAutoFillClick}
             title={!canAutoFill ? 'No existen quiebres proyectados para este evento' : 'Precargar tallas con déficit proyectado en el modal de lote'}
-            className={`text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl border inline-flex items-center gap-2 transition ${
+            className={`w-full sm:w-auto justify-center text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl border inline-flex items-center gap-2 transition ${
               canAutoFill && !isPrefilling
                 ? 'btn-dawn-primary border-[#121212] cursor-pointer shadow-sm active:scale-95'
                 : 'bg-neutral-200 text-neutral-400 cursor-not-allowed border-transparent'

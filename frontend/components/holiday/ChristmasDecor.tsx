@@ -141,8 +141,8 @@ export const ChristmasSantaSleigh: React.FC = () => {
   if (!CHRISTMAS_DECOR_ENABLED) return null;
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute top-14 sm:top-16 inset-x-0 h-16 z-20 overflow-hidden">
-      <div className="animate-santa-fly inline-flex items-center gap-2">
+    <div aria-hidden="true" className="pointer-events-none absolute top-9 sm:top-11 lg:top-14 inset-x-0 h-14 sm:h-16 z-20 overflow-hidden">
+      <div className="animate-santa-fly inline-flex items-center gap-2 scale-[0.82] sm:scale-100 origin-left">
         <svg width="176" height="48" viewBox="0 0 176 48" fill="none" className="drop-shadow-[0_0_10px_rgba(230,201,135,0.45)]">
           <circle cx="8" cy="24" r="1.5" fill="#FDE68A" className="animate-twinkle" />
           <circle cx="18" cy="20" r="1.8" fill="#FFFBEB" className="animate-twinkle-alt" />

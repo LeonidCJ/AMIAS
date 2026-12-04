@@ -136,7 +136,7 @@ export default function CustomizerPage() {
   return (
     <StorefrontShell
       announcementText="Estampado DTF a Medida • Tu Propio Diseño • Algodón Reactivo AMIAS"
-      mainClassName="max-w-[1440px] mx-auto px-6 lg:px-12 py-10 flex-1 w-full"
+      mainClassName="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-6 sm:py-10 flex-1 w-full"
       footerPadding="compact"
       overlays={
         <>
@@ -154,7 +154,7 @@ export default function CustomizerPage() {
         </>
       }
     >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-stretch">
           <DtfSvgGarmentCanvas
             cut={selectedCut}
             color={selectedColor}

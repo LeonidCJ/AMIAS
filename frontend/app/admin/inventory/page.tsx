@@ -45,40 +45,41 @@ export default function AdminInventoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between">
-      <div className="bg-[#121212] text-white text-[11px] tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2 border-b border-neutral-800">
-        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+    <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between overflow-x-clip">
+      <div className="bg-[#121212] text-white text-[9.5px] sm:text-[11px] tracking-[0.06em] sm:tracking-[0.15em] uppercase text-center py-2 sm:py-2.5 px-3 sm:px-4 font-semibold flex items-center justify-center gap-1.5 sm:gap-2 border-b border-neutral-800">
+        <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
         <span>CONSOLA DE ALMACÉN TEXTIL AMIAS • CONTROL DE STOCK, PREDICCIÓN &amp; LOTES ACID</span>
       </div>
 
       <header className="border-b border-[#e8e8e8] bg-white sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
             <button
               onClick={() => router.push('/admin/production?tab=stock')}
-              className="p-2 border border-neutral-200 hover:border-black rounded-xl text-neutral-600 hover:text-black transition cursor-pointer"
+              className="p-2 border border-neutral-200 hover:border-black rounded-xl text-neutral-600 hover:text-black transition cursor-pointer shrink-0"
               title="Volver al Panel Operativo"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <button onClick={() => router.push('/admin/production')} className="text-left cursor-pointer">
-              <span className="text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none">AMIAS</span>
-              <span className="text-[10px] tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">
+            <button onClick={() => router.push('/admin/production')} className="text-left cursor-pointer shrink-0">
+              <span className="text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none">AMIAS</span>
+              <span className="text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">
                 Textile Studio Lima
               </span>
             </button>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <button
               onClick={() => {
                 setPrefilledBatchData(null);
                 setShowRegisterBatchModal(true);
               }}
-              className="btn-dawn-primary px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+              className="btn-dawn-primary px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
             >
-              <Layers className="w-3.5 h-3.5 text-amber-300" />
-              <span>Registrar Ingreso de Lote</span>
+              <Layers className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span className="sm:hidden">Lote</span>
+              <span className="hidden sm:inline">Registrar Ingreso de Lote</span>
             </button>
 
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-neutral-100 border border-neutral-200 rounded-full text-xs font-semibold text-neutral-600 uppercase">
@@ -97,7 +98,7 @@ export default function AdminInventoryPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 lg:px-12 py-10 space-y-8 flex-1 w-full">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-6 sm:py-10 space-y-6 sm:space-y-8 flex-1 w-full min-w-0">
         {feedback && (
           <div
             className={`p-4 border text-xs font-semibold flex items-center gap-2 rounded-2xl ${

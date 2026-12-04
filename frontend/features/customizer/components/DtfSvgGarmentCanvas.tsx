@@ -92,10 +92,10 @@ export const DtfSvgGarmentCanvas: React.FC<DtfSvgGarmentCanvasProps> = ({
   const showOverlayGuides = showGuides || dragging;
 
   return (
-    <div className="lg:col-span-6 relative bg-[#f7f7f7] border border-[#e8e8e8] rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+    <div className="lg:col-span-6 relative bg-[#f7f7f7] border border-[#e8e8e8] rounded-3xl p-4 sm:p-8 flex flex-col justify-between space-y-5 sm:space-y-6">
       <ChristmasCardCornerHolly position="top-left" />
       <ChristmasCardCornerHolly position="top-right" />
-      <div className="flex items-center justify-between border-b border-[#e8e8e8] pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8e8e8] pb-3.5">
         <div className="inline-flex items-center bg-white border border-[#e8e8e8] p-1 rounded-full">
           <button
             type="button"
@@ -152,7 +152,7 @@ export const DtfSvgGarmentCanvas: React.FC<DtfSvgGarmentCanvasProps> = ({
         <svg
           ref={svgRef}
           viewBox="0 0 240 240"
-          className="w-72 h-72 sm:w-80 sm:h-80 drop-shadow-md select-none transition-colors duration-300"
+          className="w-64 h-64 sm:w-80 sm:h-80 drop-shadow-md select-none transition-colors duration-300"
           role="img"
           aria-label={`Prenda ${cut.name} vista ${side === 'front' ? 'frontal' : 'espalda'}`}
         >

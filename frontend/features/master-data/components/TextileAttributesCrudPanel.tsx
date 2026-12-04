@@ -70,8 +70,8 @@ export const TextileAttributesCrudPanel: React.FC<{ authToken: string }> = ({ au
 
   return (
     <section className="space-y-6 font-sans">
-      <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
-        <div className="border-b border-[#f0f0f0] pb-4 space-y-0.5">
+      <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
+        <div className="border-b border-[#f0f0f0] pb-4 space-y-0.5 text-center sm:text-left">
           <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
             Catálogo técnico &amp; Tarifario
           </span>
@@ -92,7 +92,7 @@ export const TextileAttributesCrudPanel: React.FC<{ authToken: string }> = ({ au
                 setSubTab(t.key);
                 setMsg(null);
               }}
-              className={`h-10 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap ${
+              className={`h-10 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition cursor-pointer whitespace-nowrap ${
                 subTab === t.key ? 'bg-[#121212] text-white shadow-xs' : 'text-neutral-600 hover:text-[#121212] hover:bg-white/60'
               }`}
             >

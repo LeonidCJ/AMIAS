@@ -63,18 +63,18 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
 
   return (
     <>
-      <div className="bg-[#121212] text-white text-[11px] tracking-[0.15em] uppercase text-center py-2.5 px-4 font-semibold flex items-center justify-center gap-2 border-b border-neutral-800">
-        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+      <div className="bg-[#121212] text-white text-[9.5px] sm:text-[11px] tracking-[0.06em] sm:tracking-[0.15em] uppercase text-center py-2 sm:py-2.5 px-3 sm:px-4 font-semibold flex items-center justify-center gap-1.5 sm:gap-2 border-b border-neutral-800">
+        <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
         <span>CONSOLA OPERATIVA TALLER AMIAS • GESTIÓN DE PRODUCCIÓN &amp; CONCIERTOS</span>
       </div>
 
       <header className="border-b border-[#e8e8e8] bg-white sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4">
           <button onClick={onLogoClick} className="text-left cursor-pointer shrink-0">
-            <span className="text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none text-[#121212]">
+            <span className="text-xl sm:text-2xl font-extrabold tracking-[-0.04em] uppercase block leading-none text-[#121212]">
               AMIAS
             </span>
-            <span className="text-[10px] tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">
+            <span className="text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.25em] text-neutral-400 uppercase font-sans mt-1 block">
               Textile Studio Lima
             </span>
           </button>
@@ -118,7 +118,7 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-2 w-60 bg-white border border-[#d4d4d4] rounded-2xl shadow-xl z-50 overflow-hidden py-1.5">
+                <div className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-2rem)] bg-white border border-[#d4d4d4] rounded-2xl shadow-xl z-50 overflow-hidden py-1.5">
                   <div className="px-4 py-2.5 border-b border-[#efefef]">
                     <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block">
                       Sesión activa · {userRole}
@@ -204,7 +204,7 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-6 lg:px-12 pt-8 w-full min-w-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-5 sm:pt-8 w-full min-w-0">
         <div className="border-b border-[#e8e8e8] pb-4">
           <div className="flex items-center gap-1.5 overflow-x-auto lg:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs uppercase tracking-wider font-bold p-1.5 bg-neutral-100 rounded-2xl border border-[#e8e8e8] w-full">
             {isAdminManager && (

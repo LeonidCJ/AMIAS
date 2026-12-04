@@ -60,13 +60,13 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
   onSubmit,
 }) => {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-      <div className="lg:col-span-7 space-y-8">
-        <div>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+      <div className="lg:col-span-7 space-y-6 sm:space-y-8">
+        <div className="text-center sm:text-left">
           <span className="text-xs uppercase tracking-[0.2em] font-bold text-neutral-400 block">
             PASO 1 DE 2 — PAGO DIRECTO
           </span>
-          <h1 className="text-2xl font-bold uppercase tracking-tight text-[#121212] mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold uppercase tracking-tight text-[#121212] mt-1">
             Métodos de Pago Disponibles
           </h1>
           <p className="text-xs text-neutral-500 mt-1">
@@ -76,13 +76,13 @@ export const CheckoutFormAndSummary: React.FC<CheckoutFormAndSummaryProps> = ({
 
         <CheckoutPaymentMethodsBox />
 
-        <form onSubmit={onSubmit} className="space-y-6 border border-[#e8e8e8] p-6 sm:p-8 bg-white rounded-2xl shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <form onSubmit={onSubmit} className="space-y-6 border border-[#e8e8e8] p-4 sm:p-8 bg-white rounded-2xl shadow-sm">
+          <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left justify-between gap-3">
             <div>
               <span className="text-xs uppercase tracking-[0.2em] font-bold text-neutral-400 block">
                 PASO 2 DE 2 — REGISTRO Y VOUCHER
               </span>
-              <h2 className="text-xl font-bold uppercase text-[#121212] mt-0.5">
+              <h2 className="text-lg sm:text-xl font-bold uppercase text-[#121212] mt-0.5">
                 Datos del Cliente y Comprobante
               </h2>
             </div>

@@ -101,13 +101,13 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
   const filtered = filter === 'ALL' ? requests : requests.filter((r) => r.status === filter);
 
   return (
-    <section className="rounded-3xl border border-[#e8e8e8] bg-white p-6 lg:p-8 min-h-[600px] space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e8e8e8] pb-5">
+    <section className="rounded-3xl border border-[#e8e8e8] bg-white p-4 sm:p-6 lg:p-8 min-h-[600px] space-y-6">
+      <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-4 border-b border-[#e8e8e8] pb-5">
         <div className="space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7634] flex items-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7634] flex items-center justify-center sm:justify-start gap-1.5">
             <Sparkles className="w-3.5 h-3.5" /> Sugerencias del Storefront
           </span>
-          <h2 className="font-serif text-2xl font-bold text-[#121212]">
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#121212]">
             Solicitudes de Cortes y Colores
           </h2>
           <p className="text-xs text-neutral-500">
@@ -115,7 +115,7 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#fafafa] border border-[#e8e8e8] p-1 rounded-2xl">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 bg-[#fafafa] border border-[#e8e8e8] p-1 rounded-2xl w-full sm:w-auto">
           {([
             ['ALL', `Todas (${requests.length})`],
             ['PENDING', `Pendientes (${pendingCount})`],

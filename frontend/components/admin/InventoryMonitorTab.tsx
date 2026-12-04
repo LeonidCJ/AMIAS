@@ -113,8 +113,8 @@ export const InventoryMonitorTab: React.FC<InventoryMonitorTabProps> = ({
   }, [fetchStockMonitor, refreshSignal]);
 
   return (
-    <div className="border border-[#e8e8e8] p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm font-sans">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#f0f0f0] pb-4 gap-4">
+    <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm font-sans">
+      <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
         <div className="space-y-0.5">
           <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
             Inventario físico
@@ -127,11 +127,11 @@ export const InventoryMonitorTab: React.FC<InventoryMonitorTabProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={fetchStockMonitor}
-            className="btn-dawn-secondary px-4 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+            className="btn-dawn-secondary px-4 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Actualizar Stock</span>
@@ -140,7 +140,7 @@ export const InventoryMonitorTab: React.FC<InventoryMonitorTabProps> = ({
           <button
             type="button"
             onClick={onOpenRegisterBatchModal}
-            className="btn-dawn-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer shadow-sm"
+            className="btn-dawn-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
           >
             <Plus className="w-4 h-4 text-amber-300" />
             <span>Registrar Ingreso de Lote</span>
@@ -150,8 +150,8 @@ export const InventoryMonitorTab: React.FC<InventoryMonitorTabProps> = ({
 
       <InventoryKpiCards summary={summary} />
 
-      <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
+      <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
             <Filter className="w-3.5 h-3.5" />
             <span>Filtrar Monitor:</span>
@@ -160,7 +160,7 @@ export const InventoryMonitorTab: React.FC<InventoryMonitorTabProps> = ({
           <select
             value={filterCutId}
             onChange={(e) => setFilterCutId(e.target.value)}
-            className="px-3 py-2 border border-[#cccccc] rounded-xl bg-white text-xs font-semibold focus:outline-none focus:border-[#121212]"
+            className="w-full sm:w-auto px-3 py-2 border border-[#cccccc] rounded-xl bg-white text-xs font-semibold focus:outline-none focus:border-[#121212]"
           >
             <option value="">Todas las Siluetas / Cortes</option>
             {cuts.map((c) => (
@@ -173,7 +173,7 @@ export const InventoryMonitorTab: React.FC<InventoryMonitorTabProps> = ({
           <select
             value={filterColorId}
             onChange={(e) => setFilterColorId(e.target.value)}
-            className="px-3 py-2 border border-[#cccccc] rounded-xl bg-white text-xs font-semibold focus:outline-none focus:border-[#121212]"
+            className="w-full sm:w-auto px-3 py-2 border border-[#cccccc] rounded-xl bg-white text-xs font-semibold focus:outline-none focus:border-[#121212]"
           >
             <option value="">Todos los Colores Reactivos</option>
             {colors.map((c) => (
@@ -186,7 +186,7 @@ export const InventoryMonitorTab: React.FC<InventoryMonitorTabProps> = ({
           <button
             type="button"
             onClick={() => setOnlyCritical((prev) => !prev)}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition cursor-pointer ${
+            className={`w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl border text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition cursor-pointer ${
               onlyCritical
                 ? 'bg-red-600 text-white border-red-600 shadow-xs'
                 : 'bg-white text-neutral-700 border-[#cccccc] hover:border-neutral-900'
@@ -197,7 +197,7 @@ export const InventoryMonitorTab: React.FC<InventoryMonitorTabProps> = ({
           </button>
         </div>
 
-        <span className="text-xs font-mono text-neutral-500">
+        <span className="text-xs font-mono text-neutral-500 text-center md:text-right">
           Mostrando <strong>{stocks.length}</strong> de <strong>{summary.totalSkusCount}</strong> SKUs
         </span>
       </div>

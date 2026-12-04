@@ -19,7 +19,7 @@ export const RelatedProductsSection: React.FC<RelatedProductsSectionProps> = ({
 
   return (
     <section className="pt-6 border-t border-[#eaeaea] space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="flex flex-col items-center text-center sm:flex-row sm:items-end sm:text-left justify-between gap-2">
         <div className="space-y-1">
           <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#9A7634] font-semibold block">
             Completa tu look
@@ -31,7 +31,7 @@ export const RelatedProductsSection: React.FC<RelatedProductsSectionProps> = ({
 
         <Link
           href="/catalog"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A7634] hover:text-[#121212] transition self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A7634] hover:text-[#121212] transition self-center sm:self-auto"
         >
           <span>Ver todo el catálogo</span>
           <ArrowRight className="w-3.5 h-3.5" />
