@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { QrCode, CreditCard, Copy, Check, Building2 } from 'lucide-react';
+import { QrCode, CreditCard, Copy, Check, Building2, ZoomIn, X } from 'lucide-react';
 import { PaymentMethodTab } from '../types/checkout.types';
 
 const ACCOUNT_HOLDER = 'ANA MARIA HUAMANI CALUA';
 const YAPE_PHONE_DISPLAY = '910 421 655';
 const YAPE_PHONE_RAW = '910421655';
-const YAPE_QR_IMAGE_URL = (process.env.NEXT_PUBLIC_YAPE_QR_URL || '').trim();
+const YAPE_QR_IMAGE_URL = (process.env.NEXT_PUBLIC_YAPE_QR_URL || '/images/yape-qr.jpg').trim();
 const BCP_ACCOUNT = '19170436230005';
 const INTERBANK_CCI = '00219117043623000551';
 
@@ -19,6 +19,7 @@ export const CheckoutPaymentMethodsBox: React.FC = () => {
   const [activePaymentTab, setActivePaymentTab] = useState<PaymentMethodTab>('yape');
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [qrImageError, setQrImageError] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -49,13 +50,24 @@ export const CheckoutPaymentMethodsBox: React.FC = () => {
         {activePaymentTab === 'yape' && (
           <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
             {YAPE_QR_IMAGE_URL && !qrImageError ? (
-              <div className="w-44 h-44 bg-white p-2 rounded-2xl flex items-center justify-center border border-[#C9A45C]/50 shadow-xs shrink-0 overflow-hidden">
-                <img
-                  src={YAPE_QR_IMAGE_URL}
-                  alt={`QR Yape oficial ${ACCOUNT_HOLDER}`}
-                  onError={() => setQrImageError(true)}
-                  className="w-full h-full object-contain rounded-xl"
-                />
+              <div className="flex flex-col items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setQrModalOpen(true)}
+                  title="Ampliar QR Yape"
+                  className="group relative w-40 sm:w-44 rounded-2xl overflow-hidden border border-[#742284]/25 shadow-sm bg-[#742284] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-[#C9A45C]"
+                >
+                  <img
+                    src={YAPE_QR_IMAGE_URL}
+                    alt={`QR Yape oficial ${ACCOUNT_HOLDER}`}
+                    onError={() => setQrImageError(true)}
+                    className="w-full h-auto block object-contain"
+                  />
+                  <span className="absolute bottom-2 right-2 px-2 py-1 rounded-full bg-black/70 text-white text-[10px] font-semibold inline-flex items-center gap-1 opacity-90 group-hover:opacity-100 transition">
+                    <ZoomIn className="w-3 h-3" />
+                    <span>Ampliar</span>
+                  </span>
+                </button>
               </div>
             ) : (
               <div className="w-44 h-44 bg-[#121212] text-white p-4 rounded-2xl flex flex-col items-center justify-center border border-[#C9A45C]/40 shadow-inner text-center shrink-0">
@@ -174,6 +186,35 @@ export const CheckoutPaymentMethodsBox: React.FC = () => {
           </div>
         )}
       </div>
+
+      {qrModalOpen && YAPE_QR_IMAGE_URL && !qrImageError && (
+        <div
+          onClick={() => setQrModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-sm w-full bg-white rounded-3xl p-3 shadow-2xl space-y-2.5"
+          >
+            <button
+              type="button"
+              onClick={() => setQrModalOpen(false)}
+              aria-label="Cerrar QR Yape"
+              className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-[#121212] text-white flex items-center justify-center shadow-lg hover:bg-neutral-800 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <img
+              src={YAPE_QR_IMAGE_URL}
+              alt={`QR Yape oficial ${ACCOUNT_HOLDER}`}
+              className="w-full h-auto rounded-2xl block"
+            />
+            <p className="text-[11px] text-center text-neutral-600 pb-1">
+              Escanea desde tu app Yape · <strong className="text-[#121212]">{YAPE_PHONE_DISPLAY}</strong>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
