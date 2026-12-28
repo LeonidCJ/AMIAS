@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, CheckCircle2, Palette, Shirt, Music, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, CheckCircle2, Palette, Shirt, Music, Trash2, X } from 'lucide-react';
 import {
   deleteProductRequest,
   fetchAdminProductRequests,
@@ -70,13 +70,22 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
   }, [loadRequests]);
 
   const handleReview = async (id: string, status: 'APPROVED' | 'REJECTED') => {
+    const prevRequests = requests;
+    const prevPending = pendingCount;
+    const adminNote = (notes[id] || '').trim() || undefined;
+    const nextList = requests.map((r) => (r.id === id ? { ...r, status, adminNote: adminNote ?? r.adminNote } : r));
+    const nextPending = nextList.filter((r) => r.status === 'PENDING').length;
+    setRequests(nextList);
+    setPendingCount(nextPending);
+    onPendingCountChange?.(nextPending);
     setBusyId(id);
     try {
-      const adminNote = (notes[id] || '').trim() || undefined;
       await reviewProductRequest(id, { status, adminNote }, authToken);
       showToast(status === 'APPROVED' ? 'Solicitud aprobada y cliente notificado.' : 'Solicitud descartada.');
-      await loadRequests();
     } catch (err: unknown) {
+      setRequests(prevRequests);
+      setPendingCount(prevPending);
+      onPendingCountChange?.(prevPending);
       showToast(getErrorMessage(err, 'No se pudo actualizar la solicitud.'), true);
     } finally {
       setBusyId(null);
@@ -85,13 +94,23 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
-    setBusyId(deleteTarget.id);
+    const target = deleteTarget;
+    const prevRequests = requests;
+    const prevPending = pendingCount;
+    const nextList = requests.filter((r) => r.id !== target.id);
+    const nextPending = nextList.filter((r) => r.status === 'PENDING').length;
+    setRequests(nextList);
+    setPendingCount(nextPending);
+    onPendingCountChange?.(nextPending);
+    setDeleteTarget(null);
+    setBusyId(target.id);
     try {
-      await deleteProductRequest(deleteTarget.id, authToken);
-      setDeleteTarget(null);
+      await deleteProductRequest(target.id, authToken);
       showToast('Solicitud eliminada.');
-      await loadRequests();
     } catch (err: unknown) {
+      setRequests(prevRequests);
+      setPendingCount(prevPending);
+      onPendingCountChange?.(prevPending);
       showToast(getErrorMessage(err, 'No se pudo eliminar.'), true);
     } finally {
       setBusyId(null);
@@ -103,15 +122,12 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
   return (
     <section className="rounded-3xl border border-[#e8e8e8] bg-white p-4 sm:p-6 lg:p-8 min-h-[600px] space-y-6">
       <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-4 border-b border-[#e8e8e8] pb-5">
-        <div className="space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7634] flex items-center justify-center sm:justify-start gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" /> Sugerencias del Storefront
-          </span>
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#121212]">
-            Solicitudes de Cortes y Colores
+        <div className="space-y-0.5">
+          <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
+            Solicitudes de Clientes
           </h2>
-          <p className="text-xs text-neutral-500">
-            Revisa pedidos de nuevos cortes, tonos reactivos o giras enviados desde el catálogo y personalizador.
+          <p className="text-[13px] text-[#666666]">
+            Pedidos de nuevos cortes, colores o giras.
           </p>
         </div>
 
@@ -264,13 +280,7 @@ export function ProductRequestsTab({ authToken, onPendingCountChange }: ProductR
       )}
 
       {toast && (
-        <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-lg border text-xs font-medium ${
-            toast.err
-              ? 'bg-red-50 border-red-200 text-red-700'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-          }`}
-        >
+        <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-lg border text-xs font-medium ${toast.err ? 'bg-red-50 border-red-200 text-red-700' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`}>
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{toast.msg}</span>
         </div>

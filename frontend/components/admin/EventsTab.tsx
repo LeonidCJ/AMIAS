@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Trash2, MapPin, Calendar, Users, Edit3, Sparkles } from 'lucide-react';
+import { Plus, Trash2, MapPin, Calendar, Edit3, Sparkles } from 'lucide-react';
 
 export interface ConcertEventItem {
   id: string;
@@ -29,14 +29,11 @@ export const EventsTab: React.FC<EventsTabProps> = ({
       <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
         <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
-              Calendario y Temporadas
-            </span>
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
-              Conciertos y Eventos Especiales
+              Eventos y Temporadas
             </h2>
             <p className="text-[13px] text-[#666666]">
-              Administra giras musicales con recinto y campañas especiales (Navidad, Halloween, San Valentín).
+              Giras musicales y campañas especiales.
             </p>
           </div>
 
@@ -105,12 +102,7 @@ export const EventsTab: React.FC<EventsTabProps> = ({
                       </div>
                     </div>
 
-                    {isSpecial ? (
-                      <p className="text-xs text-neutral-600 leading-relaxed pt-1">
-                        Colección de temporada visible en el catálogo bajo{' '}
-                        <strong className="text-[#121212]">Eventos especiales</strong> (sin recinto ni aforo).
-                      </p>
-                    ) : (
+                    {!isSpecial && (
                       <div className="text-xs font-mono text-neutral-600 space-y-1.5 pt-1">
                         <p className="flex items-center gap-1.5">
                           <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
@@ -124,15 +116,6 @@ export const EventsTab: React.FC<EventsTabProps> = ({
                             Fecha Show:{' '}
                             <strong className="text-neutral-900">
                               {parsedDate ? parsedDate.toLocaleDateString('es-PE') : 'Por confirmar'}
-                            </strong>
-                          </span>
-                        </p>
-                        <p className="flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                          <span>
-                            Aforo:{' '}
-                            <strong className="text-neutral-900">
-                              {Number(event.capacity || 0).toLocaleString()} personas
                             </strong>
                           </span>
                         </p>

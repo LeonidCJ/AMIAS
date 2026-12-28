@@ -72,14 +72,11 @@ export const TextileAttributesCrudPanel: React.FC<{ authToken: string }> = ({ au
     <section className="space-y-6 font-sans">
       <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
         <div className="border-b border-[#f0f0f0] pb-4 space-y-0.5 text-center sm:text-left">
-          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
-            Catálogo técnico &amp; Tarifario
-          </span>
           <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
-            Parámetros Textiles y Precios DTF
+            Parámetros Textiles
           </h2>
           <p className="text-[13px] text-[#666666]">
-            Configura áreas de estampado, precios base por silueta, colores reactivos y tabla de tallas.
+            Zonas DTF, cortes, colores y tallas.
           </p>
         </div>
 

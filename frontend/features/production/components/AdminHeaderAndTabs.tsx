@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Scissors, RefreshCw, ShieldCheck, Sparkles, LogOut, Calendar, Package, Layers, Users, ChevronDown, Lock, Inbox, KeyRound, Truck, SlidersHorizontal, Wallet } from 'lucide-react';
 import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
+import { ADMIN_STOCK_ENABLED } from '../../../lib/config/admin-features';
 
 export type AdminTabKey = 'events' | 'catalog' | 'production' | 'stock' | 'finance' | 'attributes' | 'users' | 'requests' | 'deliveries';
 
@@ -227,16 +228,12 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
                 <button
                   onClick={() => onSelectTab('catalog')}
                   className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                    activeTab === 'catalog'
-                      ? 'bg-[#121212] text-white shadow-sm'
-                      : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
+                    activeTab === 'catalog' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
                   }`}
                 >
                   <Package className="w-4 h-4 shrink-0" />
                   <span>Catálogo</span>
-                  <span className="px-2 py-0.5 bg-white text-black text-[10px] font-mono font-bold rounded-full">
-                    {productsCount}
-                  </span>
+                  <span className="px-2 py-0.5 bg-white text-black text-[10px] font-mono font-bold rounded-full">{productsCount}</span>
                 </button>
               </>
             )}
@@ -244,61 +241,35 @@ export const AdminHeaderAndTabs: React.FC<AdminHeaderAndTabsProps> = ({
             <button
               onClick={() => onSelectTab('production')}
               className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeTab === 'production'
-                  ? 'bg-[#121212] text-white shadow-sm'
-                  : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
+                activeTab === 'production' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
               }`}
             >
               <Scissors className="w-4 h-4 shrink-0" />
               <span>Producción &amp; Ventas</span>
-              <span className="px-2 py-0.5 bg-white text-black text-[10px] font-mono font-bold rounded-full">
-                {queueCount}
-              </span>
+              <span className="px-2 py-0.5 bg-white text-black text-[10px] font-mono font-bold rounded-full">{queueCount}</span>
             </button>
 
-            <button
-              onClick={() => onSelectTab('stock')}
-              className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeTab === 'stock'
-                  ? 'bg-[#121212] text-white shadow-sm'
-                  : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
-              }`}
-            >
-              <Layers className="w-4 h-4 shrink-0" />
-              <span>Almacén</span>
-            </button>
+            {ADMIN_STOCK_ENABLED && (
+              <button onClick={() => onSelectTab('stock')} className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${activeTab === 'stock' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'}`}>
+                <Layers className="w-4 h-4 shrink-0" />
+                <span>Almacén</span>
+              </button>
+            )}
 
             {isAdminManager && (
-              <button
-                onClick={() => onSelectTab('finance')}
-                className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  activeTab === 'finance'
-                    ? 'bg-[#121212] text-white shadow-sm'
-                    : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
-                }`}
-              >
+              <button onClick={() => onSelectTab('finance')} className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${activeTab === 'finance' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'}`}>
                 <Wallet className="w-4 h-4 shrink-0" />
                 <span>Finanzas</span>
               </button>
             )}
 
-            <button
-              onClick={() => onSelectTab('deliveries')}
-              className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeTab === 'deliveries' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
-              }`}
-            >
+            <button onClick={() => onSelectTab('deliveries')} className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${activeTab === 'deliveries' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'}`}>
               <Truck className="w-4 h-4 shrink-0" />
               <span>Entregas</span>
             </button>
 
             {isAdminManager && (
-              <button
-                onClick={() => onSelectTab('attributes')}
-                className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  activeTab === 'attributes' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'
-                }`}
-              >
+              <button onClick={() => onSelectTab('attributes')} className={`lg:flex-1 justify-center px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap ${activeTab === 'attributes' ? 'bg-[#121212] text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-950 hover:bg-white/60'}`}>
                 <SlidersHorizontal className="w-4 h-4 shrink-0" />
                 <span>Parámetros Textiles</span>
               </button>

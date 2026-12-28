@@ -15,7 +15,7 @@ import { SizeGuideDrawer } from '../../../components/ui/SizeGuideDrawer';
 import { GarmentDetailPanel } from './GarmentDetailPanel';
 import { ProductImageLightbox } from './ProductImageLightbox';
 import { RelatedProductsSection } from './RelatedProductsSection';
-import { BrandFullScreenLoader, ConnectionFallbackCard } from '../../../components/ui/BrandStateViews';
+import { ConnectionFallbackCard, ProductDetailSkeleton } from '../../../components/ui/BrandStateViews';
 
 interface ProductDetailClientProps {
   productId: string;
@@ -239,7 +239,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
         )}
       </div>
 
-      {loading && <BrandFullScreenLoader compact label="Cargando ficha de la prenda..." />}
+      {loading && <ProductDetailSkeleton />}
 
       {error && !loading && (
         <ConnectionFallbackCard

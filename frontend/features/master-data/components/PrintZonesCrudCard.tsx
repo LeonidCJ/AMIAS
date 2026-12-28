@@ -106,9 +106,9 @@ export const PrintZonesCrudCard: React.FC<PrintZonesCrudCardProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-3.5 sm:px-4 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-3">
-        <p className="text-xs text-neutral-600">
-          Los recargos por zona y descuentos por volumen (<strong className="text-[#121212]">-10%</strong> desde 10 und · <strong className="text-[#121212]">-15%</strong> desde 25 und) se recalculan automáticamente en <strong className="text-[#121212]">Personalizados</strong>.
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs text-neutral-500 text-center sm:text-left">
+          Tarifas de estampado para Personalizados (descuentos: -10% desde 10 und · -15% desde 25 und).
         </p>
         <button
           type="button"

@@ -121,14 +121,11 @@ export const UsersRolesTab: React.FC<UsersRolesTabProps> = ({ authToken }) => {
       <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
         <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
-              Permisos del taller
-            </span>
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
               Equipo y Roles
             </h2>
             <p className="text-[13px] text-[#666666]">
-              Asigna cuentas de taller o administrador ({assignableRoles.join(' / ')}).
+              Cuentas y permisos ({assignableRoles.join(' / ')}).
             </p>
           </div>
 

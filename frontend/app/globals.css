@@ -406,6 +406,58 @@ h3,
   pointer-events: none;
 }
 
+@keyframes amias-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #fafafa 50%, #f0f0f0 75%);
+  background-size: 220% 100%;
+  animation: amias-shimmer 1.55s ease-in-out infinite;
+}
+
+.skeleton-shimmer-dark {
+  background: linear-gradient(90deg, #1b1b1b 25%, #2a2a2a 50%, #1b1b1b 75%);
+  background-size: 220% 100%;
+  animation: amias-shimmer 1.55s ease-in-out infinite;
+}
+
+@keyframes amias-logo-stroke {
+  0% {
+    stroke-dashoffset: var(--stroke-len, 220);
+    opacity: 0.35;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  82% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: calc(var(--stroke-len, 220) * -1);
+    opacity: 0.35;
+  }
+}
+
+.animate-logo-draw {
+  stroke-dasharray: var(--stroke-len, 220);
+  stroke-dashoffset: var(--stroke-len, 220);
+  animation: amias-logo-stroke 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.animate-logo-draw-delay {
+  stroke-dasharray: var(--stroke-len, 120);
+  stroke-dashoffset: var(--stroke-len, 120);
+  animation: amias-logo-stroke 2.6s cubic-bezier(0.65, 0, 0.35, 1) 0.22s infinite;
+}
+
 html[data-snow-paused='true'] .animate-snowfall,
 html[data-snow-paused='true'] .animate-ambient-snow {
   animation: none !important;
@@ -426,8 +478,13 @@ html[data-snow-paused='true'] .animate-ambient-snow {
   .animate-twinkle-alt,
   .animate-twinkle-slow,
   .btn-gold-invite,
-  .btn-gold-invite::after {
+  .btn-gold-invite::after,
+  .skeleton-shimmer,
+  .skeleton-shimmer-dark,
+  .animate-logo-draw,
+  .animate-logo-draw-delay {
     animation: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 

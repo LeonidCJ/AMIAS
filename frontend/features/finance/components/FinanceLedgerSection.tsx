@@ -17,6 +17,7 @@ import {
   FinanceDashboardData,
   FinanceEntryType,
 } from '../../../lib/api/finance.api';
+import { ADMIN_FINANCE_EXPENSES_ENABLED } from '../../../lib/config/admin-features';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
 import { ConfirmDeleteModal } from '../../../components/admin/modals/ConfirmDeleteModal';
 
@@ -173,7 +174,7 @@ export const FinanceLedgerSection: React.FC<FinanceLedgerSectionProps> = ({
 
   return (
     <div className="bg-white border border-[#e8e8e8] rounded-3xl p-4 sm:p-6 shadow-xs space-y-5">
-      {showCreateForm && (
+      {ADMIN_FINANCE_EXPENSES_ENABLED && showCreateForm && (
         <form
           onSubmit={handleSubmit}
           className="p-4 sm:p-5 rounded-2xl border-2 border-[#121212] bg-[#fafafa] space-y-4"
@@ -347,46 +348,55 @@ export const FinanceLedgerSection: React.FC<FinanceLedgerSectionProps> = ({
 
       {/* Sub-tabs header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f0f0f0] pb-4">
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-[#fafafa] border border-[#e8e8e8] rounded-xl text-xs font-bold uppercase tracking-wider">
-          <button
-            type="button"
-            onClick={() => handleSelectSubTab('web_sales')}
-            className={`px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition ${
-              subTab === 'web_sales'
-                ? 'bg-[#121212] text-white'
-                : 'text-neutral-600 hover:text-black'
-            }`}
-          >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Ventas Web ({data.webSales.length})</span>
-          </button>
+        {ADMIN_FINANCE_EXPENSES_ENABLED ? (
+          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-[#fafafa] border border-[#e8e8e8] rounded-xl text-xs font-bold uppercase tracking-wider">
+            <button
+              type="button"
+              onClick={() => handleSelectSubTab('web_sales')}
+              className={`px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition ${
+                subTab === 'web_sales'
+                  ? 'bg-[#121212] text-white'
+                  : 'text-neutral-600 hover:text-black'
+              }`}
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Ventas Web ({data.webSales.length})</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => handleSelectSubTab('batches')}
-            className={`px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition ${
-              subTab === 'batches'
-                ? 'bg-[#121212] text-white'
-                : 'text-neutral-600 hover:text-black'
-            }`}
-          >
-            <Package className="w-3.5 h-3.5" />
-            <span>Compras de Lotes ({data.batchPurchases.length})</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => handleSelectSubTab('batches')}
+              className={`px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition ${
+                subTab === 'batches'
+                  ? 'bg-[#121212] text-white'
+                  : 'text-neutral-600 hover:text-black'
+              }`}
+            >
+              <Package className="w-3.5 h-3.5" />
+              <span>Compras de Lotes ({data.batchPurchases.length})</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => handleSelectSubTab('manual')}
-            className={`px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition ${
-              subTab === 'manual'
-                ? 'bg-[#121212] text-white'
-                : 'text-neutral-600 hover:text-black'
-            }`}
-          >
-            <Receipt className="w-3.5 h-3.5" />
-            <span>Gastos y Manuales ({data.manualEntries.length})</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => handleSelectSubTab('manual')}
+              className={`px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition ${
+                subTab === 'manual'
+                  ? 'bg-[#121212] text-white'
+                  : 'text-neutral-600 hover:text-black'
+              }`}
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>Gastos y Manuales ({data.manualEntries.length})</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <ShoppingBag className="w-4 h-4 text-[#9A7634]" />
+            <h3 className="text-sm sm:text-base font-bold text-[#121212]">
+              Detalle de Ventas ({data.webSales.length})
+            </h3>
+          </div>
+        )}
 
         <span className="text-[11px] font-mono text-neutral-500">
           Página <strong className="text-[#121212]">{safePage}</strong> de {totalPages}

@@ -5,7 +5,7 @@ import { ConcertEventItem } from '../../../components/admin/EventsTab';
 import { ProductItem } from '../../../components/admin/CatalogTab';
 import { QueueItem } from '../../../components/admin/ProductionQueueTable';
 import { CreateEventModal } from '../../../components/admin/modals/CreateEventModal';
-import { CreateProductModal } from '../../../components/admin/modals/CreateProductModal';
+import { CreateProductModal, ProductModalTab } from '../../../components/admin/modals/CreateProductModal';
 import { ConfirmDeleteModal } from '../../../components/admin/modals/ConfirmDeleteModal';
 import { ConfirmCancelOrderModal } from '../../../components/admin/modals/ConfirmCancelOrderModal';
 import { RegisterBatchModal } from '../../../components/admin/modals/RegisterBatchModal';
@@ -37,6 +37,7 @@ export interface AdminModalsManagerProps {
   eventToEdit?: ConcertEventItem | null;
   showProductModal: boolean;
   productToEdit?: ProductItem | null;
+  productModalTab?: ProductModalTab;
   onCloseTechnicalItem: () => void;
   onCloseReceiptItem: () => void;
   onCloseArtItem?: () => void;
@@ -83,6 +84,7 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
   eventToEdit,
   showProductModal,
   productToEdit,
+  productModalTab = 'details',
   onCloseTechnicalItem,
   onCloseReceiptItem,
   onCloseArtItem,
@@ -197,6 +199,7 @@ export const AdminModalsManager: React.FC<AdminModalsManagerProps> = ({
           authToken={authToken}
           apiBase={apiBase}
           initialProduct={productToEdit}
+          initialTab={productModalTab}
           onSuccess={onProductCreatedSuccess}
           onClose={onCloseProductModal}
         />

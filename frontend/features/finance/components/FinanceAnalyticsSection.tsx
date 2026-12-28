@@ -3,6 +3,7 @@
 import React from 'react';
 import { BarChart3, Calendar, Layers, Palette, Shirt } from 'lucide-react';
 import { FinanceDashboardData } from '../../../lib/api/finance.api';
+import { ADMIN_FINANCE_EXPENSES_ENABLED } from '../../../lib/config/admin-features';
 import { formatCurrencyPEN } from '../../../lib/utils/format-currency';
 
 interface FinanceAnalyticsSectionProps {
@@ -13,39 +14,42 @@ export const FinanceAnalyticsSection: React.FC<FinanceAnalyticsSectionProps> = (
   const series = data.dailySeries.slice(-14);
   const maxDayValue = Math.max(
     1,
-    ...series.map((d) => Math.max(d.income, d.expenses)),
+    ...series.map((d) => (ADMIN_FINANCE_EXPENSES_ENABLED ? Math.max(d.income, d.expenses) : d.income)),
   );
 
   return (
     <div className="space-y-5">
-      {/* Row 1: Daily Income vs Expenses Chart + Channel Split */}
+      {/* Row 1: Daily Chart + Channel Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 bg-white border border-[#e8e8e8] rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="lg:col-span-8 bg-white border border-[#e8e8e8] rounded-3xl p-4 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f0] pb-3">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-bold block">
-                Flujo de Caja Diario
+                {ADMIN_FINANCE_EXPENSES_ENABLED ? 'Flujo de Caja Diario' : 'Evolución Diaria'}
               </span>
               <h3 className="text-base sm:text-lg font-bold tracking-tight text-[#121212] flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-[#9A7634]" />
-                Ingresos vs. Egresos {series.length > 0 ? `(últimos ${series.length} días)` : ''}
+                {ADMIN_FINANCE_EXPENSES_ENABLED ? 'Ingresos vs. Egresos' : 'Ventas Diarias'}{' '}
+                {series.length > 0 ? `(últimos ${series.length} días)` : ''}
               </h3>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-semibold">
               <span className="inline-flex items-center gap-1.5 text-[#121212]">
                 <span className="w-2.5 h-2.5 rounded-sm bg-[#121212] inline-block" />
-                Ingresos
+                {ADMIN_FINANCE_EXPENSES_ENABLED ? 'Ingresos' : 'Ventas'}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-neutral-500">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#C9A45C] inline-block" />
-                Egresos
-              </span>
+              {ADMIN_FINANCE_EXPENSES_ENABLED && (
+                <span className="inline-flex items-center gap-1.5 text-neutral-500">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#C9A45C] inline-block" />
+                  Egresos
+                </span>
+              )}
             </div>
           </div>
 
           {series.length === 0 ? (
             <p className="py-12 text-center text-xs text-neutral-400">
-              No hay movimientos financieros en el periodo seleccionado.
+              No hay ventas registradas en el periodo seleccionado.
             </p>
           ) : (
             <div className="overflow-x-auto pb-1">
@@ -63,17 +67,23 @@ export const FinanceAnalyticsSection: React.FC<FinanceAnalyticsSectionProps> = (
                     <div
                       key={point.date}
                       className="flex-1 flex flex-col items-center gap-1.5 group min-w-[26px]"
-                      title={`${point.date} · Ingresos: ${formatCurrencyPEN(point.income)} | Egresos: ${formatCurrencyPEN(point.expenses)} | Neto: ${formatCurrencyPEN(point.net)}`}
+                      title={
+                        ADMIN_FINANCE_EXPENSES_ENABLED
+                          ? `${point.date} · Ingresos: ${formatCurrencyPEN(point.income)} | Egresos: ${formatCurrencyPEN(point.expenses)} | Neto: ${formatCurrencyPEN(point.net)}`
+                          : `${point.date} · Ventas: ${formatCurrencyPEN(point.income)}`
+                      }
                     >
                       <div className="w-full h-36 flex items-end justify-center gap-1 border-b border-[#efefef] pb-1">
                         <div
-                          className="w-2.5 sm:w-3 rounded-t-md bg-[#121212] group-hover:bg-neutral-700 transition-all"
+                          className={`${ADMIN_FINANCE_EXPENSES_ENABLED ? 'w-2.5 sm:w-3' : 'w-4 sm:w-5'} rounded-t-md bg-[#121212] group-hover:bg-neutral-700 transition-all`}
                           style={{ height: `${incHeight}%` }}
                         />
-                        <div
-                          className="w-2.5 sm:w-3 rounded-t-md bg-[#C9A45C] group-hover:bg-[#9A7634] transition-all"
-                          style={{ height: `${expHeight}%` }}
-                        />
+                        {ADMIN_FINANCE_EXPENSES_ENABLED && (
+                          <div
+                            className="w-2.5 sm:w-3 rounded-t-md bg-[#C9A45C] group-hover:bg-[#9A7634] transition-all"
+                            style={{ height: `${expHeight}%` }}
+                          />
+                        )}
                       </div>
                       <span className="text-[10px] font-mono text-neutral-500 whitespace-nowrap">
                         {point.label}
@@ -164,9 +174,13 @@ export const FinanceAnalyticsSection: React.FC<FinanceAnalyticsSectionProps> = (
         </div>
       </div>
 
-      {/* Row 2: Sales by Event + Top Products + Expense Categories */}
+      {/* Row 2: Sales by Event + Top Products (+ optional Expense Categories) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 bg-white border border-[#e8e8e8] rounded-3xl p-5 shadow-xs space-y-3">
+        <div
+          className={`${
+            ADMIN_FINANCE_EXPENSES_ENABLED ? 'lg:col-span-5' : 'lg:col-span-6'
+          } bg-white border border-[#e8e8e8] rounded-3xl p-5 shadow-xs space-y-3`}
+        >
           <div className="border-b border-[#f0f0f0] pb-2.5">
             <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-bold block">
               Rendimiento Comercial Real
@@ -204,10 +218,14 @@ export const FinanceAnalyticsSection: React.FC<FinanceAnalyticsSectionProps> = (
           )}
         </div>
 
-        <div className="lg:col-span-4 bg-white border border-[#e8e8e8] rounded-3xl p-5 shadow-xs space-y-3">
+        <div
+          className={`${
+            ADMIN_FINANCE_EXPENSES_ENABLED ? 'lg:col-span-4' : 'lg:col-span-6'
+          } bg-white border border-[#e8e8e8] rounded-3xl p-5 shadow-xs space-y-3`}
+        >
           <div className="border-b border-[#f0f0f0] pb-2.5">
             <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-bold block">
-              Guía de Reposición
+              Ranking de Ventas
             </span>
             <h3 className="text-base font-bold text-[#121212] flex items-center gap-2 mt-0.5">
               <Shirt className="w-4 h-4 text-[#9A7634]" />
@@ -248,42 +266,44 @@ export const FinanceAnalyticsSection: React.FC<FinanceAnalyticsSectionProps> = (
           )}
         </div>
 
-        <div className="lg:col-span-3 bg-white border border-[#e8e8e8] rounded-3xl p-5 shadow-xs space-y-3">
-          <div className="border-b border-[#f0f0f0] pb-2.5">
-            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-bold block">
-              Estructura de Costos
-            </span>
-            <h3 className="text-base font-bold text-[#121212] flex items-center gap-2 mt-0.5">
-              <Layers className="w-4 h-4 text-[#9A7634]" />
-              Egresos por Rubro
-            </h3>
-          </div>
-
-          {data.expenseByCategory.length === 0 ? (
-            <p className="text-xs text-neutral-400 py-6 text-center">
-              No se registraron egresos ni compras con costo en este rango.
-            </p>
-          ) : (
-            <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
-              {data.expenseByCategory.map((cat) => (
-                <div key={cat.category} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-neutral-700 truncate">{cat.label}</span>
-                    <span className="font-mono font-bold text-[#121212] whitespace-nowrap">
-                      {formatCurrencyPEN(cat.amount)}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden">
-                    <div
-                      className="h-full bg-[#C9A45C] rounded-full"
-                      style={{ width: `${Math.max(4, cat.percentage)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+        {ADMIN_FINANCE_EXPENSES_ENABLED && (
+          <div className="lg:col-span-3 bg-white border border-[#e8e8e8] rounded-3xl p-5 shadow-xs space-y-3">
+            <div className="border-b border-[#f0f0f0] pb-2.5">
+              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A7634] font-bold block">
+                Estructura de Costos
+              </span>
+              <h3 className="text-base font-bold text-[#121212] flex items-center gap-2 mt-0.5">
+                <Layers className="w-4 h-4 text-[#9A7634]" />
+                Egresos por Rubro
+              </h3>
             </div>
-          )}
-        </div>
+
+            {data.expenseByCategory.length === 0 ? (
+              <p className="text-xs text-neutral-400 py-6 text-center">
+                No se registraron egresos ni compras con costo en este rango.
+              </p>
+            ) : (
+              <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+                {data.expenseByCategory.map((cat) => (
+                  <div key={cat.category} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-neutral-700 truncate">{cat.label}</span>
+                      <span className="font-mono font-bold text-[#121212] whitespace-nowrap">
+                        {formatCurrencyPEN(cat.amount)}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden">
+                      <div
+                        className="h-full bg-[#C9A45C] rounded-full"
+                        style={{ width: `${Math.max(4, cat.percentage)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

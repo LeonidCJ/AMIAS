@@ -90,9 +90,9 @@ export const CutsCrudCard: React.FC<CutsCrudCardProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-3.5 sm:px-4 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-3">
-        <p className="text-xs text-neutral-600">
-          El precio base DTF por silueta se suma automáticamente a la zona elegida en <strong className="text-[#121212]">Personalizados</strong>.
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs text-neutral-500 text-center sm:text-left">
+          Siluetas y precio base DTF.
         </p>
         <button
           type="button"

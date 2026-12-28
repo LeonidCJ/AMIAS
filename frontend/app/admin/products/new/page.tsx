@@ -9,6 +9,7 @@ import { logout } from '../../../../lib/auth/session';
 import { catalogApi } from '../../../../lib/api';
 import { ProductSizesSelector, TextileSizeOption } from '../../../../features/catalog-admin/components/ProductSizesSelector';
 import { ProductVariantsConfigurator } from '../../../../features/catalog-admin/components/ProductVariantsConfigurator';
+import { ProductPhotosPanel } from '../../../../features/catalog-admin/components/ProductPhotosPanel';
 import {
   ConcertEventOption, TextileColorOption, TextileCutOption,
   createProductFormSchema, CreateProductFormData,
@@ -237,23 +238,21 @@ export default function NewProductAdminPage() {
           <ProductVariantsConfigurator
             cuts={cuts}
             selectedCutIds={selectedCutIds}
-            onChangeCutIds={(ids) => {
-              setValue('cutIds', ids, { shouldValidate: true });
-              setValue('cutId', ids[0] || '');
-            }}
+            onChangeCutIds={(ids) => { setValue('cutIds', ids, { shouldValidate: true }); setValue('cutId', ids[0] || ''); }}
             cutsError={errors.cutIds?.message}
             colors={colors}
             colorVariants={selectedVariants}
-            onChangeColorVariants={(vars) => {
-              setValue('colorVariants', vars, { shouldValidate: true });
-              setValue('colorId', vars[0]?.colorId || '');
-            }}
+            onChangeColorVariants={(vars) => { setValue('colorVariants', vars, { shouldValidate: true }); setValue('colorId', vars[0]?.colorId || ''); }}
             colorsError={errors.colorVariants?.message}
+          />
+
+          <ProductPhotosPanel
+            colors={colors}
+            colorVariants={selectedVariants}
+            onChangeColorVariants={(vars) => { setValue('colorVariants', vars, { shouldValidate: true }); setValue('colorId', vars[0]?.colorId || ''); }}
             referenceImages={referenceImages}
-            onChangeReferenceImages={(imgs) => {
-              setValue('galleryImages', imgs, { shouldValidate: true });
-              setValue('imageUrl', imgs[0] || '', { shouldValidate: true });
-            }}
+            onChangeReferenceImages={(imgs) => { setValue('galleryImages', imgs, { shouldValidate: true }); setValue('imageUrl', imgs[0] || '', { shouldValidate: true }); }}
+            photosError={errors.galleryImages?.message as string | undefined}
           />
 
           <ProductSizesSelector

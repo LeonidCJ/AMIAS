@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { BrandFullScreenLoader, ConnectionFallbackCard } from '../../../components/ui/BrandStateViews';
+import { AdminWorkspaceSkeleton, ConnectionFallbackCard } from '../../../components/ui/BrandStateViews';
 import { AdminTwoFactorModal, SecurityModalTab } from '../../../components/admin/modals/AdminTwoFactorModal';
 import { EventsTab, ConcertEventItem } from '../../../components/admin/EventsTab';
 import { CatalogTab, ProductItem } from '../../../components/admin/CatalogTab';
@@ -16,6 +16,7 @@ import { AdminModalsManager } from '../../../features/production/components/Admi
 import { AdminFeedbackToast } from '../../../features/production/components/AdminFeedbackToast';
 import { useAdminProduction } from '../../../features/production/hooks/useAdminProduction';
 import { logout } from '../../../lib/auth/session';
+import { ADMIN_STOCK_ENABLED } from '../../../lib/config/admin-features';
 import { API_BASE } from '../../../lib/api';
 
 export default function AdminProductionPage() {
@@ -81,6 +82,7 @@ export default function AdminProductionPage() {
   } = useAdminProduction();
   const [securityModalTab, setSecurityModalTab] = useState<SecurityModalTab | null>(null);
   const [productToEdit, setProductToEdit] = useState<ProductItem | null>(null);
+  const [productModalTab, setProductModalTab] = useState<'details' | 'photos'>('details');
   const [eventToEdit, setEventToEdit] = useState<ConcertEventItem | null>(null);
 
   useEffect(() => {
@@ -130,9 +132,7 @@ export default function AdminProductionPage() {
         )}
 
         {loading ? (
-          <div className="min-h-[600px] border border-[#e8e8e8] bg-white rounded-3xl p-4 sm:p-6 lg:p-8 shadow-sm flex items-center justify-center">
-            <BrandFullScreenLoader label="Cargando módulos del taller..." compact />
-          </div>
+          <AdminWorkspaceSkeleton />
         ) : (
           <div className="min-h-[600px] w-full">
             {activeTab === 'events' && (
@@ -152,9 +152,13 @@ export default function AdminProductionPage() {
                 updatingDiscountId={updatingDiscountId}
                 onOpenCreateModal={() => {
                   setProductToEdit(null);
+                  setProductModalTab('details');
                   setShowProductModal(true);
                 }}
-                onSelectEditProduct={(prod) => setProductToEdit(prod)}
+                onSelectEditProduct={(prod, tab = 'details') => {
+                  setProductModalTab(tab);
+                  setProductToEdit(prod);
+                }}
                 onSelectDeleteProduct={(prod) => setProductToDelete(prod)}
                 onUpdateDiscount={handleUpdateProductDiscount}
               />
@@ -173,7 +177,7 @@ export default function AdminProductionPage() {
                 onOpenReceiptViewer={(item) => setSelectedReceiptItem(item)}
               />
             )}
-            {activeTab === 'stock' && (
+            {ADMIN_STOCK_ENABLED && activeTab === 'stock' && (
               <AdminStockTabContent
                 apiBase={API_BASE}
                 refreshSignal={stockRefreshTick}
@@ -220,6 +224,7 @@ export default function AdminProductionPage() {
         eventToEdit={eventToEdit}
         showProductModal={showProductModal}
         productToEdit={productToEdit}
+        productModalTab={productModalTab}
         onCloseTechnicalItem={() => setSelectedTechnicalItem(null)}
         onCloseReceiptItem={() => setSelectedReceiptItem(null)}
         onCloseArtItem={() => setSelectedArtItem(null)}

@@ -6,6 +6,7 @@ import { AuthRouteGuard } from '../components/auth/AuthRouteGuard';
 import { CartProvider } from '../features/cart/context/CartContext';
 import { CartDrawer } from '../features/cart/components/CartDrawer';
 import { FloatingWhatsAppButton } from '../components/layout/FloatingWhatsAppButton';
+import { TopNavigationProgressBar } from '../components/ui/TopNavigationProgressBar';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -86,6 +87,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className="font-sans antialiased selection:bg-neutral-900 selection:text-white min-h-screen flex flex-col"
       >
+        <TopNavigationProgressBar />
         <AuthRouteGuard>
           <CartProvider>
             {children}

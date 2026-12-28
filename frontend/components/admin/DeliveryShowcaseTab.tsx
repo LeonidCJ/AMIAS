@@ -88,17 +88,19 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
   };
 
   const handleToggleActive = async (item: DeliveryShowcaseItem) => {
+    const prevItems = items;
+    setItems((prev) =>
+      prev.map((row) => (row.id === item.id ? { ...row, isActive: !row.isActive } : row)),
+    );
     try {
       setBusyId(item.id);
       await catalogApi.updateDeliveryShowcase(item.id, { isActive: !item.isActive }, authToken);
-      setItems((prev) =>
-        prev.map((row) => (row.id === item.id ? { ...row, isActive: !row.isActive } : row)),
-      );
       onFeedback({
         type: 'success',
         text: item.isActive ? 'Foto ocultada del inicio.' : 'Foto visible nuevamente en el inicio.',
       });
     } catch (err: unknown) {
+      setItems(prevItems);
       onFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo actualizar visibilidad.') });
     } finally {
       setBusyId(null);
@@ -106,13 +108,15 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
   };
 
   const handleDelete = async (id: string) => {
+    const prevItems = items;
+    setItems((prev) => prev.filter((row) => row.id !== id));
+    setConfirmDeleteId(null);
     try {
       setBusyId(id);
       await catalogApi.deleteDeliveryShowcase(id, authToken);
-      setItems((prev) => prev.filter((row) => row.id !== id));
-      setConfirmDeleteId(null);
       onFeedback({ type: 'success', text: 'Foto eliminada de la galería.' });
     } catch (err: unknown) {
+      setItems(prevItems);
       onFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo eliminar la fotografía.') });
     } finally {
       setBusyId(null);
@@ -123,15 +127,12 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
     <div className="space-y-6 font-sans">
       <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm">
         <div className="border-b border-[#f0f0f0] pb-4 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
-              Portada Pública · Confianza
-            </span>
+          <div className="space-y-0.5">
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
-              Galería de Entregas Realizadas
+              Galería de Entregas
             </h2>
             <p className="text-[13px] text-[#666666]">
-              Las fotos activas se muestran automáticamente en «Nuestros pedidos en acción» de la página de inicio.
+              Fotos visibles en la portada pública.
             </p>
           </div>
           <span className="px-3 py-1 rounded-full bg-neutral-100 border border-[#e5e5e5] text-xs font-mono font-bold text-[#121212] self-center sm:self-auto shrink-0">
@@ -261,9 +262,7 @@ export const DeliveryShowcaseTab: React.FC<DeliveryShowcaseTabProps> = ({
 
                 <div className="p-4 space-y-3">
                   <div className="space-y-1 min-h-[38px]">
-                    <p className="text-xs font-semibold text-[#121212] line-clamp-2">
-                      {item.caption || 'Sin descripción'}
-                    </p>
+                    <p className="text-xs font-semibold text-[#121212] line-clamp-2">{item.caption || 'Sin descripción'}</p>
                     {item.location && (
                       <p className="text-[11px] font-mono text-[#9A7634] flex items-center gap-1">
                         <MapPin className="w-3 h-3 shrink-0" />

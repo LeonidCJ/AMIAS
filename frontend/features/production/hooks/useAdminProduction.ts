@@ -10,6 +10,7 @@ import { AdminTabKey } from '../components/AdminHeaderAndTabs';
 import { catalogApi, fetchAdminProductRequests, ordersApi } from '../../../lib/api';
 import { getErrorMessage } from '../../../lib/utils/error-message';
 import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
+import { ADMIN_STOCK_ENABLED } from '../../../lib/config/admin-features';
 import { PrefilledBatchData } from '../../inventory/types/batch.types';
 
 const ORDER_STAGE_LABELS: Record<string, string> = {
@@ -110,8 +111,12 @@ export function useAdminProduction() {
     const tabParam = params?.get('tab');
 
     if (savedRole === 'OPERARIO') {
-      setActiveTab(tabParam === 'stock' ? 'stock' : 'production');
-    } else if (tabParam && VALID_ADMIN_TABS.includes(tabParam as AdminTabKey)) {
+      setActiveTab(ADMIN_STOCK_ENABLED && tabParam === 'stock' ? 'stock' : 'production');
+    } else if (
+      tabParam &&
+      VALID_ADMIN_TABS.includes(tabParam as AdminTabKey) &&
+      (ADMIN_STOCK_ENABLED || tabParam !== 'stock')
+    ) {
       setActiveTab(tabParam as AdminTabKey);
     }
 
@@ -137,17 +142,17 @@ export function useAdminProduction() {
 
   const handleDeleteProduct = async () => {
     if (!productToDelete) return;
+    const target = productToDelete;
+    const prevProducts = products;
+    setProducts((prev) => prev.filter((p) => p.id !== target.id));
+    setProductToDelete(null);
     try {
       setDeletingProduct(true);
       setFeedback(null);
-      const res = await catalogApi.deleteProduct(productToDelete.id, authToken);
-      setFeedback({
-        type: 'success',
-        text: res?.message || `¡Prenda '${productToDelete.name}' retirada correctamente del catálogo!`,
-      });
-      setProductToDelete(null);
-      await loadAllAdminData(authToken);
+      const res = await catalogApi.deleteProduct(target.id, authToken);
+      setFeedback({ type: 'success', text: res?.message || `Prenda '${target.name}' retirada del catálogo.` });
     } catch (err: unknown) {
+      setProducts(prevProducts);
       setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo eliminar la prenda.') });
     } finally {
       setDeletingProduct(false);
@@ -155,14 +160,26 @@ export function useAdminProduction() {
   };
 
   const handleUpdateProductDiscount = async (productId: string, discountInput: number | { discountPercent?: number; promotionalPrice?: number | null }) => {
+    const prevProducts = products;
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== productId) return p;
+        if (typeof discountInput === 'number') return { ...p, discountPercent: discountInput, promotionalPrice: null };
+        return {
+          ...p,
+          ...(discountInput.discountPercent !== undefined ? { discountPercent: discountInput.discountPercent } : {}),
+          ...(discountInput.promotionalPrice !== undefined ? { promotionalPrice: discountInput.promotionalPrice } : {}),
+        };
+      }),
+    );
     try {
       setUpdatingDiscountId(productId);
       setFeedback(null);
       const res = await catalogApi.updateProductDiscount(productId, discountInput, authToken);
       if (res?.product) setProducts((prev) => prev.map((p) => (p.id === productId ? res.product : p)));
-      else await loadAllAdminData(authToken);
       setFeedback({ type: 'success', text: res.message });
     } catch (err: unknown) {
+      setProducts(prevProducts);
       setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo actualizar el descuento.') });
     } finally {
       setUpdatingDiscountId(null);
@@ -193,15 +210,17 @@ export function useAdminProduction() {
 
   const handleDeleteOrder = async () => {
     if (!orderToDelete) return;
+    const target = orderToDelete;
+    const prevQueue = queue;
+    setQueue((prev) => prev.filter((q) => q.orderId !== target.orderId));
+    setOrderToDelete(null);
     try {
       setDeletingOrder(true);
       setFeedback(null);
-      const res = await ordersApi.deleteWorkshopOrder(orderToDelete.orderId, authToken);
-      setFeedback({ type: 'success', text: res?.message || `Pedido ${orderToDelete.orderNumber} eliminado.` });
-      setOrderToDelete(null);
-      await loadAllAdminData(authToken);
+      const res = await ordersApi.deleteWorkshopOrder(target.orderId, authToken);
+      setFeedback({ type: 'success', text: res?.message || `Pedido ${target.orderNumber} eliminado.` });
     } catch (err: unknown) {
-      setOrderToDelete(null);
+      setQueue(prevQueue);
       setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo eliminar el pedido.') });
     } finally {
       setDeletingOrder(false);
@@ -209,22 +228,24 @@ export function useAdminProduction() {
   };
 
   const handleStartProductionWithStockDeduction = async (orderId: string) => {
+    const prevQueue = queue;
+    const targetItem = queue.find((q) => q.orderId === orderId);
+    const optimisticStatus = targetItem?.isCatalogDirect ? 'READY' : 'IN_CUTTING';
+    setQueue((prev) => prev.map((q) => (q.orderId === orderId ? { ...q, orderStatus: optimisticStatus } : q)));
     setFeedback(null);
     try {
       setUpdatingOrderId(orderId);
       const res = await ordersApi.startProduction(orderId, authToken);
-      const resultStatus = res?.order?.status;
+      const resultStatus = res?.order?.status || optimisticStatus;
+      setQueue((prev) => prev.map((q) => (q.orderId === orderId ? { ...q, orderStatus: resultStatus } : q)));
       setFeedback({
         type: 'success',
-        text:
-          resultStatus === 'READY'
-            ? 'Pedido aprobado y marcado como Listo para Envío (entrega en 2 días). Cliente notificado.'
-            : 'Pedido aprobado e inicio de confección registrado (se entregará 2 días después de Listo para Envío). Cliente notificado.',
+        text: resultStatus === 'READY' ? 'Pedido aprobado y Listo para Envío. Cliente notificado.' : 'Pedido aprobado e iniciado en taller. Cliente notificado.',
       });
       setStockRefreshTick((prev) => prev + 1);
-      await loadAllAdminData(authToken);
     } catch (err: unknown) {
-      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo iniciar la confección ni descontar el stock.') });
+      setQueue(prevQueue);
+      setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo aprobar el pedido.') });
     } finally {
       setUpdatingOrderId(null);
     }
@@ -241,23 +262,19 @@ export function useAdminProduction() {
 
   const handleAdvanceStatus = async (orderId: string, currentStatus: string, isCatalogDirect?: boolean) => {
     const nextMap: Record<string, string> = { CONFIRMED: 'IN_CUTTING', IN_CUTTING: 'DTF_PRINTING', DTF_PRINTING: 'READY', READY: 'COMPLETED' };
-    const nextStatus =
-      isCatalogDirect && (currentStatus === 'IN_CUTTING' || currentStatus === 'DTF_PRINTING')
-        ? 'READY'
-        : nextMap[currentStatus] || 'IN_CUTTING';
+    const nextStatus = isCatalogDirect && (currentStatus === 'IN_CUTTING' || currentStatus === 'DTF_PRINTING') ? 'READY' : nextMap[currentStatus] || 'IN_CUTTING';
+    const prevQueue = queue;
+    setQueue((prev) => prev.map((q) => (q.orderId === orderId ? { ...q, orderStatus: nextStatus } : q)));
     try {
       setUpdatingOrderId(orderId);
       setFeedback(null);
       await ordersApi.updateOrderStatus(orderId, nextStatus, authToken);
       setFeedback({
         type: 'success',
-        text:
-          nextStatus === 'READY'
-            ? 'Pedido marcado como Listo para Envío (entrega en 2 días). Cliente notificado.'
-            : `Estado del pedido actualizado a: ${ORDER_STAGE_LABELS[nextStatus] || nextStatus}.`,
+        text: nextStatus === 'READY' ? 'Pedido marcado como Listo para Envío. Cliente notificado.' : `Estado actualizado a: ${ORDER_STAGE_LABELS[nextStatus] || nextStatus}.`,
       });
-      await loadAllAdminData(authToken);
     } catch (err: unknown) {
+      setQueue(prevQueue);
       setFeedback({ type: 'error', text: getErrorMessage(err, 'No se pudo actualizar el estado del pedido.') });
     } finally {
       setUpdatingOrderId(null);

@@ -236,20 +236,26 @@ export class PrismaOrderRepository implements OrderRepository {
         },
       });
 
-      if (!order) {
-        throw new NotFoundException(`La orden con ID '${orderId}' no fue encontrada.`);
-      }
+      if (!order) throw new NotFoundException(`La orden con ID '${orderId}' no fue encontrada.`);
 
-      isCatalogDirect = !(order.items || []).some((i) =>
-        Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson),
-      );
+      isCatalogDirect = !(order.items || []).some((i) => Boolean(i.isCustomDtf || i.customArtUrl || i.customPlacementJson));
       targetStatus = isCatalogDirect ? OrderStatus.READY : OrderStatus.IN_CUTTING;
 
-      OrderStateMachine.validateTransition(order.status, targetStatus, order.orderNumber, {
-        isCatalogDirect,
-      });
+      OrderStateMachine.validateTransition(order.status, targetStatus, order.orderNumber, { isCatalogDirect });
 
-      await OrderPrismaMapper.deductInventoryStockInTx(tx, order.items);
+      if (process.env.ENFORCE_INVENTORY_STOCK === 'true') {
+        await OrderPrismaMapper.deductInventoryStockInTx(tx, order.items);
+      } else {
+        for (const item of order.items) {
+          const cutId = item.cutId || item.product?.cutId;
+          const colorId = item.colorId || item.product?.colorId;
+          if (!cutId || !colorId || !item.sizeId) continue;
+          await tx.inventoryStock.updateMany({
+            where: { cutId, colorId, sizeId: item.sizeId, quantity: { gte: item.quantity } },
+            data: { quantity: { decrement: item.quantity } },
+          });
+        }
+      }
 
       const saved = await tx.order.update({
         where: { id: orderId },
@@ -257,41 +263,26 @@ export class PrismaOrderRepository implements OrderRepository {
         include: { items: { include: { product: true, size: true } } },
       });
 
-      await this.notificationRepo.notifyOrderStatusInTx(tx, saved, targetStatus, undefined, {
-        isCatalogDirect,
-      });
+      await this.notificationRepo.notifyOrderStatusInTx(tx, saved, targetStatus, undefined, { isCatalogDirect });
       return saved;
     });
 
-    await this.notificationRepo.dispatchOrderEmail(updated, targetStatus, undefined, {
-      isCatalogDirect,
-    });
+    await this.notificationRepo.dispatchOrderEmail(updated, targetStatus, undefined, { isCatalogDirect });
     return updated;
   }
 
   async findOrderItemWithProductAndOrder(itemId: string): Promise<any | null> {
     return this.prisma.orderItem.findUnique({
       where: { id: itemId },
-      include: {
-        product: { include: { concertEvent: true, cut: true } },
-        cut: true,
-        order: true,
-      },
+      include: { product: { include: { concertEvent: true, cut: true } }, cut: true, order: true },
     });
   }
 
-  async findCustomerProfileAndOrders(identifier: string): Promise<{
-    user: any | null;
-    orders: any[];
-    phoneFilter: string;
-  }> {
+  async findCustomerProfileAndOrders(identifier: string): Promise<{ user: any | null; orders: any[]; phoneFilter: string }> {
     return findCustomerProfileAndOrdersQuery(this.prisma, identifier);
   }
 
-  async updateCustomerPreferences(
-    identifier: string,
-    dto: CustomerPreferencesUpdateInput,
-  ): Promise<any | null> {
+  async updateCustomerPreferences(identifier: string, dto: CustomerPreferencesUpdateInput): Promise<any | null> {
     return updateCustomerPreferencesQuery(this.prisma, identifier, dto);
   }
 }

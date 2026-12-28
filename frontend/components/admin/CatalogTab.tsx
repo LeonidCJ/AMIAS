@@ -31,7 +31,7 @@ export interface CatalogTabProps {
   products: ProductItem[];
   updatingDiscountId?: string | null;
   onOpenCreateModal: () => void;
-  onSelectEditProduct?: (product: ProductItem) => void;
+  onSelectEditProduct?: (product: ProductItem, tab?: 'details' | 'photos') => void;
   onSelectDeleteProduct: (product: ProductItem) => void;
   onUpdateDiscount: (productId: string, discountInput: number | DiscountUpdatePayload) => void;
 }
@@ -76,14 +76,11 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
       <div className="border border-[#e8e8e8] p-4 sm:p-6 lg:p-8 bg-white rounded-3xl space-y-6 shadow-sm min-h-[600px]">
         <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
-              Tienda online
-            </span>
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
-              Catálogo de Prendas
+              Catálogo
             </h2>
             <p className="text-[13px] text-[#666666]">
-              Modelos publicados, precios y descuentos activos.
+              Prendas, precios y ofertas activas.
             </p>
           </div>
 
@@ -171,14 +168,24 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
 
                       <div className="flex items-center gap-1 shrink-0">
                         {onSelectEditProduct && (
-                          <button
-                            type="button"
-                            onClick={() => onSelectEditProduct(product)}
-                            title="Editar Prenda o Corregir Imagen"
-                            className="p-1.5 text-neutral-500 hover:text-[#121212] hover:bg-neutral-200/70 rounded-lg transition cursor-pointer"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onSelectEditProduct(product, 'photos')}
+                              title="Gestionar Fotos"
+                              className="p-1.5 text-neutral-500 hover:text-[#9A7634] hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                            >
+                              <ImageIcon className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onSelectEditProduct(product, 'details')}
+                              title="Editar Datos de la Prenda"
+                              className="p-1.5 text-neutral-500 hover:text-[#121212] hover:bg-neutral-200/70 rounded-lg transition cursor-pointer"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                          </>
                         )}
                         <button
                           type="button"

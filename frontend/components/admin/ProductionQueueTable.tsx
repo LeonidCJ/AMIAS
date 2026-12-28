@@ -145,14 +145,11 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
       <div className="border border-[#e8e8e8] p-4 sm:p-5 lg:p-6 bg-white rounded-3xl space-y-5 shadow-sm min-h-[600px]">
         <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between border-b border-[#f0f0f0] pb-4 gap-4">
           <div className="space-y-0.5">
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#9A7634] block">
-              Cola del taller
-            </span>
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#121212]">
-              Producción y Registro de Ventas
+              Producción y Ventas
             </h2>
             <p className="text-[13px] text-[#666666]">
-              Pedidos priorizados por cercanía del evento (&lt; 48 h), despacho e historial entregado.
+              Pedidos priorizados por fecha y despacho.
             </p>
           </div>
 

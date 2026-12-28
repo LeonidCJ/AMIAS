@@ -97,9 +97,9 @@ export const SizesCrudCard: React.FC<SizesCrudCardProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#fafafa] border border-[#e8e8e8] rounded-2xl p-3.5 sm:px-4 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left justify-between gap-3">
-        <p className="text-xs text-neutral-600">
-          Medidas anatómicas oficiales en centímetros empleadas en ficha técnica y moldes de corte.
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs text-neutral-500 text-center sm:text-left">
+          Tallas y medidas en centímetros.
         </p>
         <button
           type="button"

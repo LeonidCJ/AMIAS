@@ -31,31 +31,49 @@ export const colorVariantSchema = z.object({
   galleryImages: z.array(z.string()).optional(),
 });
 
-export const createProductFormSchema = z.object({
-  name: z.string().min(1, 'El nombre de la prenda es obligatorio.'),
-  description: z.string().optional(),
-  basePrice: z
-    .coerce
-    .number({ invalid_type_error: 'El precio debe ser un número válido.' })
-    .min(0.01, 'El precio base en Soles (S/) debe ser mayor a 0.'),
-  discountPercent: z
-    .coerce
-    .number()
-    .int('El descuento debe ser entero.')
-    .min(0, 'Mínimo 0%.')
-    .max(90, 'Máximo 90%.')
-    .optional(),
-  concertEventId: z.string().optional(),
-  cutId: z.string().optional(),
-  cutIds: z.array(z.string()).min(1, 'Debes seleccionar al menos un Corte / Silueta disponible.'),
-  colorId: z.string().optional(),
-  colorVariants: z
-    .array(colorVariantSchema)
-    .min(1, 'Debes seleccionar al menos un Color disponible para el modelo.'),
-  sizeIds: z.array(z.string()).min(1, 'Debes seleccionar al menos una Talla activa para la prenda.'),
-  imageUrl: z.string().optional(),
-  galleryImages: z.array(z.string()).optional(),
-});
+export const createProductFormSchema = z
+  .object({
+    name: z.string().min(1, 'El nombre de la prenda es obligatorio.'),
+    description: z.string().optional(),
+    basePrice: z
+      .coerce
+      .number({ invalid_type_error: 'El precio debe ser un número válido.' })
+      .min(0.01, 'El precio base en Soles (S/) debe ser mayor a 0.'),
+    discountPercent: z
+      .coerce
+      .number()
+      .int('El descuento debe ser entero.')
+      .min(0, 'Mínimo 0%.')
+      .max(90, 'Máximo 90%.')
+      .optional(),
+    concertEventId: z.string().optional(),
+    cutId: z.string().optional(),
+    cutIds: z.array(z.string()).min(1, 'Selecciona al menos un corte.'),
+    colorId: z.string().optional(),
+    colorVariants: z
+      .array(colorVariantSchema)
+      .min(1, 'Selecciona al menos un color.'),
+    sizeIds: z.array(z.string()).min(1, 'Selecciona al menos una talla.'),
+    imageUrl: z.string().optional(),
+    galleryImages: z.array(z.string()).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasGeneral =
+      Boolean(data.imageUrl?.trim()) ||
+      Boolean(data.galleryImages?.some((u) => u.trim().length > 0));
+    const hasVariantPhoto = data.colorVariants.some(
+      (v) =>
+        Boolean(v.imageUrl?.trim()) ||
+        Boolean(v.galleryImages?.some((u) => u.trim().length > 0)),
+    );
+    if (!hasGeneral && !hasVariantPhoto) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['galleryImages'],
+        message: 'Agrega al menos una foto general o de algún color.',
+      });
+    }
+  });
 
 export type CreateProductFormData = z.infer<typeof createProductFormSchema>;
 
