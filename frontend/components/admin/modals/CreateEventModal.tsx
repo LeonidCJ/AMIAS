@@ -40,14 +40,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [eventDate, setEventDate] = useState(
     initialEvent?.eventDate ? new Date(initialEvent.eventDate).toISOString().slice(0, 10) : '',
   );
-  const [capacity, setCapacity] = useState<number>(initialEvent?.capacity ?? 45000);
+  const [capacity, setCapacity] = useState<string>(
+    initialEvent?.capacity != null ? String(initialEvent.capacity) : '',
+  );
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleVenueChange = (val: string) => {
     setVenueSelect(val);
-    const matched = PRESET_VENUES.find((p) => p.value === val);
-    if (matched) setCapacity(matched.capacity);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -58,17 +58,20 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const isConcert = eventType === 'CONCERT';
     const resolvedVenue = venueSelect === CUSTOM_VENUE_KEY ? customVenue.trim() : venueSelect;
 
-    if (isConcert && (!resolvedVenue || !eventDate || Number(capacity) < 1)) {
-      setErrorMsg('Completa el recinto, fecha y aforo válido para el concierto.');
+    if (isConcert && (!resolvedVenue || !eventDate)) {
+      setErrorMsg('Completa el recinto y la fecha del concierto.');
       return;
     }
+
+    const parsedCapacity =
+      capacity.trim() !== '' && Number(capacity) >= 1 ? Math.trunc(Number(capacity)) : null;
 
     const payload = isConcert
       ? {
           name: name.trim(),
           eventType: 'CONCERT' as const,
           venue: resolvedVenue,
-          capacity: Number(capacity),
+          capacity: parsedCapacity,
           rate: initialEvent?.rate ?? 0.004,
           eventDate: new Date(eventDate).toISOString(),
         }
@@ -186,14 +189,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
                 <div className="space-y-1">
                   <label className="block text-[11px] uppercase tracking-wider font-semibold text-neutral-700">
-                    Aforo Estimado *
+                    Aforo Referencial (opcional)
                   </label>
                   <input
                     type="number"
                     min={1}
-                    required
+                    placeholder="Opcional"
                     value={capacity}
-                    onChange={(e) => setCapacity(Number(e.target.value))}
+                    onChange={(e) => setCapacity(e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-[#cccccc] rounded-xl text-xs font-mono focus:outline-none focus:border-[#121212]"
                   />
                 </div>

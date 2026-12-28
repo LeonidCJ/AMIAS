@@ -7,10 +7,10 @@ import { ProductItem } from '../../../components/admin/CatalogTab';
 import { QueueItem } from '../../../components/admin/ProductionQueueTable';
 import { DtfArtworkModalData } from '../../../components/admin/modals/DtfArtworkViewerModal';
 import { AdminTabKey } from '../components/AdminHeaderAndTabs';
-import { catalogApi, fetchAdminProductRequests, inventoryApi, ordersApi } from '../../../lib/api';
+import { catalogApi, fetchAdminProductRequests, ordersApi } from '../../../lib/api';
 import { getErrorMessage } from '../../../lib/utils/error-message';
 import { AUTH_CHANGE_EVENT } from '../../../lib/auth/session';
-import { PrefilledBatchData, triggerSalesDatasetJsonDownload } from '../../inventory/types/batch.types';
+import { PrefilledBatchData } from '../../inventory/types/batch.types';
 
 const ORDER_STAGE_LABELS: Record<string, string> = {
   IN_CUTTING: 'Corte y Confección',
@@ -18,7 +18,7 @@ const ORDER_STAGE_LABELS: Record<string, string> = {
   READY: 'Listo en Taller',
   COMPLETED: 'En Camino / Despachado',
 };
-const VALID_ADMIN_TABS: AdminTabKey[] = ['events', 'catalog', 'production', 'stock', 'attributes', 'users', 'requests', 'deliveries'];
+const VALID_ADMIN_TABS: AdminTabKey[] = ['events', 'catalog', 'production', 'stock', 'finance', 'attributes', 'users', 'requests', 'deliveries'];
 
 export function useAdminProduction() {
   const router = useRouter();
@@ -264,16 +264,6 @@ export function useAdminProduction() {
     }
   };
 
-  const exportSalesDatasetJSON = async () => {
-    try {
-      const dataset = await inventoryApi.exportSalesDataset(authToken);
-      triggerSalesDatasetJsonDownload(dataset, 'amias_sales_dataset.json');
-      setFeedback({ type: 'success', text: 'Archivo "amias_sales_dataset.json" exportado correctamente.' });
-    } catch {
-      triggerSalesDatasetJsonDownload({ datasetName: 'amias_sales_dataset', exportedAt: new Date().toISOString(), records: queue }, 'amias_sales_dataset.json');
-    }
-  };
-
   return {
     router, activeTab, setActiveTab, stockRefreshTick, setStockRefreshTick, events, products, queue, setQueue,
     pendingRequestsCount, setPendingRequestsCount, loading, error, feedback, setFeedback, authToken, userRole,
@@ -286,6 +276,6 @@ export function useAdminProduction() {
     cancelledNotificationTarget, setCancelledNotificationTarget, loadAllAdminData,
     handleDeleteEvent, handleDeleteProduct, handleUpdateProductDiscount, updatingDiscountId,
     handleCancelOrder, handleDeleteOrder, handleStartProductionWithStockDeduction, handleViewArtPresignedUrl,
-    handleAdvanceStatus, exportSalesDatasetJSON,
+    handleAdvanceStatus,
   };
 }

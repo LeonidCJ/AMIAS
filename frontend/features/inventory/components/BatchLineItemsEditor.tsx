@@ -17,8 +17,8 @@ interface BatchLineItemsEditorProps {
   onRemoveLine: (rowKey: string) => void;
   onLineChange: (
     rowKey: string,
-    field: 'cutId' | 'colorId' | 'sizeId' | 'quantity',
-    value: string | number,
+    field: 'cutId' | 'colorId' | 'sizeId' | 'quantity' | 'unitCost',
+    value: string | number | undefined,
   ) => void;
 }
 
@@ -41,7 +41,7 @@ export const BatchLineItemsEditor: React.FC<BatchLineItemsEditorProps> = ({
             {items.length === 1 ? 'línea' : 'líneas'})
           </h3>
           <p className="text-[11px] text-neutral-500">
-            Selecciona Silueta/Corte, Color Reactivo, Talla y Cantidad recibida.
+            Selecciona Silueta/Corte, Color Reactivo, Talla, Cantidad y Costo unitario (opcional para Finanzas).
           </p>
         </div>
 
@@ -69,7 +69,7 @@ export const BatchLineItemsEditor: React.FC<BatchLineItemsEditorProps> = ({
                   : 'bg-white border-[#e8e8e8] hover:border-neutral-400'
               }`}
             >
-              <div className="sm:col-span-4 space-y-1">
+              <div className="sm:col-span-3 space-y-1">
                 <label className="block text-[10px] uppercase tracking-wider font-bold text-neutral-500">
                   #{index + 1} • Silueta / Corte
                 </label>
@@ -127,9 +127,9 @@ export const BatchLineItemsEditor: React.FC<BatchLineItemsEditorProps> = ({
                 </select>
               </div>
 
-              <div className="sm:col-span-2 space-y-1">
+              <div className="sm:col-span-1 space-y-1">
                 <label className="block text-[10px] uppercase tracking-wider font-bold text-neutral-500">
-                  Cantidad (und)
+                  Cant.
                 </label>
                 <input
                   type="number"
@@ -139,7 +139,28 @@ export const BatchLineItemsEditor: React.FC<BatchLineItemsEditorProps> = ({
                   onChange={(e) =>
                     onLineChange(line.rowKey, 'quantity', parseInt(e.target.value, 10) || 0)
                   }
-                  className="w-full px-3 py-2 border border-[#cccccc] rounded-xl bg-white text-xs font-mono font-extrabold focus:outline-none focus:border-[#121212]"
+                  className="w-full px-2.5 py-2 border border-[#cccccc] rounded-xl bg-white text-xs font-mono font-extrabold focus:outline-none focus:border-[#121212]"
+                />
+              </div>
+
+              <div className="sm:col-span-2 space-y-1">
+                <label className="block text-[10px] uppercase tracking-wider font-bold text-neutral-500">
+                  Costo u. (S/)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  placeholder="Opcional"
+                  value={line.unitCost ?? ''}
+                  onChange={(e) =>
+                    onLineChange(
+                      line.rowKey,
+                      'unitCost',
+                      e.target.value === '' ? undefined : parseFloat(e.target.value),
+                    )
+                  }
+                  className="w-full px-2.5 py-2 border border-[#cccccc] rounded-xl bg-white text-xs font-mono focus:outline-none focus:border-[#121212]"
                 />
               </div>
 

@@ -9,6 +9,7 @@ import { DeliveryShowcaseTab } from '../../../components/admin/DeliveryShowcaseT
 import { ProductionQueueTable } from '../../../components/admin/ProductionQueueTable';
 import { UsersRolesTab } from '../../../components/admin/UsersRolesTab';
 import { ProductRequestsTab } from '../../../features/requests/components/ProductRequestsTab';
+import { FinanceDashboardTab } from '../../../features/finance/components/FinanceDashboardTab';
 import { AdminHeaderAndTabs } from '../../../features/production/components/AdminHeaderAndTabs';
 import { AdminStockTabContent, AdminAttributesTabContent } from '../../../features/production/components/AdminStockAndAttributesSections';
 import { AdminModalsManager } from '../../../features/production/components/AdminModalsManager';
@@ -77,7 +78,6 @@ export default function AdminProductionPage() {
     handleStartProductionWithStockDeduction,
     handleViewArtPresignedUrl,
     handleAdvanceStatus,
-    exportSalesDatasetJSON,
   } = useAdminProduction();
   const [securityModalTab, setSecurityModalTab] = useState<SecurityModalTab | null>(null);
   const [productToEdit, setProductToEdit] = useState<ProductItem | null>(null);
@@ -171,23 +171,23 @@ export default function AdminProductionPage() {
                 onViewArtPresignedUrl={handleViewArtPresignedUrl}
                 onOpenTechnicalSheet={(item) => setSelectedTechnicalItem(item)}
                 onOpenReceiptViewer={(item) => setSelectedReceiptItem(item)}
-                onExportJSON={exportSalesDatasetJSON}
               />
             )}
             {activeTab === 'stock' && (
               <AdminStockTabContent
                 apiBase={API_BASE}
-                authToken={authToken}
                 refreshSignal={stockRefreshTick}
-                events={events}
                 onOpenRegisterBatchModal={() => {
                   setPrefilledBatchData(null);
                   setShowReplenishModal(true);
                 }}
-                onAutoFillBatchModal={(prefill) => {
-                  setPrefilledBatchData(prefill);
-                  setShowReplenishModal(true);
-                }}
+              />
+            )}
+            {activeTab === 'finance' && userRole === 'ADMIN' && (
+              <FinanceDashboardTab
+                authToken={authToken}
+                refreshSignal={stockRefreshTick}
+                onFeedback={setFeedback}
               />
             )}
             {activeTab === 'attributes' && <AdminAttributesTabContent authToken={authToken} />}

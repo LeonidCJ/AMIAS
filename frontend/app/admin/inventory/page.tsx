@@ -13,9 +13,6 @@ import {
 } from 'lucide-react';
 import { InventoryMonitorTab } from '../../../components/admin/InventoryMonitorTab';
 import { RegisterBatchModal } from '../../../components/admin/modals/RegisterBatchModal';
-import { ConcertDeficitPredictorSection } from '../../../features/inventory/components/ConcertDeficitPredictorSection';
-import { SalesSnapshotsCalibrationSection } from '../../../features/inventory/components/SalesSnapshotsCalibrationSection';
-import { PrefilledBatchData } from '../../../features/inventory/types/batch.types';
 import { logout } from '../../../lib/auth/session';
 import { API_BASE } from '../../../lib/api';
 
@@ -23,7 +20,6 @@ export default function AdminInventoryPage() {
   const router = useRouter();
   const [authToken, setAuthToken] = useState('');
   const [showRegisterBatchModal, setShowRegisterBatchModal] = useState(false);
-  const [prefilledBatchData, setPrefilledBatchData] = useState<PrefilledBatchData | null>(null);
   const [stockRefreshTick, setStockRefreshTick] = useState(0);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -48,7 +44,7 @@ export default function AdminInventoryPage() {
     <div className="min-h-screen bg-white text-[#121212] font-sans selection:bg-neutral-900 selection:text-white flex flex-col justify-between overflow-x-clip">
       <div className="bg-[#121212] text-white text-[9.5px] sm:text-[11px] tracking-[0.06em] sm:tracking-[0.15em] uppercase text-center py-2 sm:py-2.5 px-3 sm:px-4 font-semibold flex items-center justify-center gap-1.5 sm:gap-2 border-b border-neutral-800">
         <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-        <span>CONSOLA DE ALMACÉN TEXTIL AMIAS • CONTROL DE STOCK, PREDICCIÓN &amp; LOTES ACID</span>
+        <span>CONSOLA DE ALMACÉN TEXTIL AMIAS • CONTROL DE STOCK &amp; LOTES ACID</span>
       </div>
 
       <header className="border-b border-[#e8e8e8] bg-white sticky top-0 z-40">
@@ -71,10 +67,7 @@ export default function AdminInventoryPage() {
 
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <button
-              onClick={() => {
-                setPrefilledBatchData(null);
-                setShowRegisterBatchModal(true);
-              }}
+              onClick={() => setShowRegisterBatchModal(true)}
               className="btn-dawn-primary px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
             >
               <Layers className="w-3.5 h-3.5 text-amber-300 shrink-0" />
@@ -116,28 +109,10 @@ export default function AdminInventoryPage() {
           </div>
         )}
 
-        <ConcertDeficitPredictorSection
-          authToken={authToken}
-          refreshSignal={stockRefreshTick}
-          onAutoFillBatch={(prefill) => {
-            setPrefilledBatchData(prefill);
-            setShowRegisterBatchModal(true);
-          }}
-        />
-
-        <SalesSnapshotsCalibrationSection
-          authToken={authToken}
-          refreshSignal={stockRefreshTick}
-          onNotify={(msg) => setFeedback(msg)}
-        />
-
         <InventoryMonitorTab
           apiBase={API_BASE}
           refreshSignal={stockRefreshTick}
-          onOpenRegisterBatchModal={() => {
-            setPrefilledBatchData(null);
-            setShowRegisterBatchModal(true);
-          }}
+          onOpenRegisterBatchModal={() => setShowRegisterBatchModal(true)}
         />
       </main>
 
@@ -145,17 +120,11 @@ export default function AdminInventoryPage() {
         <RegisterBatchModal
           authToken={authToken}
           apiBase={API_BASE}
-          initialData={prefilledBatchData}
-          initialBatchData={prefilledBatchData}
           onSuccess={(message) => {
             setFeedback({ type: 'success', text: message });
             setStockRefreshTick((prev) => prev + 1);
-            setPrefilledBatchData(null);
           }}
-          onClose={() => {
-            setShowRegisterBatchModal(false);
-            setPrefilledBatchData(null);
-          }}
+          onClose={() => setShowRegisterBatchModal(false)}
         />
       )}
 

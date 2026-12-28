@@ -63,7 +63,7 @@ export interface ProductionQueueTableProps {
   onViewArtPresignedUrl: (orderId: string, itemId: string) => void;
   onOpenTechnicalSheet: (item: QueueItem) => void;
   onOpenReceiptViewer: (item: QueueItem) => void;
-  onExportJSON: () => void;
+  onExportJSON?: () => void;
 }
 
 const STATUS_PRIORITY_WEIGHT: Record<string, number> = {
@@ -168,13 +168,15 @@ export const ProductionQueueTable: React.FC<ProductionQueueTableProps> = ({
                 <span>Liberar Espacio</span>
               </button>
             )}
-            <button
-              onClick={onExportJSON}
-              className="btn-dawn-secondary px-4 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition whitespace-nowrap shrink-0"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Exportar Dataset (JSON)</span>
-            </button>
+            {onExportJSON && (
+              <button
+                onClick={onExportJSON}
+                className="btn-dawn-secondary px-4 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition whitespace-nowrap shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Exportar Dataset (JSON)</span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -102,8 +102,8 @@ export const RegisterBatchModal: React.FC<RegisterBatchModalProps> = ({
 
   const handleLineChange = (
     rowKey: string,
-    field: 'cutId' | 'colorId' | 'sizeId' | 'quantity',
-    value: string | number,
+    field: 'cutId' | 'colorId' | 'sizeId' | 'quantity' | 'unitCost',
+    value: string | number | undefined,
   ) => {
     setErrorMsg(null);
     setItems((prev) => prev.map((item) => (item.rowKey === rowKey ? { ...item, [field]: value } : item)));
@@ -139,27 +139,19 @@ export const RegisterBatchModal: React.FC<RegisterBatchModalProps> = ({
             colorId: line.colorId,
             sizeId: line.sizeId,
             quantity: Math.trunc(Number(line.quantity)),
+            ...(line.unitCost !== undefined && Number.isFinite(line.unitCost)
+              ? { unitCost: Number(line.unitCost) }
+              : {}),
           })),
         },
         token,
       );
 
-      await Promise.all([
-        inventoryApi.getStockMonitor().catch(() => null),
-        activePrefill?.concertEventId
-          ? inventoryApi
-              .getConcertDeficitPrediction(
-                activePrefill.concertEventId,
-                { cutId: activePrefill.cutId, colorId: activePrefill.colorId },
-                token,
-              )
-              .catch(() => null)
-          : Promise.resolve(null),
-      ]);
+      await inventoryApi.getStockMonitor().catch(() => null);
 
       onSuccess(
         data.message ||
-          `¡Sincronización de inventario exitosa! Lote ${cleanBatch} registrado (+${totalBatchUnits} prendas lisas sumadas y déficit actualizado).`,
+          `¡Sincronización de inventario exitosa! Lote ${cleanBatch} registrado (+${totalBatchUnits} prendas lisas sumadas).`,
       );
       onClose();
     } catch (err: any) {

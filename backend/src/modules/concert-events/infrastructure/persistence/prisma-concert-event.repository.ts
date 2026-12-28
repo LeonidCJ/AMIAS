@@ -53,12 +53,11 @@ export class PrismaConcertEventRepository implements ConcertEventRepository {
 
   async deleteById(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const [snapshotCount, orderItemsCount] = await Promise.all([
-        tx.salesSnapshot.count({ where: { concertEventId: id } }),
-        tx.orderItem.count({ where: { product: { concertEventId: id } } }),
-      ]);
+      const orderItemsCount = await tx.orderItem.count({
+        where: { product: { concertEventId: id } },
+      });
 
-      if (snapshotCount > 0 || orderItemsCount > 0) {
+      if (orderItemsCount > 0) {
         await tx.product.updateMany({ where: { concertEventId: id }, data: { isActive: false } });
         await tx.concertEvent.update({ where: { id }, data: { isArchived: true } });
         return;

@@ -14,6 +14,7 @@ import { ProductsModule } from './modules/products/products.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { DeliveriesModule } from './modules/deliveries/deliveries.module';
+import { FinanceModule } from './modules/finance/finance.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { DeliveriesModule } from './modules/deliveries/deliveries.module';
     OrdersModule,
     PaymentsModule,
     DeliveriesModule,
+    FinanceModule,
   ],
   providers: [
     {

@@ -21,9 +21,6 @@ export class ConcertEventEntity {
       if (!venue || venue.trim() === '') {
         throw new DomainException('El recinto o estadio del concierto es obligatorio.');
       }
-      if (!capacity) {
-        throw new DomainException('El aforo del recinto es obligatorio para conciertos.');
-      }
       if (!eventDate) {
         throw new DomainException('La fecha del concierto es obligatoria.');
       }

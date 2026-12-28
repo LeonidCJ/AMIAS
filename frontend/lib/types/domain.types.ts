@@ -133,16 +133,3 @@ export interface RoleAuditLogDto {
   reason?: string | null;
   createdAt: string;
 }
-
-export interface SalesDatasetExportDto {
-  exportedAt?: string;
-  totalOrders?: number;
-  records?: Record<string, unknown>[];
-  historicalCalibrationSummary?: {
-    totalStructuredOrdersCount?: number;
-    totalSnapshotsCount?: number;
-  };
-  structuredSales?: Record<string, unknown>[];
-  immutableSnapshots?: Record<string, unknown>[];
-  [key: string]: unknown;
-}

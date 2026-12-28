@@ -1,10 +1,5 @@
 import { apiRequest } from './http-client';
-import {
-  ConcertDeficitPredictionResponse,
-  SalesSnapshotItem,
-} from '../../features/inventory/types/batch.types';
 import type {
-  SalesDatasetExportDto,
   StockMonitorResponse,
   TextileColorDto,
   TextileCutDto,
@@ -28,11 +23,6 @@ export interface RegisterBatchInflowPayload {
     quantity: number;
     unitCost?: number;
   }[];
-}
-
-export interface ConcertDeficitQueryParams {
-  cutId?: string;
-  colorId?: string;
 }
 
 export const inventoryApi = {
@@ -97,57 +87,6 @@ export const inventoryApi = {
       body: payload,
       token,
       defaultErrorMessage: 'Error al registrar el lote de inventario.',
-    });
-  },
-
-  getConcertDeficitPrediction(
-    concertEventId: string,
-    query: ConcertDeficitQueryParams,
-    token?: string,
-  ) {
-    const params = new URLSearchParams();
-    if (query.cutId) params.set('cutId', query.cutId);
-    if (query.colorId) params.set('colorId', query.colorId);
-    const qs = params.toString();
-
-    return apiRequest<ConcertDeficitPredictionResponse>(
-      `/inventory/predictions/concert/${encodeURIComponent(concertEventId)}/deficit${qs ? `?${qs}` : ''}`,
-      {
-        token,
-        defaultErrorMessage:
-          'No se pudo calcular la proyección heurística de demanda y déficit.',
-      },
-    );
-  },
-
-  freezeConcertSalesSnapshot(concertEventId: string, token: string) {
-    return apiRequest<{
-      message: string;
-      alreadyFrozen: boolean;
-      snapshot: SalesSnapshotItem;
-    }>(`/inventory/analytics/snapshots/concert/${encodeURIComponent(concertEventId)}`, {
-      method: 'POST',
-      token,
-      defaultErrorMessage: 'No se pudo congelar el snapshot inmutable de ventas.',
-    });
-  },
-
-  listSalesSnapshots(token?: string) {
-    return apiRequest<{
-      totalSnapshots: number;
-      heuristicBaselineConversionRate: number;
-      empiricalSizeBaseline: { S: number; M: number; L: number; XL: number };
-      snapshots: SalesSnapshotItem[];
-    }>('/inventory/analytics/snapshots', {
-      token,
-      defaultErrorMessage: 'No se pudieron cargar los snapshots históricos de ventas.',
-    });
-  },
-
-  exportSalesDataset(token?: string) {
-    return apiRequest<SalesDatasetExportDto>('/inventory/analytics/dataset/export', {
-      token,
-      defaultErrorMessage: 'No se pudo exportar el dataset estructurado de ventas.',
     });
   },
 };

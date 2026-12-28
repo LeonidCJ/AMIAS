@@ -19,9 +19,10 @@ export class CreateConcertEventUseCase {
     eventType: EventCategoryType = 'CONCERT',
   ): Promise<ConcertEventEntity> {
     const isSpecial = eventType === 'SPECIAL_EVENT';
-    const venueCapacity = isSpecial
-      ? null
-      : new VenueCapacity(typeof capacity === 'number' ? capacity : 0);
+    const venueCapacity =
+      isSpecial || capacity == null
+        ? null
+        : new VenueCapacity(capacity);
 
     const event = new ConcertEventEntity(
       '',
